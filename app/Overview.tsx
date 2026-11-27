@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GitCommitHorizontal, FileClock, Rocket, ListTodo, AlertTriangle, CircleAlert, Inbox, ArrowUpRight, ChevronRight } from 'lucide-react';
 import { StatTile, AreaChart, buckets } from './Charts';
-import { api, message, ago, asset, initials, overdue, type StudioState, type Project } from './model';
+import { api, ago, asset, initials, overdue, type StudioState, type Project } from './model';
 
 type Event = { at: string; project: string };
 export type Activity = {
@@ -29,8 +29,14 @@ export function Overview({ workspace, workspaceName, data, openProject, openInbo
     useEffect(() => {
         let alive = true;
         setLoading(true);
-        api(`/w/${workspace}/activity?days=90`).then(a => { if (alive) setActivity(a); }).catch(e => notify(message(e))).finally(() => alive && setLoading(false));
-        return () => { alive = false; };
+        // Retries quietly every 3 s if the service is briefly unavailable.
+        let timer = 0;
+        const fetchActivity = () => api(`/w/${workspace}/activity?days=90`)
+            .then(a => { if (alive) setActivity(a); })
+            .catch(() => { if (alive) timer = window.setTimeout(fetchActivity, 3000); })
+            .finally(() => alive && setLoading(false));
+        fetchActivity();
+        return () => { alive = false; clearTimeout(timer); };
     }, [workspace, stamp]);
 
     const project = (id: string) => data.projects.find(p => p.id === id);

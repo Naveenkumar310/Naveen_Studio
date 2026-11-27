@@ -126,3 +126,13 @@ test('small screens use a menu and never scroll sideways', async ({ page }, info
     await page.screenshot({ path: info.outputPath('mobile.png'), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
+
+test('pages recover by themselves when the local service is briefly unavailable', async ({ page }) => {
+    await page.route('**/api/**', route => route.abort());
+    await page.goto('/');
+    await expect(page.getByText('local service isn’t answering')).toBeVisible({ timeout: 15000 });
+    await page.unroute('**/api/**');
+    await expect(page.getByRole('heading', { name: /^(Good (morning|afternoon|evening)|Working late)\.$/ })).toBeVisible({ timeout: 15000 });
+    await page.locator('.side-bottom').getByRole('button', { name: 'Guide', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'My Studio guide' })).toBeVisible();
+});

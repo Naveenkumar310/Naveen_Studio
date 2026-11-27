@@ -11,6 +11,13 @@ Project folder: this repository. UI: http://127.0.0.1:5173/ — API: http://127.
 - **Drawer and project pages.** Mobbin-scale spacing and feature cards, Google Sans Flex type with m3.material.io weights; L/M/S card sizes; hover-scrolling screenshots; project Overview with version scrubber, browser frame, full screen, details and commit sparkline; Timeline, Builds (with manual links), Visuals (grid and before/after compare), Docs (read-only copies) and Notes.
 - **Overview dashboard.** Stat tiles with seven-day trends, activity chart with metric and range filters, crosshair tooltip and table view, Needs attention, latest screens and recent reports. Sidebar navigation with a project list; phone menu.
 
+## 0.3.2 — Reliable loading and guide (2026-11-26)
+
+- Report: "some pages are not loading". A crawl of every page and project tab (171 in each engine) found no broken page in Chrome or WebKit; the blank screens came from the service restarting while pages were open, which the app did not recover from. It now reconnects by itself and never blanks.
+- The built app is served at http://127.0.0.1:4310; the launcher builds, waits for the service and opens it.
+- In-app Guide from docs/GUIDE.md.
+- Verified: 37/37 Node tests, 4/4 Playwright tests (including an outage-and-recovery test), build passed; 176/176 pages at 4310 in Chrome.
+
 ## 0.3.1 — Projects imported (2026-11-26)
 
 - The owner's local projects were imported into two workspaces: company work separate from personal work. Branch clones of one repository were grouped into one project; backup copies were skipped. Project names are deliberately kept out of this public file.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 — 2026-11-26
+
+Pages now recover on their own: the app retries every 3 seconds while the local service is unreachable (instead of staying on "Opening your workspace…"), project pages, the Overview chart and docs retry their data, and a page that fails to render shows *Try again* instead of a blank app. The service also serves the built app, so http://127.0.0.1:4310 works without the dev server, and the Finder launcher builds, waits until the service answers, then opens it. Added an in-app Guide (docs/GUIDE.md). Every page was checked in Chrome and WebKit (Safari's engine) across both workspaces.
+
 ## 0.3.1 — 2026-11-26
 
 Bulk import of existing project folders into separate workspaces, with branch clones of one repository grouped into one project. Added the evening auto-update with Settings controls, per-folder state on project pages, git health added up across a project's folders, sorting by last commit, SSH host alias resolution for repository links, plain HTML sites detected as Web, up to 1,000 commits per report with a collapsible list, the Google Sans Flex typeface, live links taken from each project's own docs, screenshots that remember their address, and strictly read-only git access. Six new tests (36 total).

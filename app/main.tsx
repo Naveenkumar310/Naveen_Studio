@@ -1,10 +1,12 @@
 import '@fontsource-variable/google-sans-flex/opsz.css';
-import { useState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
+import { Component, useState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
     Search, X, ArrowRight, Check, Circle, Clock, FileText, Folder, Sparkles, Sun, Moon, RefreshCw, Pause, Play, Shield, Bot, Layers, Inbox, Copy,
-    LayoutDashboard, Archive, ListChecks, BookOpen, Activity as ActivityIcon, Settings as SettingsIcon, Code, ChevronsUpDown, Plus, Menu
+    LayoutDashboard, Archive, ListChecks, BookOpen, Activity as ActivityIcon, Settings as SettingsIcon, Code, ChevronsUpDown, Plus, Menu, CircleHelp
 } from 'lucide-react';
+import guide from '../docs/GUIDE.md?raw';
+import SafeMarkdown from './SafeMarkdown';
 import Library from './Library';
 import { DrawerHome, ProjectPage, InboxDialog, AppIcon } from './Drawer';
 import { Overview } from './Overview';
@@ -12,7 +14,7 @@ import { TaskHome } from './Tasks';
 import { api, message, asset, colors, kinds, priorities, projectStatuses, taskStatuses, emptyState, ago, type Project, type Task, type Doc, type StudioState } from './model';
 import './style.css';
 
-type Page = 'Overview' | 'Drawer' | 'Tasks' | 'Library' | 'Activity' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools';
+type Page = 'Overview' | 'Drawer' | 'Tasks' | 'Library' | 'Activity' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
 type Form = { kind: 'project'; item?: Project } | { kind: 'task'; project: string; item?: Task; status?: string } | { kind: 'workspace' };
 type AutoResult = { at: string; updated: number; skipped: number; failed: { name: string; error: string }[] };
 type Sync = {
@@ -20,12 +22,24 @@ type Sync = {
     autoUpdate: { enabled: boolean; time: string; lastRun: string | null; lastResult: AutoResult | null }; autoRunning?: boolean;
 };
 const mainPages: [Page, typeof LayoutDashboard][] = [['Overview', LayoutDashboard], ['Drawer', Archive], ['Tasks', ListChecks], ['Library', BookOpen], ['Activity', ActivityIcon]];
-const morePages: [Page, typeof LayoutDashboard][] = [['Workspaces', Layers], ['AI Agents', Bot], ['Settings', SettingsIcon], ['Developer Tools', Code]];
+const morePages: [Page, typeof LayoutDashboard][] = [['Workspaces', Layers], ['AI Agents', Bot], ['Settings', SettingsIcon], ['Guide', CircleHelp], ['Developer Tools', Code]];
 const allPages: Page[] = [...mainPages, ...morePages].map(([p]) => p);
 const icons = new Map([...mainPages, ...morePages]);
 const readTheme = () => { try { const t = localStorage.getItem('theme'); return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; } catch { return false; } };
 const readRecent = (w: string): string[] => { try { return JSON.parse(localStorage.getItem('recent:' + w) || '[]'); } catch { return []; } };
 const store = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { } };
+
+/** One page failing to render shows a message with "Try again" instead of blanking the whole app. */
+class PageBoundary extends Component<{ resetKey: string; children: ReactNode }, { error: Error | null }> {
+    state = { error: null as Error | null };
+    static getDerivedStateFromError(error: Error) { return { error }; }
+    componentDidUpdate(previous: { resetKey: string }) { if (previous.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: null }); }
+    render() {
+        if (!this.state.error) return this.props.children;
+        return <div className="page-error" role="alert"><h2>This page couldn’t be shown</h2><p className="muted">{this.state.error.message}</p>
+            <div className="button-row"><button className="button dark" onClick={() => this.setState({ error: null })}>Try again</button><button className="button" onClick={() => location.reload()}>Reload My Studio</button></div></div>;
+    }
+}
 
 function App() {
     const [workspaces, setWorkspaces] = useState<{ id: string; name: string }[]>([]);
@@ -49,6 +63,8 @@ function App() {
     const [asking, setAsking] = useState(false);
     const [recent, setRecent] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
+    const [offline, setOffline] = useState('');
+    const offlineRef = useRef('');
     const active = useRef(workspace);
     const generation = useRef(0);
     const dirty = useRef(false); // unsaved edits in the open Library document
@@ -72,13 +88,25 @@ function App() {
         return true;
     };
 
-    useEffect(() => { api('/workspaces').then(setWorkspaces).catch(e => setNotice(message(e))); }, []);
+    // Poll the local service: every 10 s normally, every 3 s while it cannot be reached, so the app
+    // recovers by itself after a restart instead of staying on a loading screen.
     useEffect(() => {
-        run(refresh);
+        let alive = true, timer = 0;
         setRecent(readRecent(workspace));
-        const timer = setInterval(() => run(refresh), 10000);
-        return () => clearInterval(timer);
+        const tick = async () => {
+            try {
+                if (!workspaces.length) setWorkspaces(await api('/workspaces'));
+                await refresh();
+                offlineRef.current = ''; if (alive) setOffline('');
+            } catch (e) {
+                offlineRef.current = message(e); if (alive) setOffline(message(e));
+            }
+            if (alive) timer = window.setTimeout(tick, offlineRef.current ? 3000 : 10000);
+        };
+        tick();
+        return () => { alive = false; clearTimeout(timer); };
     }, [workspace]);
+    const retryNow = () => run(async () => { if (!workspaces.length) setWorkspaces(await api('/workspaces')); await refresh(); offlineRef.current = ''; setOffline(''); });
     useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; store('theme', dark ? 'dark' : 'light'); }, [dark]);
     useEffect(() => {
         const key = (e: KeyboardEvent) => {
@@ -137,7 +165,7 @@ function App() {
         setData(prev => ({ ...prev, links: linked ? [...prev.links.filter(l => !(l.project === projectId && l.document === id)), { project: projectId, document: id }] : prev.links.filter(l => !(l.project === projectId && l.document === id)) }));
         try { await api(`${wpath}/projects/${projectId}/documents/${id}`, { linked }); } finally { await refresh(); }
     });
-    const status = sync.error ? { cls: 'error', short: 'Needs attention', text: 'Indexing needs attention: ' + sync.error } : sync.outbox ? { cls: 'error', short: 'Report problem', text: sync.outbox } : sync.paused ? { cls: 'paused', short: 'Paused', text: 'Indexing paused' } : { cls: '', short: 'Up to date', text: 'Local and up to date' };
+    const status = offline ? { cls: 'error', short: 'Not connected', text: 'My Studio’s local service is not answering' } : sync.error ? { cls: 'error', short: 'Needs attention', text: 'Indexing needs attention: ' + sync.error } : sync.outbox ? { cls: 'error', short: 'Report problem', text: sync.outbox } : sync.paused ? { cls: 'paused', short: 'Paused', text: 'Indexing paused' } : { cls: '', short: 'Up to date', text: 'Local and up to date' };
     const summary = new Map(data.drawer.map(s => [s.project, s]));
     const recency = (p: Project) => summary.get(p.id)?.lastCommit || summary.get(p.id)?.reported || p.updated || p.created;
     const sideProjects = [...data.projects].sort((a, b) => recency(b).localeCompare(recency(a))).slice(0, 8);
@@ -190,7 +218,10 @@ function App() {
             </header>
             <main className="canvas">
                 {notice && <div className="notice" role="status"><span>{notice}</span><button className="icon" onClick={() => setNotice('')} aria-label="Dismiss notice"><X size={16} /></button></div>}
-                {loading ? <div className="loading"><RefreshCw size={20} /> Opening your workspace…</div> : <>
+                {offline && !loading && <div className="notice offline" role="status"><span>Lost the connection to My Studio’s local service. Showing the last loaded data and retrying every few seconds.</span><button className="button" onClick={retryNow}>Retry now</button></div>}
+                {loading ? (offline
+                    ? <div className="page-error" role="alert"><h2>My Studio’s local service isn’t answering</h2><p className="muted">It may be starting or restarting. Retrying every few seconds. If this stays, open <b>Start My Studio.command</b> and keep its Terminal window open.</p><p className="muted fine">{offline}</p><div className="button-row"><button className="button dark" onClick={retryNow}>Retry now</button></div></div>
+                    : <div className="loading"><RefreshCw size={20} /> Opening your workspace…</div>) : <PageBoundary resetKey={`${workspace}|${page}|${selectedId}|${selectedDoc?.id || ''}`}>
                     {page === 'Overview' && <Overview workspace={workspace} workspaceName={workspaceName} data={data} openProject={id => go('Drawer', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')} notify={setNotice} />}
                     {page === 'Drawer' && (project
                         ? <ProjectPage key={project.id} workspace={workspace} project={project} summary={summary.get(project.id)} data={data} reporter={sync.reporter}
@@ -212,8 +243,9 @@ function App() {
                     {page === 'AI Agents' && <><PageHead title="AI Agents" description="Every provider is disconnected. Nothing is executed from this app." />
                         <div className="note-grid">{['OpenAI Codex', 'Claude Code', 'Google Antigravity', 'Ollama', 'Custom agent'].map((name, i) => <article key={name} className="note-card"><div className="note-card-top"><span className={'app-icon large cover-' + colors[i]}><Bot size={22} /></span><span className="chip">Not connected</span></div><h3>{name}</h3><p>{name === 'Claude Code' ? 'Close-session can send end-of-day reports to the Drawer. That is a one-way report; My Studio never runs Claude Code.' : name === 'Ollama' ? 'Local inference on your Mac. A supported adapter and authorization are required.' : 'A supported API or CLI integration, workspace permissions and execution history are pending.'}</p></article>)}</div></>}
                     {page === 'Settings' && <Settings sync={sync} setSync={setSync} data={data} workspace={workspace} dark={dark} setDark={setDark} run={run} notify={setNotice} refresh={refresh} />}
+                    {page === 'Guide' && <article className="card guide"><SafeMarkdown>{guide}</SafeMarkdown></article>}
                     {page === 'Developer Tools' && <><PageHead title="Developer tools" description="React · TypeScript · Vite · Node.js · SQLite FTS5" /><section className="card"><h3>Managed files</h3><p>Markdown lives in <code>workspaces/{workspace}/</code>; report screenshots in <code>workspaces/{workspace}/assets/</code>. No outside folders are read by the app.</p><div className="command-list"><code>npm run dev</code><code>npm run build</code><code>npm test</code></div></section></>}
-                </>}
+                </PageBoundary>}
             </main>
         </div>
         {form && <ItemForm key={form.kind + ('item' in form ? form.item?.id || 'new' : 'new')} form={form} projects={data.projects} close={() => setForm(null)} save={saveForm} />}

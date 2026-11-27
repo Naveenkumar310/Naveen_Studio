@@ -108,8 +108,11 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ed
     const [drawer, setDrawer] = useState<ProjectDrawer | null>(null);
     const [lightbox, setLightbox] = useState('');
     const [adding, setAdding] = useState(false);
-    const load = () => api(`/w/${workspace}/projects/${p.id}/drawer`).then(setDrawer).catch(e => notify(message(e)));
+    const [loadError, setLoadError] = useState('');
+    const load = () => api(`/w/${workspace}/projects/${p.id}/drawer`).then(d => { setDrawer(d); setLoadError(''); }).catch(e => setLoadError(message(e)));
     useEffect(() => { load(); }, [p.id, summary?.reported, data.repos.length]);
+    // If the project's reports could not be loaded (for example while the service restarts), try again.
+    useEffect(() => { if (!loadError) return; const t = setTimeout(load, 3000); return () => clearTimeout(t); }, [loadError]);
     const tasks = data.tasks.filter(t => t.project === p.id);
     const done = tasks.filter(t => t.status === 'Done').length;
     const latest = drawer?.snapshots[0];
@@ -142,6 +145,9 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ed
             {t === 'Tasks' && <span>{tasks.length}</span>}{t === 'Timeline' && !!drawer?.snapshots.length && <span>{drawer.snapshots.length}</span>}
             {t === 'Docs' && !!drawer?.docs.length && <span>{drawer.docs.length}</span>}{t === 'Notes' && <span>{data.links.filter(l => l.project === p.id).length}</span>}</button>)}</nav>
 
+        {!drawer && !['Tasks', 'Notes'].includes(tab) && (loadError
+            ? <div className="page-error" role="alert"><h2>Couldn’t load this project’s reports</h2><p className="muted">Retrying every few seconds. {loadError}</p><div className="button-row"><button className="button" onClick={load}>Retry now</button></div></div>
+            : <div className="loading">Loading project…</div>)}
         {tab === 'Overview' && drawer && <>
             <div className="studio-grid">
                 <Viewer workspace={workspace} project={p} drawer={drawer} live={live} full={setLightbox} />
@@ -336,12 +342,14 @@ function Builds({ drawer, add, remove }: { drawer: ProjectDrawer; add: () => voi
 function RepoDocs({ workspace, drawer, notify }: { workspace: string; drawer: ProjectDrawer; notify: (s: string) => void }) {
     const [selected, setSelected] = useState(drawer.docs.find(d => /^readme/i.test(d.name))?.id || drawer.docs[0]?.id || '');
     const [doc, setDoc] = useState<{ name: string; content: string; created: string; snapshot: string } | null>(null);
-    useEffect(() => { if (selected) api(`/w/${workspace}/repo-docs/${selected}`).then(setDoc).catch(e => notify(message(e))); }, [selected]);
+    const [docError, setDocError] = useState('');
+    const fetchDoc = () => { if (selected) api(`/w/${workspace}/repo-docs/${selected}`).then(d => { setDoc(d); setDocError(''); }).catch(e => setDocError(message(e))); };
+    useEffect(fetchDoc, [selected]);
     if (!drawer.docs.length) return <div className="empty-state"><h2>No docs yet</h2><p>Reports copy README, CHANGELOG, handoff notes and <code>docs/*.md</code> from the project folder. The originals are never changed.</p></div>;
     const head = doc ? drawer.snapshots.find(s => s.id === doc.snapshot)?.head : '';
     return <div className="docs-layout">
         <nav className="card docs-list" aria-label="Project documents">{drawer.docs.map(d => <button key={d.id} className={selected === d.id ? 'active' : ''} onClick={() => setSelected(d.id)}><FileText size={15} /><span>{d.name}<small>{ago(d.created)}{d.versions > 1 ? ` · ${d.versions} versions` : ''}</small></span></button>)}</nav>
-        <article className="card doc-view">{doc && <>
+        <article className="card doc-view">{docError && <div className="page-error" role="alert"><p>Couldn’t open this document. {docError}</p><button className="button" onClick={fetchDoc}>Retry</button></div>}{!doc && !docError && <p className="muted">Loading…</p>}{doc && <>
             <p className="muted doc-source">Copy of <b>{doc.name}</b> from {new Date(doc.created).toLocaleString()}{head ? <> at <code>{shortHash(head)}</code></> : null}. Read-only.</p>
             <SafeMarkdown>{doc.content}</SafeMarkdown>
         </>}</article>

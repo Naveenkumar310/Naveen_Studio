@@ -85,3 +85,17 @@ test('unknown API paths return JSON 404s', async t => {
     assert.equal(r.status, 404);
     assert.equal(r.body.error, 'Not found');
 });
+
+test('the app is served from the service address and any page path reloads it', async t => {
+    const { request, port } = await server(t);
+    const raw = (path, host = `127.0.0.1:${port}`) => new Promise((resolve, reject) => {
+        http.get({ host: '127.0.0.1', port, path, headers: { Host: host } }, res => { let body = ''; res.on('data', c => body += c); res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'] || '', body })); }).on('error', reject);
+    });
+    const home = await raw('/');
+    const deep = await raw('/projects/anything');
+    assert.ok([200, 503].includes(home.status), 'built app, or a plain message asking to build it');
+    assert.equal(deep.status, home.status);
+    if (home.status === 200) assert.match(home.type, /html/);
+    assert.equal((await raw('/', 'attacker.example')).status, 421, 'the host check still applies to the app');
+    assert.equal((await request('GET', '/api/nope')).status, 404, 'API paths keep JSON 404s');
+});

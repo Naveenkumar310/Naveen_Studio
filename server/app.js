@@ -175,6 +175,15 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true }
         } catch (e) { next(e); }
     });
     app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+    // The built app (npm run build) is served from the same address, so http://127.0.0.1:<port>/ works
+    // without the Vite dev server. Any other path falls back to the app so reloads never 404.
+    const dist = path.join(codeRoot, 'dist');
+    app.use(express.static(dist, { index: false, maxAge: '1h' }));
+    app.get('*', (req, res) => {
+        const index = path.join(dist, 'index.html');
+        if (!fs.existsSync(index)) return res.status(503).type('text').send('My Studio has not been built yet. Run "npm run build", or use Start My Studio.command.');
+        res.set('Cache-Control', 'no-cache').sendFile(index);
+    });
     app.use((err, req, res, next) => res.status(err.status || 400).json({ error: err.message }));
 
     function stop() {

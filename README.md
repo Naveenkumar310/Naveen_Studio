@@ -4,7 +4,9 @@ A local-first personal drawer for your projects: every project's git state, vers
 
 ## Start
 
-Clone the repository anywhere on your Mac. Double-click **Start My Studio.command** in Finder to install dependencies on first run, start the services and open the browser. Keep the Terminal window open while using the app; Control-C stops it.
+Clone the repository anywhere on your Mac. Double-click **Start My Studio.command** in Finder. It installs dependencies on first run, builds the app, starts it and opens **http://127.0.0.1:4310** once it answers. Keep the Terminal window open while using the app; Control-C stops it.
+
+New here? Read the **[guide](docs/GUIDE.md)** — the same guide is in the app under *Guide*.
 
 ## Project structure
 
@@ -42,14 +44,16 @@ npm install
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173**. The API listens on **127.0.0.1:4310**. Both bind to loopback only. Build with `npm run build`; run the unit and HTTP tests with `npm test`.
+`npm run dev` is for development: open **http://127.0.0.1:5173** (Vite, with live reload); the service listens on **127.0.0.1:4310**. `npm run build` then `npm start` runs the built app at **http://127.0.0.1:4310** only (this is what the launcher does). Both bind to loopback only. Run the unit and HTTP tests with `npm test`.
+
+If the service stops or restarts, open pages show a notice and reconnect by themselves; a page that fails to render shows *Try again* instead of a blank screen.
 
 ## Use
 
 - **Overview** (home): greeting, stat tiles for commits, reports, deploys and open tasks with seven-day trends and "vs last week", an activity chart (commits, reports, deploys or tasks; 7, 30 or 90 days; hover for each day, or open the table view), a Needs attention list (unpushed commits, uncommitted files, overdue tasks, Inbox reports), the latest screens and recent reports.
 - **Drawer**: every project as a large card with its newest screenshot. Filter by type (Web, Mobile, Tool, Other) and status, search, sort, and switch card size (L, M, S). Hover a card to scroll through its full-page screenshot.
 - **Project page**: Overview (screenshot viewer with a version scrubber, thumbnails and full screen; details with branch, commit, pushed and uncommitted state, live link, linked folder and a 30-day commit sparkline), Tasks (board and list), Timeline (one entry per report), Builds (deploy links, plus links you add), Visuals (grid, or before/after compare), Docs (read-only copies of the project's README, CHANGELOG, handoff notes and `docs/*.md`) and Notes (linked Library documents).
-- **Tasks**, **Library** (Markdown editor with preview, version history and approval before overwriting), **Activity**, and Workspaces, AI Agents, Settings and Developer Tools in the sidebar.
+- **Tasks**, **Library** (Markdown editor with preview, version history and approval before overwriting), **Activity**, and Workspaces, AI Agents, Settings, Guide and Developer Tools in the sidebar.
 - ⌘K searches projects, tasks and full document text in the current workspace.
 
 ## End-of-day reports

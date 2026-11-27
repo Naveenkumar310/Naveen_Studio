@@ -19,6 +19,8 @@
 - [x] Document title and tag editing with explicit save approval.
 - [ ] Folder filtering and durable recent-file tracking.
 - [ ] Guided backup recovery UI and transaction-safe database/filesystem recovery.
+- [x] Built app served by the local service at port 4310; launcher opens it when ready.
+- [x] In-app guide and automatic reconnection after service restarts.
 
 ## Phase 2b — Personal drawer and end-of-day reports
 - [x] Reporter command: git state, version, tech, docs, Cloudflare links from Wrangler output, extra links, full-page screenshot.

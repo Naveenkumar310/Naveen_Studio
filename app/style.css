@@ -563,3 +563,15 @@ kbd { font: 12px/1 var(--font); color: var(--muted); padding: 4px 6px; border-ra
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 @media (forced-colors: active) { .mark-accent, .mark-context, .area-fill { forced-color-adjust: none; } }
+
+/* Loading problems and the guide */
+.page-error { display: grid; gap: 10px; justify-items: start; max-width: 640px; padding: 40px 0; }
+.page-error h2 { font-size: 20px; line-height: 26px; }
+.notice.offline { background: color-mix(in srgb, var(--warn-mark) 14%, var(--bg)); }
+.notice.offline .button { height: 34px; flex-shrink: 0; }
+.guide { max-width: 860px; padding: 32px 40px; }
+.guide .markdown-body h1 { font-size: 32px; line-height: 38px; margin-bottom: 4px; }
+.guide .markdown-body h2 { font-size: 20px; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
+.guide .markdown-body table { font-size: 14px; }
+.guide .markdown-body ol { list-style: decimal; }
+@media (max-width: 640px) { .guide { padding: 20px; } }
