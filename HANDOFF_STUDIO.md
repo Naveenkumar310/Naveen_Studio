@@ -1,6 +1,12 @@
 # Handoff — My Studio
 
-Last session: 26–27 Nov 2026. Version 0.3.2, branch `main`.
+Last session: 26–28 Nov 2026. Version 0.3.2, branch `main`.
+
+## Status (28 Nov 2026)
+
+- **App:** 0.3.2 works and is in daily use; no code changed since commit `9200db4`.
+- **Next idea, not approved:** *My Studio MK II* concept (27 Nov) — a workshop-HUD home screen with morning briefing, loose-ends radar, live systems, deploy watch, resume + Claude context pack and holotable; 13 features in 5 phases. Only the home screen and palette would change; sidebar, Drawer cards and project pages stay. Concept page: `docs/concepts/my-studio-mk2.html` (also published privately on claude.ai). Waiting for the owner's go-ahead before building.
+- **Git:** 0.3.2 and this status note are committed locally, not pushed to GitHub.
 
 ## Run
 
@@ -25,13 +31,15 @@ Last session: 26–27 Nov 2026. Version 0.3.2, branch `main`.
 
 ## Open questions for the owner
 
+- Build MK II? If yes, which phase first?
 - Push 0.3.2 to GitHub? (Offered; not yet answered.)
 - The 0.4.0 "calm" redesign was reverted on request and kept in `git stash` (`0.4.0 calm redesign (reverted on request)`). Keep or drop it?
 - Which parts of the current design still read as "AI"? Change small pieces, with screenshots first; do not replace the layout again unprompted.
 
 ## Not done
 
-- **Not pushed:** 0.3.2 is committed locally only, ahead of `origin/main`.
+- **Not pushed:** 0.3.2 and the 28 Nov status/concept commit are local only, ahead of `origin/main`.
+- **MK II:** concept only; nothing built.
 - Cloudflare API access (needs a stored read-only token; the owner chose Wrangler output instead), Vercel API links, search across copied repo docs.
 - Guided backup restore, screen-reader audit, a lighter `/state` payload for large libraries.
 - The evening update runs only while My Studio is open.
