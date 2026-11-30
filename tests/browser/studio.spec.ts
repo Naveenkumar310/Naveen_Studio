@@ -64,7 +64,7 @@ test('project lifecycle, task board, notes, unsaved-edit guard and workspace iso
     await page.getByRole('button', { name: 'Save changes', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Document saved');
 
-    // Unsaved edits: leaving through the sidebar asks first, and declining keeps the editor open.
+    // Unsaved edits: leaving through the dock asks first, and declining keeps the editor open.
     await page.getByRole('textbox', { name: 'Markdown editor' }).fill('# Project brief\n\nUnsaved thought.');
     page.once('dialog', dialog => { expect(dialog.message()).toContain('unsaved'); dialog.dismiss(); });
     await nav(page, 'Overview').click();
@@ -116,11 +116,13 @@ test('an end-of-day report waits in the Inbox, then fills the project drawer', a
     await expect(page.locator('.attention')).toContainText('1 commit not pushed');
 });
 
-test('small screens use a menu and never scroll sideways', async ({ page }, info) => {
+test('small screens keep the dock and never scroll sideways', async ({ page }, info) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Open navigation' }).click();
     await expect(nav(page, 'Drawer')).toBeVisible();
+    await nav(page, 'More').click();
+    await expect(page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Library' })).toBeVisible();
+    await page.keyboard.press('Escape');
     await nav(page, 'Drawer').click();
     await expect(page.getByRole('heading', { name: 'Drawer', exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath('mobile.png'), fullPage: true });
@@ -133,6 +135,7 @@ test('pages recover by themselves when the local service is briefly unavailable'
     await expect(page.getByText('local service isn’t answering')).toBeVisible({ timeout: 15000 });
     await page.unroute('**/api/**');
     await expect(page.getByRole('heading', { name: /^(Good (morning|afternoon|evening)|Working late)\.$/ })).toBeVisible({ timeout: 15000 });
-    await page.locator('.side-bottom').getByRole('button', { name: 'Guide', exact: true }).click();
+    await nav(page, 'More').click();
+    await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Guide', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'My Studio guide' })).toBeVisible();
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 — 2026-11-28
+
+New **Skills** page: every Claude skill in the workspace's linked project folders (`.claude/skills` and `.agents/skills`) and on this Mac (`~/.claude/skills`, skills synced from claude.ai, plugin skills), laid out as a library: grouped by Sources or Kinds, with a path bar, folder chips, folder cards and a card per skill. Every skill has its own glossy icon, drawn from its name and kind. A skill page shows what it is made of (instructions, references, scripts, assets), each copy with its path and last change, flags copies whose SKILL.md differs ("2 versions"), and shows the skill's real folder as a file tree: click any text file to read it (read-only). Skills are read live when the page opens or on *Check again*; nothing is stored or changed, symlinked skill folders are followed only inside their own project folder or `~/.claude`, and each workspace sees only its own projects' skills. Four new tests (41 total).
+
+Navigation (experimental): the sidebar is replaced by a floating bottom dock with magnifying icons, a sliding highlight, a Projects panel and a More panel; the workspace switcher moved to the header. The owner did not like it; three different directions are in `docs/concepts/navigation-ideas.html` and one of them will replace the dock.
+
 ## 0.3.2 — 2026-11-26
 
 Pages now recover on their own: the app retries every 3 seconds while the local service is unreachable (instead of staying on "Opening your workspace…"), project pages, the Overview chart and docs retry their data, and a page that fails to render shows *Try again* instead of a blank app. The service also serves the built app, so http://127.0.0.1:4310 works without the dev server, and the Finder launcher builds, waits until the service answers, then opens it. Added an in-app Guide (docs/GUIDE.md). Every page was checked in Chrome and WebKit (Safari's engine) across both workspaces.

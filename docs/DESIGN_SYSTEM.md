@@ -2,7 +2,7 @@
 
 ## Direction
 
-Typography and spacing follow measurements taken from Mobbin's public pages (https://mobbin.com): content first, colour from screenshots and project icons, quiet grey fills, black pill buttons. Layout follows dashboard references: a left sidebar with a workspace card, ⌘K search and grouped navigation; a breadcrumb header; stat tiles; a central screenshot viewer with a details panel. The design is original; no Mobbin or Google assets are used.
+Typography and spacing follow measurements taken from Mobbin's public pages (https://mobbin.com): content first, colour from screenshots and project icons, quiet grey fills, black pill buttons. Layout: a breadcrumb header with the workspace pill and a floating bottom dock instead of a sidebar (navigation is being redesigned; three directions in `docs/concepts/navigation-ideas.html`); stat tiles; a central screenshot viewer with a details panel. The design is original; no Mobbin or Google assets are used.
 
 ## Typeface
 
@@ -16,6 +16,10 @@ Google Sans Flex (SIL OFL 1.1, from `@fontsource-variable/google-sans-flex`, bun
 - Pill toggle 44px tall with 4px padding and 36px items; buttons 44px pills.
 - Feature cards: `rgba(64,64,64,.06)` fill, 24px radius, 335 × 330 proportion, title 20/26 at 24px top padding, 20px gaps; the screenshot bleeds off the bottom-right edge and scrolls on hover.
 - Content width 1044px.
+
+## Skill icons and folders
+
+Each skill gets a generated icon (`app/skillArt.tsx`): a 28%-radius tile with a two-hue gradient, a soft light orb and a top gloss, and a white Lucide symbol. The symbol comes from the skill's name, the base hue from its kind (Design violet, Motion pink, Images coral, Documents blue, Workflow green, Build amber), and a hash of the name shifts hue, angle and orb, so the same skill always looks the same. Folder cards are drawn in CSS as grey desktop folders with the first skills on paper sheets and as badges. Skills pages use a path bar and folder chips for moving between folders; each skill's file structure is a tree with elbow connectors and count badges.
 
 ## Charts
 

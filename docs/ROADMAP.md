@@ -52,7 +52,8 @@
 - [ ] Provider adapter interface, supported API/CLI contracts and health checks.
 - [ ] OS credential vault, workspace-scoped provider grants, outbound payload approval.
 - [ ] Real provider execution, cancellation, task logs and reproducible source citations.
-- [ ] Agent skill associations and effective-permission inspection.
+- [x] Skills page: skills of linked project folders and `~/.claude`, read live, with differing copies flagged.
+- [ ] Agent skill associations per task and effective-permission inspection.
 - [ ] Relationship graphs, missing-documentation analysis and intelligent project summaries.
 
 ## Phase 5 — Automation, hardening, and performance

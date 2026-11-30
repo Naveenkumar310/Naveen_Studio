@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Studio · navigation ideas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap">
+<style>
+/* Three ways to move around My Studio without a sidebar. Switch with the pill at the bottom left, or keys 1 2 3.
+   Look: My Studio's own — Google Sans Flex, quiet greys, black accents, glossy skill tiles. Sample data. */
+:root {
+  --text: #141414; --muted: #6b6b6b; --faint: #a3a3a3; --bg: #f3f3f4; --card: #ffffff;
+  --fill: rgba(64,64,64,.06); --fill-2: rgba(64,64,64,.1); --line: rgba(20,20,20,.08);
+  --accent: #141414; --link: #3b82f6; --warn: #a85b00;
+  --font: "Google Sans Flex", "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 16px/24px var(--font); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; padding: 0; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+b { font-weight: 500; }
+h1 { margin: 0; font-weight: 475; letter-spacing: 0; }
+p { margin: 0; }
+.idea { position: fixed; inset: 0; overflow: hidden; }
+.idea[hidden] { display: none; }
+.muted { color: var(--muted); }
+
+/* glossy skill tile (same recipe as the app's skill icons) */
+.gt { position: relative; display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 28%; overflow: hidden; color: #fff; font-weight: 600; isolation: isolate;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -8px 16px rgba(0,0,0,.12), 0 8px 18px -8px rgba(0,0,0,.35); }
+.gt::after { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(130% 70% at 28% -4%, rgba(255,255,255,.62), rgba(255,255,255,0) 58%); }
+.gt > * { position: relative; z-index: 2; }
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 999px; background: var(--fill); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: #0aac23; flex-shrink: 0; }
+.logo { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--accent); color: #fff; font-size: 19px; flex-shrink: 0; }
+.glass { background: rgba(255,255,255,.88); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); box-shadow: 0 0 0 1px var(--line), 0 16px 40px -18px rgba(0,0,0,.3); }
+.chip { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 8px; background: var(--fill-2); font-size: 12px; font-weight: 500; white-space: nowrap; }
+kbd { font: 12px var(--font); padding: 2px 7px; border-radius: 7px; background: var(--fill-2); color: var(--muted); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+
+/* ---------- switcher between the three ideas ---------- */
+.switcher { position: fixed; left: 16px; bottom: 16px; z-index: 100; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; }
+.switcher > span { padding: 0 8px 0 10px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.switcher button { height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.switcher button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+/* ---------- A · Canvas ---------- */
+#A { background-color: var(--bg); background-image: radial-gradient(rgba(20,20,20,.13) 1px, transparent 1px); background-size: 22px 22px; cursor: grab; }
+#A.dragging { cursor: grabbing; }
+.world { position: absolute; left: 50%; top: 50%; width: 1200px; height: 760px; margin: -380px 0 0 -600px; transform-origin: 50% 50%; }
+.world.ease { transition: transform .7s cubic-bezier(.2,.85,.2,1); }
+.links { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.links path.glow { stroke: var(--link); stroke-width: 8; stroke-opacity: .1; fill: none; }
+.links path.flow { stroke: var(--link); stroke-width: 1.8; fill: none; stroke-dasharray: 6 10; animation: flow 1.6s linear infinite; }
+.links g { transition: opacity .4s; }
+@keyframes flow { to { stroke-dashoffset: -32; } }
+.hub { position: absolute; left: 480px; top: 312px; width: 240px; padding: 18px; border-radius: 28px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 22px 50px -20px rgba(0,0,0,.28); display: grid; gap: 12px; transition: opacity .4s; }
+.cluster { position: absolute; display: block; text-align: left; transition: opacity .4s, transform .25s; }
+.cluster > .tag { position: absolute; top: 0; left: 0; z-index: 2; }
+.cluster:hover { transform: translateY(-4px); }
+.tag { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line); font-size: 14px; font-weight: 500; }
+.tag i { font-style: normal; color: var(--faint); }
+.paper { position: absolute; display: grid; align-content: start; gap: 8px; padding: 12px; border-radius: 18px; background: var(--card); box-shadow: 0 12px 30px -14px rgba(0,0,0,.35); }
+.bar { height: 6px; border-radius: 3px; background: rgba(0,0,0,.09); }
+.tray { position: absolute; display: grid; grid-template-columns: repeat(3, 48px); gap: 12px; padding: 16px; border-radius: 24px; background: rgba(255,255,255,.88); box-shadow: 0 0 0 1px var(--line), 0 16px 36px -18px rgba(0,0,0,.3); }
+.a-top { position: absolute; top: 18px; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 8px; border-radius: 18px; z-index: 5; }
+.a-sheet { position: absolute; left: 50%; bottom: 96px; width: min(720px, calc(100% - 32px)); transform: translateX(-50%); padding: 18px; border-radius: 26px; display: grid; gap: 14px; z-index: 6; animation: pop .35s cubic-bezier(.2,1.1,.4,1); }
+.a-sheet[hidden] { display: none; }
+.a-items { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.a-item { flex: 0 0 150px; display: grid; gap: 8px; padding: 12px; border-radius: 18px; background: var(--fill); text-align: left; transition: background .2s, transform .2s; }
+.a-item:hover { background: var(--fill-2); transform: translateY(-2px); }
+.a-tools { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 22px; max-width: calc(100% - 32px); overflow-x: auto; z-index: 6; }
+.a-tools button { height: 44px; padding: 0 14px; border-radius: 16px; font-size: 14px; font-weight: 500; color: #4a4a4a; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+.a-tools button:hover { background: var(--fill); }
+.a-tools button.on { background: var(--accent); color: #fff; }
+.sep { width: 1px; height: 24px; margin: 0 4px; background: var(--line); flex-shrink: 0; }
+.zoom { min-width: 52px; text-align: center; font-size: 13px; color: var(--muted); }
+.mini { position: absolute; right: 18px; bottom: 22px; width: 150px; height: 95px; border-radius: 16px; overflow: hidden; z-index: 5; }
+.mini span { position: absolute; width: 9px; height: 9px; border-radius: 3px; background: #b5b5b9; }
+.mini .view { width: auto; height: auto; background: none; border: 1.5px solid var(--link); border-radius: 8px; transition: all .5s ease; }
+.hint { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); font-size: 13px; color: var(--muted); z-index: 5; white-space: nowrap; }
+
+/* ---------- B · Ask bar ---------- */
+#B { background-color: #f6f6f7; background-image: radial-gradient(rgba(20,20,20,.07) 1px, transparent 1px); background-size: 24px 24px; }
+.b-top { position: absolute; left: 24px; right: 24px; top: 18px; display: flex; align-items: center; justify-content: space-between; }
+.b-home { position: absolute; inset: 0 0 220px; display: grid; place-content: center; justify-items: center; gap: 36px; padding: 0 16px; }
+.b-home[hidden], .b-results[hidden], .b-sheet[hidden], .b-tabs[hidden] { display: none; }
+.b-greet { text-align: center; display: grid; gap: 10px; animation: rise .4s ease; }
+.b-greet h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1.08; }
+.b-greet p { font-size: 20px; line-height: 28px; color: var(--muted); }
+.fan { position: relative; width: 820px; height: 240px; }
+.qc { position: absolute; width: 160px; height: 190px; padding: 16px; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 18px 36px -20px rgba(0,0,0,.3); text-align: left; display: flex; flex-direction: column; justify-content: space-between;
+  transform: rotate(var(--r)) translateY(var(--y)); transition: transform .35s cubic-bezier(.2,1.3,.4,1), box-shadow .3s; animation: rise .5s cubic-bezier(.2,1.1,.4,1) both; animation-delay: calc(var(--i) * 60ms); }
+.qc:hover, .qc:focus-visible { transform: rotate(0deg) translateY(-18px) scale(1.04); box-shadow: 0 34px 60px -24px rgba(0,0,0,.4); z-index: 5; }
+.qc small { font-size: 13px; color: var(--muted); }
+.qc b { font-size: 17px; }
+.cal { padding: 0; overflow: hidden; text-align: center; }
+.cal .band { height: 44px; display: grid; place-items: center; background: #ef4444; color: #fff; font-size: 14px; font-weight: 600; letter-spacing: 1px; }
+.cal .day { flex: 1; display: grid; place-content: center; }
+.cal .day strong { font-size: 64px; line-height: 64px; font-weight: 475; }
+.stack { display: flex; } .stack > * + * { margin-left: -10px; box-shadow: 0 0 0 3px #fff; }
+.b-dock { position: absolute; left: 50%; bottom: 24px; width: min(760px, calc(100% - 32px)); transform: translateX(-50%); display: grid; gap: 10px; }
+.b-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.b-tabs button { height: 32px; padding: 0 12px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line); font-size: 13px; font-weight: 500; }
+.b-tabs button.on { background: var(--accent); color: #fff; box-shadow: none; }
+.ask { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 12px 0 20px; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 22px 50px -20px rgba(0,0,0,.32); transition: box-shadow .2s; }
+.ask:focus-within { box-shadow: 0 0 0 2px var(--accent), 0 22px 50px -20px rgba(0,0,0,.32); }
+.ask input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; font-size: 18px; }
+.ask input::placeholder { color: #8f8f8f; }
+.tools { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
+.tools button { height: 36px; padding: 0 12px; border-radius: 12px; font-size: 13px; font-weight: 500; color: #5c5c5c; }
+.tools button:hover { background: var(--fill-2); color: var(--text); }
+.tools button.on { background: var(--accent); color: #fff; }
+.b-results { position: absolute; left: 50%; bottom: 196px; width: min(760px, calc(100% - 32px)); transform: translateX(-50%); padding: 8px; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 24px 60px -24px rgba(0,0,0,.3); display: grid; gap: 2px; animation: pop .25s ease; }
+.b-results > small { padding: 6px 12px 4px; font-size: 12px; font-weight: 500; color: var(--faint); }
+.row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 16px; text-align: left; }
+.row:hover, .row.sel { background: var(--fill); }
+.row span.t { flex: 1; display: grid; }
+.row span.t small { font-size: 13px; color: var(--muted); }
+.b-sheet { position: absolute; left: 50%; top: 80px; bottom: 214px; width: min(1040px, calc(100% - 32px)); transform: translateX(-50%); padding: 26px 28px; border-radius: 30px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 30px 70px -28px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 18px; overflow: auto; animation: pop .35s cubic-bezier(.2,1.1,.4,1); }
+.b-sheet header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.b-sheet h1 { font-size: 40px; line-height: 44px; }
+.round { width: 44px; height: 44px; border-radius: 999px; background: var(--fill-2); font-size: 20px; display: grid; place-items: center; flex-shrink: 0; }
+.grid4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.tile-card { display: grid; align-content: start; gap: 10px; min-height: 150px; padding: 16px; border-radius: 22px; background: var(--fill); }
+.tile-card small { font-size: 13px; color: var(--muted); }
+
+/* ---------- C · Spaces ---------- */
+#C { background: #ebebed; touch-action: pan-y; }
+.c-top { position: absolute; left: 20px; right: 20px; top: 16px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; z-index: 5; }
+.c-top .left { display: flex; align-items: center; gap: 10px; padding-top: 10px; }
+.c-strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px; scrollbar-width: none; }
+.thumb { display: grid; justify-items: center; gap: 6px; transition: transform .2s; }
+.thumb:hover { transform: translateY(-3px); }
+.thumb .mini-card { width: 92px; height: 58px; padding: 8px; border-radius: 14px; background: var(--card); display: grid; align-content: start; gap: 5px; box-shadow: 0 0 0 1px var(--line); transition: box-shadow .2s; }
+.thumb .sq { width: 10px; height: 10px; border-radius: 4px; }
+.thumb small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.thumb[aria-current="true"] .mini-card { box-shadow: 0 0 0 2px var(--accent); }
+.thumb[aria-current="true"] small { color: var(--text); }
+.dark-btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 500; white-space: nowrap; margin-top: 10px; }
+.deck { position: absolute; left: 0; right: 0; top: 128px; bottom: 90px; }
+.space { position: absolute; top: 0; bottom: 0; left: 50%; width: min(1040px, calc(100% - 300px)); padding: 32px 36px; border-radius: 34px; background: var(--card); overflow: auto;
+  transition: transform .55s cubic-bezier(.2,.9,.2,1), opacity .4s, box-shadow .4s; }
+.space.cur { box-shadow: 0 0 0 1px var(--line), 0 40px 80px -36px rgba(0,0,0,.35); z-index: 2; }
+.space.side { cursor: pointer; z-index: 1; overflow: hidden; }
+.space.side > * { pointer-events: none; }
+.space.far { opacity: 0; pointer-events: none; }
+.space h1 { font-size: 48px; line-height: 52px; }
+.space .lead { font-size: 18px; color: var(--muted); margin-top: 6px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 24px 0; }
+.stat { padding: 16px; border-radius: 20px; background: var(--fill); display: grid; gap: 4px; }
+.stat small { font-size: 13px; color: var(--muted); } .stat strong { font-size: 32px; font-weight: 475; line-height: 36px; }
+.look { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: rgba(64,64,64,.04); margin-top: 8px; }
+.look span.t { flex: 1; } .look em { font-style: normal; font-size: 13px; color: var(--warn); }
+.c-nav { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 6px; border-radius: 999px; z-index: 5; }
+.c-nav .round { width: 40px; height: 40px; font-size: 18px; }
+.dots { display: flex; gap: 6px; align-items: center; }
+.dots button { height: 8px; width: 8px; border-radius: 999px; background: rgba(20,20,20,.2); transition: width .3s, background .3s; }
+.dots button[aria-current="true"] { width: 24px; background: var(--accent); }
+.all { position: absolute; inset: 0; z-index: 20; padding: 100px clamp(16px, 5vw, 64px) 70px; background: rgba(235,235,237,.95); backdrop-filter: blur(10px); display: grid; align-content: start; gap: 22px; overflow: auto; animation: pop .3s ease; }
+.all[hidden] { display: none; }
+.all header { display: flex; justify-content: space-between; align-items: center; }
+.all header b { font-size: 36px; font-weight: 475; }
+.all-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+.all-grid button { height: 190px; padding: 18px; border-radius: 26px; background: var(--card); box-shadow: 0 20px 40px -26px rgba(0,0,0,.35); text-align: left; display: flex; flex-direction: column; justify-content: space-between; transition: transform .2s; animation: rise .4s both; animation-delay: calc(var(--i) * 40ms); }
+.all-grid button:hover { transform: translateY(-4px); }
+.all-grid button.cur { box-shadow: 0 0 0 2px var(--accent), 0 20px 40px -26px rgba(0,0,0,.35); }
+.all-grid small { font-size: 13px; color: var(--muted); }
+
+@media (max-width: 760px) {
+  .fan { transform: scale(.44); transform-origin: 50% 30%; margin: -60px 0 -120px; }
+  .b-home { inset: 0 0 230px; }
+  .space { width: calc(100% - 32px); padding: 22px; border-radius: 26px; }
+  .space h1 { font-size: 34px; line-height: 38px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .c-top .left .pill, .c-top .dark-btn span { display: none; }
+  .deck { top: 162px; }
+  .switcher button { white-space: nowrap; padding: 0 14px; }
+  .switcher .long, .a-top .jump-text, .a-top kbd { display: none; }
+  .a-top b { display: none; }
+  .mini, .hint { display: none; }
+  .switcher { left: 50%; transform: translateX(-50%); bottom: auto; top: 8px; }
+  .b-top, .c-top, .a-top { top: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ============ A · Canvas ============ -->
+<main id="A" class="idea" aria-label="Idea A: canvas">
+  <div class="world ease" id="world">
+    <svg class="links" viewBox="0 0 1200 760" aria-hidden="true">
+      <g data-for="projects"><path class="glow" d="M540 340 C 420 300, 380 210, 300 196"/><path class="flow" d="M540 340 C 420 300, 380 210, 300 196"/></g>
+      <g data-for="skills"><path class="glow" d="M680 340 C 800 300, 830 220, 905 205"/><path class="flow" d="M680 340 C 800 300, 830 220, 905 205"/></g>
+      <g data-for="tasks"><path class="glow" d="M540 420 C 430 450, 390 545, 312 556"/><path class="flow" d="M540 420 C 430 450, 390 545, 312 556"/></g>
+      <g data-for="library"><path class="glow" d="M600 440 C 600 490, 600 530, 600 566"/><path class="flow" d="M600 440 C 600 490, 600 530, 600 566"/></g>
+      <g data-for="activity"><path class="glow" d="M680 420 C 800 450, 830 545, 905 556"/><path class="flow" d="M680 420 C 800 450, 830 545, 905 556"/></g>
+    </svg>
+    <div class="hub" id="hub">
+      <div style="display:flex;align-items:center;gap:10px"><span class="logo" style="width:40px;height:40px">✳</span><div style="display:grid"><b>Personal workspace</b><small class="muted" style="font-size:13px">Up to date</small></div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">5 projects</span><span class="chip">23 skills</span></div>
+    </div>
+    <button class="cluster" data-c="projects" style="left:100px;top:70px;width:260px;height:220px" aria-label="Projects">
+      <span class="tag">Projects <i>5</i></span>
+      <span class="paper" style="left:10px;top:52px;width:150px;height:120px;transform:rotate(-8deg)"><span class="gt" style="width:36px;height:36px;font-size:12px;background:linear-gradient(140deg,#6ee7b7,#059669)">T</span><b style="font-size:13px">Tools</b><span class="bar" style="width:70%"></span></span>
+      <span class="paper" style="left:68px;top:40px;width:150px;height:120px;transform:rotate(2deg)"><span class="gt" style="width:36px;height:36px;font-size:18px;background:linear-gradient(140deg,#525252,#141414)">✳</span><b style="font-size:13px">My Studio</b><span class="bar" style="width:55%"></span></span>
+      <span class="paper" style="left:118px;top:80px;width:130px;height:110px;transform:rotate(9deg)"><span class="gt" style="width:36px;height:36px;font-size:12px;background:linear-gradient(140deg,#fcd34d,#d97706)">P</span><b style="font-size:13px">Portfolio</b></span>
+    </button>
+    <button class="cluster" data-c="skills" style="left:860px;top:70px;width:260px;height:240px" aria-label="Skills">
+      <span class="tag" style="margin-left:40px">Skills <i>23</i></span>
+      <span class="tray" id="skillTray" style="left:40px;top:52px"></span>
+    </button>
+    <button class="cluster" data-c="tasks" style="left:110px;top:510px;width:230px;height:150px" aria-label="Tasks">
+      <span class="tag">Tasks <i>0 open</i></span>
+      <span class="paper" style="left:0;top:46px;width:210px;gap:10px;font-size:13px"><span style="display:flex;gap:8px;align-items:center;color:var(--muted)"><span style="width:14px;height:14px;border-radius:5px;border:1.5px solid #c7c7c7"></span>Nothing to do yet</span><span style="display:flex;gap:8px;align-items:center;font-weight:500"><span style="width:14px;height:14px;border-radius:5px;background:#141414;color:#fff;display:grid;place-items:center;font-size:11px">+</span>Add a task</span></span>
+    </button>
+    <button class="cluster" data-c="library" style="left:500px;top:562px;width:220px;height:160px" aria-label="Library">
+      <span class="tag" style="margin-left:36px">Library <i>notes</i></span>
+      <span class="paper" style="left:36px;top:48px;width:112px;height:92px;transform:rotate(-5deg);gap:6px"><span class="bar" style="width:80%;background:rgba(0,0,0,.13)"></span><span class="bar" style="width:60%"></span><span class="bar" style="width:72%"></span></span>
+      <span class="paper" style="left:80px;top:58px;width:112px;height:92px;transform:rotate(6deg);gap:6px"><b style="font-size:12px">New note</b><span class="bar" style="width:60%"></span></span>
+    </button>
+    <button class="cluster" data-c="activity" style="left:870px;top:500px;width:270px;height:190px" aria-label="Activity">
+      <span class="tag" style="margin-left:36px">Activity <i>today</i></span>
+      <span class="paper" style="left:36px;top:46px;width:226px;gap:10px;font-size:13px"><span style="display:flex;gap:8px;align-items:center"><span class="dot" style="background:var(--link)"></span>Report from My Studio</span><span style="display:flex;gap:8px;align-items:center"><span class="dot" style="background:var(--link)"></span>25 folders refreshed</span><span style="display:flex;gap:8px;align-items:center"><span class="dot" style="background:#c7c7c7"></span>Skills page added</span></span>
+    </button>
+  </div>
+
+  <div class="a-top glass" style="left:18px"><span class="logo">✳</span><b>My Studio</b><span class="sep"></span><span class="pill"><span class="dot"></span>Personal</span></div>
+  <button class="a-top glass" style="right:18px;padding:0 14px;color:var(--muted)" id="aJump"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="jump-text">Jump to anything</span> <kbd>⌘K</kbd></button>
+  <p class="hint">Click a group to zoom in · drag to move · scroll to zoom</p>
+
+  <section class="a-sheet glass" id="aSheet" hidden aria-live="polite">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <div style="display:grid"><b style="font-size:20px" id="aSheetTitle"></b><small class="muted" style="font-size:14px" id="aSheetHint"></small></div>
+      <div style="display:flex;gap:8px"><button class="pill" style="background:var(--accent);color:#fff;height:40px;padding:0 16px" id="aOpen">Open</button><button class="round" style="width:40px;height:40px" id="aClose" aria-label="Back to the whole map">×</button></div>
+    </div>
+    <div class="a-items" id="aItems"></div>
+  </section>
+
+  <div class="a-tools glass" id="aTools">
+    <button data-go="" class="on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4" cy="5" r="2"/><circle cx="20" cy="5" r="2"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="19" r="2"/><path d="M6 6l4 4M18 6l-4 4M6 18l4-4M18 18l-4-4"/></svg>Map</button>
+    <span class="sep"></span>
+    <button data-go="projects">Projects</button><button data-go="skills">Skills</button><button data-go="tasks">Tasks</button><button data-go="library">Library</button><button data-go="activity">Activity</button>
+    <span class="sep"></span>
+    <button data-zoom="-1" aria-label="Zoom out">−</button><span class="zoom" id="zoom">100%</span><button data-zoom="1" aria-label="Zoom in">+</button>
+  </div>
+  <div class="mini glass" aria-hidden="true">
+    <span style="left:24px;top:22px"></span><span style="left:115px;top:22px;background:#a78bfa"></span><span style="left:70px;top:42px;width:11px;height:11px;background:#141414"></span>
+    <span style="left:24px;top:70px"></span><span style="left:70px;top:76px"></span><span style="left:115px;top:70px"></span>
+    <span class="view" id="miniView"></span>
+  </div>
+</main>
+
+<!-- ============ B · Ask bar ============ -->
+<main id="B" class="idea" hidden aria-label="Idea B: ask bar">
+  <div class="b-top"><div style="display:flex;align-items:center;gap:10px"><span class="logo">✳</span><b>My Studio</b></div><div style="display:flex;align-items:center;gap:8px"><span class="pill"><span class="dot"></span>Personal</span><span class="logo" style="border-radius:50%;background:#e7e5e4;color:var(--text);font-size:14px;font-weight:600">N</span></div></div>
+  <section class="b-home" id="bHome">
+    <div class="b-greet"><h1>Good evening, Naveen.</h1><p>Type anything to open it, or pick a card.</p></div>
+    <div class="fan">
+      <button class="qc" data-open="Drawer" style="left:0;top:40px;--r:-9deg;--y:0px;--i:0"><span class="stack"><span class="gt" style="width:40px;height:40px;font-size:20px;background:linear-gradient(140deg,#525252,#141414)">✳</span><span class="gt" style="width:40px;height:40px;font-size:13px;background:linear-gradient(140deg,#6ee7b7,#059669)">T</span><span class="gt" style="width:40px;height:40px;font-size:13px;background:linear-gradient(140deg,#fcd34d,#d97706)">P</span></span><span style="display:grid"><b>Projects</b><small>5 in Personal</small></span></button>
+      <button class="qc" data-open="Skills" style="left:150px;top:14px;--r:-4deg;--y:0px;--i:1"><span style="display:flex;gap:6px" id="fanSkills"></span><span style="display:grid"><b>Skills</b><small>23 · 2 need a look</small></span></button>
+      <button class="qc cal" data-open="Overview" style="left:330px;top:0;height:200px;--r:0deg;--y:0px;--i:2;z-index:2"><span class="band">NOV</span><span class="day"><strong>28</strong><small>Today’s overview</small></span></button>
+      <button class="qc" data-open="Activity" style="left:510px;top:14px;--r:4deg;--y:0px;--i:3"><span style="display:grid;gap:8px;font-size:12px;color:var(--muted)"><span style="display:flex;gap:6px;align-items:center"><span class="dot" style="background:var(--link)"></span>Report · My Studio</span><span style="display:flex;gap:6px;align-items:center"><span class="dot" style="background:var(--link)"></span>25 folders refreshed</span></span><span style="display:grid"><b>Activity</b><small>Today</small></span></button>
+      <button class="qc" data-open="Library" style="left:660px;top:40px;background:#fffdf5;--r:9deg;--y:0px;--i:4"><span style="display:grid;gap:9px"><span class="bar" style="width:85%"></span><span class="bar" style="width:65%"></span><span class="bar" style="width:75%"></span></span><span style="display:grid"><b>Write a note</b><small>Library</small></span></button>
+    </div>
+  </section>
+  <section class="b-results" id="bResults" hidden></section>
+  <section class="b-sheet" id="bSheet" hidden></section>
+  <div class="b-dock">
+    <div class="b-tabs" id="bTabs" hidden></div>
+    <label class="ask"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><input id="ask" aria-label="Open anything" placeholder="Type a project, skill, page or question…" autocomplete="off"><kbd>⌘K</kbd></label>
+    <div class="tools" id="bTools"></div>
+  </div>
+</main>
+
+<!-- ============ C · Spaces ============ -->
+<main id="C" class="idea" hidden aria-label="Idea C: spaces">
+  <div class="c-top">
+    <div class="left"><span class="logo">✳</span><span class="pill" style="background:rgba(255,255,255,.85)"><span class="dot"></span>Personal</span></div>
+    <nav class="c-strip" id="cStrip" aria-label="Spaces"></nav>
+    <button class="dark-btn" id="cAllBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>All spaces</span></button>
+  </div>
+  <div class="deck" id="deck"></div>
+  <div class="c-nav glass"><button class="round" id="cPrev" aria-label="Previous space">‹</button><div class="dots" id="cDots"></div><button class="round" id="cNext" aria-label="Next space">›</button></div>
+  <section class="all" id="cAll" hidden><header><b>All spaces</b><button class="round" id="cAllClose" aria-label="Close" style="background:#fff">×</button></header><div class="all-grid" id="cAllGrid"></div></section>
+</main>
+
+<nav class="switcher glass" aria-label="Navigation ideas"><span>Idea</span><button data-idea="A" aria-pressed="true">A<span class="long"> · Canvas</span></button><button data-idea="B" aria-pressed="false">B<span class="long"> · Ask bar</span></button><button data-idea="C" aria-pressed="false">C<span class="long"> · Spaces</span></button></nav>
+
+<script>
+// ---------- shared sample data (Personal workspace) ----------
+const G = (a, b) => `linear-gradient(140deg,${a},${b})`;
+const DARK = G('#525252', '#141414');
+const ICON = {
+  door: '<path d="M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14"/><path d="M2 20h20"/><path d="M14 12v.01"/>',
+  film: '<path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/>',
+  palette: '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/>',
+  doc: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M8 13h8"/><path d="M8 17h5"/>',
+  wand: '<path d="m15 4-11 11 3 3 11-11z"/><path d="M19 2v4"/><path d="M17 4h4"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  flow: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v4a3 3 0 0 0 3 3H14"/>',
+  brush: '<path d="M9.06 11.9 17.5 3.5a2.1 2.1 0 1 1 3 3l-8.44 8.44"/><path d="M7 14c-1.66 0-3 1.34-3 3 0 1.3-1.06 2-2 2 1 1.5 3 2 5 2a4 4 0 0 0 4-4c0-1.66-1.34-3-3-3Z"/>'
+};
+const svg = (name, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
+const tile = (inner, bg, size = 40, font = 13) => `<span class="gt" style="width:${size}px;height:${size}px;background:${bg};font-size:${font}px">${inner}</span>`;
+const SKILLS = [
+  { n: 'close-session', meta: 'Personal + 1 project · 2 versions', icon: 'door', bg: G('#5eead4', '#0d9488') },
+  { n: 'open-session', meta: '2 versions', icon: 'door', bg: G('#99f6e4', '#0f766e') },
+  { n: 'motion-director', meta: 'Personal · 500+ files', icon: 'film', bg: G('#f9a8d4', '#db2777') },
+  { n: 'design-taste-frontend', meta: 'Project · Design', icon: 'palette', bg: G('#c4b5fd', '#7c3aed') },
+  { n: 'pdf', meta: 'Claude.ai · Documents', icon: 'doc', bg: G('#93c5fd', '#2563eb') },
+  { n: 'skill-creator', meta: 'Claude.ai · Build', icon: 'wand', bg: G('#fcd34d', '#d97706') },
+  { n: 'request-flowchart', meta: 'Personal · Workflow', icon: 'flow', bg: G('#6ee7b7', '#059669') },
+  { n: 'portfolio-illustration', meta: 'Portfolio · Images', icon: 'brush', bg: G('#fdba74', '#ea580c') }
+];
+SKILLS.forEach(s => s.mark = svg(s.icon, 20));
+const PROJECTS = [
+  { n: 'My Studio', meta: 'Commit today · 2 not pushed', mark: '✳', bg: DARK, font: 18 },
+  { n: 'Portfolio', meta: 'On hold', mark: 'P', bg: G('#fcd34d', '#d97706') },
+  { n: 'Tools', meta: 'Planned', mark: 'T', bg: G('#6ee7b7', '#059669') },
+  { n: 'Agents', meta: 'Planned', mark: 'A', bg: G('#f9a8d4', '#db2777') }
+];
+const ACTIVITY = [
+  { n: 'Report', meta: 'My Studio · today', mark: 'R', bg: G('#93c5fd', '#2563eb') },
+  { n: 'Auto-update', meta: '25 folders · 7:22 pm', mark: '25', bg: G('#5eead4', '#0d9488') },
+  { n: 'Skills page', meta: 'Added today', mark: svg('spark', 18), bg: G('#c4b5fd', '#7c3aed') }
+];
+const card = (x, cls = 'tile-card') => `<div class="${cls}">${tile(x.mark, x.bg, 46, x.font || 13)}<b>${x.n}</b><small>${x.meta}</small></div>`;
+
+// ---------- switcher ----------
+const ideas = ['A', 'B', 'C'];
+function show(id) {
+  ideas.forEach(k => { document.getElementById(k).hidden = k !== id; });
+  document.querySelectorAll('.switcher button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.idea === id)));
+  try { localStorage.setItem('nav-idea', id); } catch {}
+  if (id === 'A') fitA();
+}
+document.querySelectorAll('.switcher button').forEach(b => b.addEventListener('click', () => show(b.dataset.idea)));
+
+// ---------- A · Canvas ----------
+const world = document.getElementById('world');
+const A = document.getElementById('A');
+const SPOTS = { projects: [235, 180], skills: [985, 190], tasks: [225, 585], library: [610, 640], activity: [1005, 590] };
+const SHEETS = {
+  projects: { t: 'Projects', h: 'Newest work first. Open one for its screens, builds and docs.', items: PROJECTS },
+  skills: { t: 'Skills', h: '9 in project folders, 17 on this Mac. Two have different copies.', items: SKILLS.map(s => ({ ...s })) },
+  tasks: { t: 'Tasks', h: 'No open tasks in this workspace.', items: [{ n: 'Add a task', meta: 'To any project', mark: '+', bg: DARK, font: 20 }] },
+  library: { t: 'Library', h: 'Your Markdown notes, with versions.', items: [{ n: 'New note', meta: 'Markdown', mark: '+', bg: DARK, font: 20 }] },
+  activity: { t: 'Activity', h: 'What changed today.', items: ACTIVITY }
+};
+document.getElementById('skillTray').innerHTML = SKILLS.slice(0, 6).map(s => tile(svg(s.icon, 22), s.bg, 48)).join('');
+const view = { x: 0, y: 0, z: 1, focus: null, fit: 1 };
+function fitA() { view.fit = Math.min(1, (innerWidth - 32) / 1240, (innerHeight - 150) / 780); applyA(); }
+function applyA() {
+  const s = view.z * view.fit;
+  world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${s})`;
+  document.getElementById('zoom').textContent = Math.round(view.z * 100) + '%';
+  const f = view.focus;
+  document.getElementById('hub').style.opacity = f ? .35 : 1;
+  document.querySelectorAll('#A .cluster').forEach(c => { c.style.opacity = !f || c.dataset.c === f ? 1 : .25; });
+  document.querySelectorAll('#A .links g').forEach(g => { g.style.opacity = !f || g.dataset.for === f ? 1 : .2; });
+  document.querySelectorAll('#aTools [data-go]').forEach(b => b.classList.toggle('on', (b.dataset.go || null) === f));
+  const mv = document.getElementById('miniView');
+  const w = Math.min(138, 138 / view.z), h = Math.min(83, 83 / view.z);
+  const cx = 75 - view.x / s / 1200 * 150, cy = 47 - view.y / s / 760 * 95;
+  Object.assign(mv.style, { width: w + 'px', height: h + 'px', left: (cx - w / 2) + 'px', top: (cy - h / 2) + 'px' });
+  const sheet = document.getElementById('aSheet');
+  if (f) {
+    const d = SHEETS[f];
+    document.getElementById('aSheetTitle').textContent = d.t;
+    document.getElementById('aSheetHint').textContent = d.h;
+    document.getElementById('aOpen').textContent = 'Open ' + d.t;
+    document.getElementById('aItems').innerHTML = d.items.map(x => card(x, 'a-item')).join('');
+  }
+  sheet.hidden = !f;
+}
+function focusA(id) {
+  world.classList.add('ease');
+  if (!id || view.focus === id) { Object.assign(view, { focus: null, x: 0, y: -20, z: 1 }); }
+  else { const [cx, cy] = SPOTS[id]; const z = 1.3, s = z * view.fit; Object.assign(view, { focus: id, z, x: s * (600 - cx), y: s * (380 - cy) - 40 }); }
+  applyA();
+}
+document.querySelectorAll('#A .cluster').forEach(c => c.addEventListener('click', e => { if (moved) return; focusA(c.dataset.c); }));
+document.querySelectorAll('#aTools [data-go]').forEach(b => b.addEventListener('click', () => focusA(b.dataset.go || null)));
+document.querySelectorAll('#aTools [data-zoom]').forEach(b => b.addEventListener('click', () => { world.classList.add('ease'); view.z = Math.max(.6, Math.min(1.8, view.z + Number(b.dataset.zoom) * .15)); applyA(); }));
+document.getElementById('aClose').addEventListener('click', () => focusA(null));
+document.getElementById('aJump').addEventListener('click', () => { show('B'); document.getElementById('ask').focus(); });
+let drag = null, moved = false;
+A.addEventListener('pointerdown', e => { if (e.target.closest('.a-top, .a-tools, .a-sheet, .mini, .switcher')) return; drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; moved = false; });
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!moved && Math.hypot(dx, dy) < 5) return;
+  moved = true; A.classList.add('dragging'); world.classList.remove('ease');
+  view.x = drag.vx + dx; view.y = drag.vy + dy; applyA();
+});
+addEventListener('pointerup', () => { drag = null; A.classList.remove('dragging'); setTimeout(() => { moved = false; }, 0); });
+A.addEventListener('wheel', e => { e.preventDefault(); world.classList.remove('ease'); view.z = Math.max(.6, Math.min(1.8, view.z * (e.deltaY > 0 ? .92 : 1.08))); applyA(); }, { passive: false });
+addEventListener('resize', fitA);
+view.y = -20;
+
+// ---------- B · Ask bar ----------
+const PAGES = ['Overview', 'Drawer', 'Skills', 'Tasks', 'Library', 'Activity', 'Settings'];
+const LABEL = { Drawer: 'Projects' };
+const B_SHEETS = {
+  Overview: { k: 'Page', t: 'Overview', h: 'What moved this week.', items: [{ n: 'Projects', meta: 'In this workspace', mark: '5', bg: DARK, font: 16 }, { n: 'Skills', meta: '2 with different copies', mark: '23', bg: G('#c4b5fd', '#7c3aed'), font: 15 }, { n: 'Folders refreshed', meta: 'Today, 7:22 pm', mark: '25', bg: G('#5eead4', '#0d9488'), font: 15 }, { n: 'Open tasks', meta: 'All clear', mark: '0', bg: G('#93c5fd', '#2563eb'), font: 16 }] },
+  Drawer: { k: 'Page', t: 'Projects', h: 'Newest work first.', items: PROJECTS },
+  Skills: { k: 'Page', t: 'Skills', h: '9 in project folders, 17 on this Mac.', items: SKILLS },
+  Tasks: { k: 'Page', t: 'Tasks', h: 'No open tasks.', items: [{ n: 'Add a task', meta: 'To any project', mark: '+', bg: DARK, font: 20 }] },
+  Library: { k: 'Page', t: 'Library', h: 'Markdown notes with versions.', items: [{ n: 'New note', meta: 'Markdown', mark: '+', bg: DARK, font: 20 }] },
+  Activity: { k: 'Page', t: 'Activity', h: 'What changed today.', items: ACTIVITY },
+  Settings: { k: 'Page', t: 'Settings', h: 'Appearance, evening update, reports and backups.', items: [{ n: 'Evening update', meta: 'Every day at 7:00 pm', mark: '7', bg: DARK, font: 16 }] }
+};
+const CATALOG = [
+  ...PAGES.map(p => ({ n: LABEL[p] || p, meta: B_SHEETS[p].h, kind: 'Page', mark: (LABEL[p] || p)[0], bg: DARK, open: p })),
+  ...PROJECTS.map(p => ({ ...p, kind: 'Project', open: 'Drawer' })),
+  ...SKILLS.map(s => ({ ...s, kind: 'Skill', open: 'Skills' }))
+];
+const bState = { open: null, tabs: [], sel: 0, results: [] };
+document.getElementById('fanSkills').innerHTML = SKILLS.slice(0, 3).map(s => tile(svg(s.icon, 18), s.bg, 38)).join('');
+const ask = document.getElementById('ask');
+function openB(p) {
+  bState.open = p; bState.tabs = [p, ...bState.tabs.filter(t => t !== p)].slice(0, 5);
+  ask.value = ''; renderB();
+}
+function renderB() {
+  const q = ask.value.trim().toLowerCase();
+  bState.results = q ? CATALOG.filter(c => `${c.n} ${c.meta} ${c.kind}`.toLowerCase().includes(q)).slice(0, 6) : [];
+  bState.sel = Math.min(bState.sel, Math.max(0, bState.results.length - 1));
+  document.getElementById('bHome').hidden = !!q || !!bState.open;
+  const res = document.getElementById('bResults');
+  res.hidden = !q;
+  res.innerHTML = q ? `<small>${bState.results.length ? 'Enter opens the highlighted one · ↑ ↓ to move' : 'No match'}</small>` + (bState.results.map((r, i) =>
+    `<button class="row${i === bState.sel ? ' sel' : ''}" data-i="${i}">${tile(r.mark, r.bg, 38, r.font ? Math.min(r.font, 16) : 12)}<span class="t"><b>${r.n}</b><small>${r.meta}</small></span><span class="chip">${r.kind}</span></button>`).join('') || `<p class="muted" style="padding:12px">Nothing matches “${ask.value.trim()}”.</p>`) : '';
+  res.querySelectorAll('.row').forEach(b => b.addEventListener('click', () => openB(bState.results[Number(b.dataset.i)].open)));
+  const sh = document.getElementById('bSheet');
+  sh.hidden = !!q || !bState.open;
+  if (bState.open) {
+    const d = B_SHEETS[bState.open];
+    sh.innerHTML = `<header><div style="display:grid;gap:4px"><small class="muted" style="font-size:13px;font-weight:500">${d.k}</small><h1>${d.t}</h1><p class="muted">${d.h}</p></div><button class="round" id="bClose" aria-label="Close">×</button></header><div class="grid4">${d.items.map(x => card(x)).join('')}</div>`;
+    document.getElementById('bClose').addEventListener('click', () => { bState.open = null; renderB(); });
+  }
+  const tabs = document.getElementById('bTabs');
+  tabs.hidden = !bState.tabs.length;
+  tabs.innerHTML = bState.tabs.map(t => `<button data-p="${t}" class="${t === bState.open ? 'on' : ''}">${LABEL[t] || t}</button>`).join('');
+  tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => openB(b.dataset.p)));
+  const tools = document.getElementById('bTools');
+  tools.innerHTML = PAGES.map(p => `<button data-p="${p}" class="${p === bState.open ? 'on' : ''}">${LABEL[p] || p}</button>`).join('');
+  tools.querySelectorAll('button').forEach(b => b.addEventListener('click', () => openB(b.dataset.p)));
+}
+ask.addEventListener('input', () => { bState.sel = 0; renderB(); });
+ask.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bState.sel = (bState.sel + (e.key === 'ArrowDown' ? 1 : -1) + bState.results.length) % Math.max(1, bState.results.length); renderB(); }
+  if (e.key === 'Enter' && bState.results.length) openB(bState.results[bState.sel].open);
+});
+document.querySelectorAll('#B .qc').forEach(b => b.addEventListener('click', () => openB(b.dataset.open)));
+
+// ---------- C · Spaces ----------
+const SPACES = [
+  { n: 'Home', h: 'What moved today', c: '#141414' },
+  { n: 'Projects', h: '5 projects, newest first', c: '#3b82f6' },
+  { n: 'Skills', h: '9 in project folders, 17 on this Mac', c: '#8b5cf6' },
+  { n: 'Tasks', h: 'No open tasks. Add one to any project.', c: '#0d9488' },
+  { n: 'Library', h: 'Your Markdown notes, with versions.', c: '#d97706' },
+  { n: 'Activity', h: 'Reports, updates and changes, newest first.', c: '#db2777' },
+  { n: 'Settings', h: 'Appearance, evening update, reports and backups.', c: '#737373' }
+];
+const spaceBody = i => {
+  const s = SPACES[i];
+  if (i === 0) return `<h1>Good evening, Naveen.</h1><p class="lead">Here is what moved today.</p>
+    <div class="stats"><div class="stat"><small>Projects</small><strong>5</strong></div><div class="stat"><small>Skills</small><strong>23</strong></div><div class="stat"><small>Folders refreshed</small><strong>25</strong></div><div class="stat"><small>Open tasks</small><strong>0</strong></div></div>
+    <b style="font-size:17px">Needs a look</b>
+    <div class="look">${tile(svg('door', 18), SKILLS[0].bg, 36)}<span class="t">close-session has 2 different copies</span><em>Skills</em></div>
+    <div class="look">${tile('✳', DARK, 36, 16)}<span class="t">My Studio has 2 commits not pushed</span><em>Projects</em></div>`;
+  if (i === 1) return `<h1>Projects</h1><p class="lead">${s.h}</p><div class="grid4" style="margin-top:22px">${PROJECTS.map(p => card(p)).join('')}</div>`;
+  if (i === 2) return `<h1>Skills</h1><p class="lead">${s.h}</p><div class="grid4" style="margin-top:22px">${SKILLS.map(p => card(p)).join('')}</div>`;
+  if (i === 5) return `<h1>Activity</h1><p class="lead">${s.h}</p><div class="grid4" style="margin-top:22px">${ACTIVITY.map(p => card(p)).join('')}</div>`;
+  return `<h1>${s.n}</h1><p class="lead">${s.h}</p>`;
+};
+const deck = document.getElementById('deck');
+deck.innerHTML = SPACES.map((s, i) => `<section class="space" data-i="${i}" aria-label="${s.n}">${spaceBody(i)}</section>`).join('');
+document.getElementById('cStrip').innerHTML = SPACES.map((s, i) => `<button class="thumb" data-i="${i}" aria-label="${s.n}"><span class="mini-card"><span class="sq" style="background:${s.c}"></span><span class="bar" style="width:80%"></span><span class="bar" style="width:55%;background:rgba(0,0,0,.06)"></span></span><small>${s.n}</small></button>`).join('');
+document.getElementById('cDots').innerHTML = SPACES.map((s, i) => `<button data-i="${i}" aria-label="${s.n}"></button>`).join('');
+document.getElementById('cAllGrid').innerHTML = SPACES.map((s, i) => `<button data-i="${i}" style="--i:${i}"><span style="display:grid;gap:6px"><span class="sq" style="width:12px;height:12px;border-radius:4px;background:${s.c}"></span><span class="bar" style="width:70%"></span><span class="bar" style="width:45%;background:rgba(0,0,0,.06)"></span></span><span style="display:grid"><b style="font-size:18px">${s.n}</b><small>${s.h}</small></span></button>`).join('');
+let cIdx = 0;
+function goC(i) {
+  cIdx = (i + SPACES.length) % SPACES.length;
+  const wide = innerWidth > 760;
+  deck.querySelectorAll('.space').forEach(el => {
+    const k = Number(el.dataset.i);
+    let d = k - cIdx;
+    if (d > SPACES.length / 2) d -= SPACES.length;
+    if (d < -SPACES.length / 2) d += SPACES.length;
+    el.classList.toggle('cur', d === 0);
+    el.classList.toggle('side', Math.abs(d) === 1);
+    el.classList.toggle('far', Math.abs(d) > 1 || (!wide && d !== 0));
+    const shift = wide ? d * (Math.min(1040, innerWidth - 300) + 48) : d * innerWidth;
+    el.style.transform = `translateX(calc(-50% + ${shift}px)) scale(${d === 0 ? 1 : .92})`;
+    el.style.opacity = d === 0 ? 1 : Math.abs(d) === 1 && wide ? .55 : 0;
+  });
+  document.querySelectorAll('#cStrip .thumb, #cDots button').forEach(b => b.setAttribute('aria-current', String(Number(b.dataset.i) === cIdx)));
+  document.querySelectorAll('#cAllGrid button').forEach(b => b.classList.toggle('cur', Number(b.dataset.i) === cIdx));
+}
+deck.addEventListener('click', e => { const el = e.target.closest('.space.side'); if (el) goC(Number(el.dataset.i)); });
+document.querySelectorAll('#cStrip .thumb, #cDots button').forEach(b => b.addEventListener('click', () => goC(Number(b.dataset.i))));
+document.getElementById('cPrev').addEventListener('click', () => goC(cIdx - 1));
+document.getElementById('cNext').addEventListener('click', () => goC(cIdx + 1));
+const all = document.getElementById('cAll');
+document.getElementById('cAllBtn').addEventListener('click', () => { all.hidden = !all.hidden; });
+document.getElementById('cAllClose').addEventListener('click', () => { all.hidden = true; });
+document.querySelectorAll('#cAllGrid button').forEach(b => b.addEventListener('click', () => { goC(Number(b.dataset.i)); all.hidden = true; }));
+let swipe = null;
+deck.addEventListener('pointerdown', e => { swipe = e.clientX; });
+deck.addEventListener('pointerup', e => { if (swipe !== null && Math.abs(e.clientX - swipe) > 70) goC(cIdx + (e.clientX < swipe ? 1 : -1)); swipe = null; });
+addEventListener('resize', () => goC(cIdx));
+
+// ---------- keys ----------
+addEventListener('keydown', e => {
+  const typing = e.target === ask;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); show('B'); ask.focus(); return; }
+  if (e.key === 'Escape') { if (!document.getElementById('B').hidden) { ask.value = ''; bState.open = null; renderB(); ask.blur(); } focusA(null); all.hidden = true; return; }
+  if (typing) return;
+  if (['1', '2', '3'].includes(e.key)) show(ideas[Number(e.key) - 1]);
+  if (!document.getElementById('C').hidden && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) goC(cIdx + (e.key === 'ArrowRight' ? 1 : -1));
+});
+
+renderB(); goC(0);
+let start = 'A';
+try { start = localStorage.getItem('nav-idea') || 'A'; } catch {}
+show(ideas.includes(start) ? start : 'A');
+</script>
+</body>
+</html>

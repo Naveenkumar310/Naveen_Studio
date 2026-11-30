@@ -2,26 +2,28 @@ import '@fontsource-variable/google-sans-flex/opsz.css';
 import { Component, useState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-    Search, X, ArrowRight, Check, Circle, Clock, FileText, Folder, Sparkles, Sun, Moon, RefreshCw, Pause, Play, Shield, Bot, Layers, Inbox, Copy,
-    LayoutDashboard, Archive, ListChecks, BookOpen, Activity as ActivityIcon, Settings as SettingsIcon, Code, ChevronsUpDown, Plus, Menu, CircleHelp
+    Search, X, ArrowRight, Check, Circle, Clock, FileText, Folder, Sparkles, Sun, Moon, RefreshCw, Pause, Play, Shield, Bot, Layers, Copy,
+    LayoutDashboard, Archive, ListChecks, BookOpen, Activity as ActivityIcon, Settings as SettingsIcon, Code, ChevronsUpDown, Plus, CircleHelp, Wand2
 } from 'lucide-react';
 import guide from '../docs/GUIDE.md?raw';
 import SafeMarkdown from './SafeMarkdown';
 import Library from './Library';
-import { DrawerHome, ProjectPage, InboxDialog, AppIcon } from './Drawer';
+import { DrawerHome, ProjectPage, InboxDialog } from './Drawer';
 import { Overview } from './Overview';
 import { TaskHome } from './Tasks';
-import { api, message, asset, colors, kinds, priorities, projectStatuses, taskStatuses, emptyState, ago, type Project, type Task, type Doc, type StudioState } from './model';
+import { SkillsPage } from './Skills';
+import { Dock, type DockAction } from './Dock';
+import { api, message, colors, kinds, priorities, projectStatuses, taskStatuses, emptyState, ago, type Project, type Task, type Doc, type StudioState } from './model';
 import './style.css';
 
-type Page = 'Overview' | 'Drawer' | 'Tasks' | 'Library' | 'Activity' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
+type Page = 'Overview' | 'Drawer' | 'Tasks' | 'Library' | 'Skills' | 'Activity' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
 type Form = { kind: 'project'; item?: Project } | { kind: 'task'; project: string; item?: Task; status?: string } | { kind: 'workspace' };
 type AutoResult = { at: string; updated: number; skipped: number; failed: { name: string; error: string }[] };
 type Sync = {
     paused: boolean; interval: number; lastScan: string | null; error: string | null; outbox: string | null; reporter: string;
     autoUpdate: { enabled: boolean; time: string; lastRun: string | null; lastResult: AutoResult | null }; autoRunning?: boolean;
 };
-const mainPages: [Page, typeof LayoutDashboard][] = [['Overview', LayoutDashboard], ['Drawer', Archive], ['Tasks', ListChecks], ['Library', BookOpen], ['Activity', ActivityIcon]];
+const mainPages: [Page, typeof LayoutDashboard][] = [['Overview', LayoutDashboard], ['Drawer', Archive], ['Tasks', ListChecks], ['Library', BookOpen], ['Skills', Wand2], ['Activity', ActivityIcon]];
 const morePages: [Page, typeof LayoutDashboard][] = [['Workspaces', Layers], ['AI Agents', Bot], ['Settings', SettingsIcon], ['Guide', CircleHelp], ['Developer Tools', Code]];
 const allPages: Page[] = [...mainPages, ...morePages].map(([p]) => p);
 const icons = new Map([...mainPages, ...morePages]);
@@ -52,7 +54,6 @@ function App() {
     const [form, setForm] = useState<Form | null>(null);
     const [palette, setPalette] = useState(false);
     const [inboxOpen, setInboxOpen] = useState(false);
-    const [menu, setMenu] = useState(false);
     const [query, setQuery] = useState('');
     const [found, setFound] = useState<Doc[]>([]);
     const [notice, setNotice] = useState('');
@@ -111,7 +112,7 @@ function App() {
     useEffect(() => {
         const key = (e: KeyboardEvent) => {
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p); }
-            if (e.key === 'Escape') { setPalette(false); setAssistant(false); setInboxOpen(false); setMenu(false); }
+            if (e.key === 'Escape') { setPalette(false); setAssistant(false); setInboxOpen(false); }
         };
         const unload = (e: BeforeUnloadEvent) => { if (dirty.current) { e.preventDefault(); e.returnValue = ''; } };
         window.addEventListener('keydown', key); window.addEventListener('beforeunload', unload);
@@ -133,12 +134,12 @@ function App() {
     }
     function go(p: Page, projectId: string | null = null) {
         if (!leave()) return;
-        setPage(p); setSelectedId(projectId); setSelectedDoc(null); setPalette(false); setMenu(false);
+        setPage(p); setSelectedId(projectId); setSelectedDoc(null); setPalette(false);
         window.scrollTo({ top: 0 });
     }
     function openDoc(d: Doc) {
         if (selectedDoc?.id !== d.id && !leave()) return;
-        setSelectedDoc(d); setSelectedId(null); setPage('Library'); setPalette(false); setMenu(false);
+        setSelectedDoc(d); setSelectedId(null); setPage('Library'); setPalette(false);
         if (query.trim()) { const items = [query, ...recent.filter(x => x !== query)].slice(0, 6); setRecent(items); store('recent:' + workspace, JSON.stringify(items)); }
     }
     async function saveForm(value: Record<string, string>) {
@@ -168,43 +169,14 @@ function App() {
     const status = offline ? { cls: 'error', short: 'Not connected', text: 'My Studio’s local service is not answering' } : sync.error ? { cls: 'error', short: 'Needs attention', text: 'Indexing needs attention: ' + sync.error } : sync.outbox ? { cls: 'error', short: 'Report problem', text: sync.outbox } : sync.paused ? { cls: 'paused', short: 'Paused', text: 'Indexing paused' } : { cls: '', short: 'Up to date', text: 'Local and up to date' };
     const summary = new Map(data.drawer.map(s => [s.project, s]));
     const recency = (p: Project) => summary.get(p.id)?.lastCommit || summary.get(p.id)?.reported || p.updated || p.created;
-    const sideProjects = [...data.projects].sort((a, b) => recency(b).localeCompare(recency(a))).slice(0, 8);
+    const recentProjects = [...data.projects].sort((a, b) => recency(b).localeCompare(recency(a)));
     const openTasks = data.tasks.filter(t => t.status !== 'Done').length;
     const PageIcon = icons.get(page) || LayoutDashboard;
 
     return <div className="studio">
-        <aside className={'sidebar' + (menu ? ' open' : '')} aria-label="Sidebar">
-            <label className="ws-card" title={status.text}>
-                <span className="ws-logo">✳</span>
-                <span className="ws-text"><b>{workspaceName}</b><small><span className={'status-dot ' + status.cls} />{status.short}</small></span>
-                <ChevronsUpDown size={16} />
-                <select aria-label="Active workspace" value={workspace} onChange={e => changeWorkspace(e.target.value)}>{workspaces.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-            </label>
-            <button className="side-search" onClick={() => { setPalette(true); setMenu(false); }}><Search size={16} /><span>Search anything</span><kbd>⌘K</kbd></button>
-            <nav className="side-nav" aria-label="Main navigation">
-                <small>Main</small>
-                {mainPages.map(([p, Icon]) => <button key={p} className={page === p && !(p === 'Drawer' && selectedId) && !(p === 'Library' && selectedDoc) ? 'active' : ''} onClick={() => go(p)}><Icon size={18} />{p}{p === 'Tasks' && openTasks > 0 && <span className="count">{openTasks}</span>}</button>)}
-                <small>Projects</small>
-                {sideProjects.map(p => {
-                    const s = summary.get(p.id);
-                    return <button key={p.id} className={'side-project' + (page === 'Drawer' && selectedId === p.id ? ' active' : '')} onClick={() => go('Drawer', p.id)}>
-                        {s?.screenshot ? <span className="side-thumb"><img src={asset(workspace, s.screenshot)} alt="" /></span> : <AppIcon project={p} />}
-                        <span className="side-label">{p.name}</span><span className={'status-dot small status-' + p.status.toLowerCase().replaceAll(' ', '-')} title={p.status} />
-                    </button>;
-                })}
-                <button className="side-add" onClick={() => { setForm({ kind: 'project' }); setMenu(false); }}><Plus size={16} /> New project</button>
-            </nav>
-            <div className="side-bottom">
-                {data.inbox.length > 0 && <button onClick={() => { setInboxOpen(true); setMenu(false); }}><Inbox size={18} />Inbox<span className="count strong">{data.inbox.length}</span></button>}
-                <button onClick={() => { setAssistant(true); setMenu(false); }}><Sparkles size={18} />Studio Agent</button>
-                {morePages.map(([p, Icon]) => <button key={p} className={page === p ? 'active' : ''} onClick={() => go(p)}><Icon size={18} />{p}</button>)}
-                <button onClick={() => setDark(!dark)}>{dark ? <Sun size={18} /> : <Moon size={18} />}{dark ? 'Light mode' : 'Dark mode'}</button>
-            </div>
-        </aside>
-        {menu && <div className="side-scrim" onClick={() => setMenu(false)} />}
         <div className="main">
             <header className="main-head">
-                <button className="icon menu-button" aria-label="Open navigation" onClick={() => setMenu(true)}><Menu size={20} /></button>
+                <button className="brand-mark" aria-label="My Studio overview" title="Overview" onClick={() => go('Overview')}>✳</button>
                 <nav className="breadcrumb" aria-label="Breadcrumb">
                     <PageIcon size={18} />
                     {(project && page === 'Drawer') || (selectedDoc && page === 'Library') ? <button onClick={() => go(page)}>{page}</button> : <b>{page}</b>}
@@ -212,7 +184,10 @@ function App() {
                     {selectedDoc && page === 'Library' && <><span className="crumb-sep">/</span><b>{selectedDoc.title}</b></>}
                 </nav>
                 <div className="head-tools">
-                    <span className="sync-pill" title={status.text}><span className={'status-dot ' + status.cls} />{workspaceName}</span>
+                    <label className="ws-pill" title={`${status.text}. Switch workspace`}>
+                        <span className={'status-dot ' + status.cls} /><span className="ws-pill-name">{workspaceName}</span><ChevronsUpDown size={14} />
+                        <select aria-label="Active workspace" value={workspace} onChange={e => changeWorkspace(e.target.value)}>{workspaces.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
+                    </label>
                     <button className="icon" onClick={() => setPalette(true)} aria-label="Search"><Search size={18} /></button>
                 </div>
             </header>
@@ -234,6 +209,7 @@ function App() {
                         create={() => data.projects.length ? setForm({ kind: 'task', project: data.projects[0].id }) : setForm({ kind: 'project' })}
                         update={(t, s) => run(() => updateTask(t, s))} openProject={id => go('Drawer', id)} />}
                     {page === 'Library' && <Library key={workspace} workspace={workspace} documents={data.documents} selected={selectedDoc} onSelect={setSelectedDoc} refresh={refresh} notify={setNotice} onDirtyChange={d => { dirty.current = d; }} />}
+                    {page === 'Skills' && <SkillsPage key={workspace} workspace={workspace} workspaceName={workspaceName} openProject={id => go('Drawer', id)} notify={setNotice} />}
                     {page === 'Activity' && <><PageHead title="Activity" description="What changed in this workspace." /><section className="card activity-feed">{data.activity.map(e => <div key={e.id}><span className="activity-icon"><Check size={14} /></span><div><b>{e.message}</b><small>{new Date(e.created).toLocaleString()}</small></div></div>)}{!data.activity.length && <div className="empty-state"><h2>Nothing yet</h2></div>}</section></>}
                     {page === 'Workspaces' && <><PageHead title="Workspaces" description="Each workspace keeps its projects, tasks, documents and reports separate." action={<button className="button dark" onClick={() => setForm({ kind: 'workspace' })}><Plus size={16} /> New workspace</button>} />
                         <div className="feature-grid size-M">{workspaces.map((w, i) => <div className="feature" key={w.id}><button className="feature-card" onClick={() => { if (changeWorkspace(w.id) || w.id === workspace) go('Overview'); }}>
@@ -244,10 +220,22 @@ function App() {
                         <div className="note-grid">{['OpenAI Codex', 'Claude Code', 'Google Antigravity', 'Ollama', 'Custom agent'].map((name, i) => <article key={name} className="note-card"><div className="note-card-top"><span className={'app-icon large cover-' + colors[i]}><Bot size={22} /></span><span className="chip">Not connected</span></div><h3>{name}</h3><p>{name === 'Claude Code' ? 'Close-session can send end-of-day reports to the Drawer. That is a one-way report; My Studio never runs Claude Code.' : name === 'Ollama' ? 'Local inference on your Mac. A supported adapter and authorization are required.' : 'A supported API or CLI integration, workspace permissions and execution history are pending.'}</p></article>)}</div></>}
                     {page === 'Settings' && <Settings sync={sync} setSync={setSync} data={data} workspace={workspace} dark={dark} setDark={setDark} run={run} notify={setNotice} refresh={refresh} />}
                     {page === 'Guide' && <article className="card guide"><SafeMarkdown>{guide}</SafeMarkdown></article>}
-                    {page === 'Developer Tools' && <><PageHead title="Developer tools" description="React · TypeScript · Vite · Node.js · SQLite FTS5" /><section className="card"><h3>Managed files</h3><p>Markdown lives in <code>workspaces/{workspace}/</code>; report screenshots in <code>workspaces/{workspace}/assets/</code>. No outside folders are read by the app.</p><div className="command-list"><code>npm run dev</code><code>npm run build</code><code>npm test</code></div></section></>}
+                    {page === 'Developer Tools' && <><PageHead title="Developer tools" description="React · TypeScript · Vite · Node.js · SQLite FTS5" /><section className="card"><h3>Managed files</h3><p>Markdown lives in <code>workspaces/{workspace}/</code>; report screenshots in <code>workspaces/{workspace}/assets/</code>. Outside folders are only read, never changed: reports read linked project folders, and the Skills page reads their <code>.claude/skills</code> and <code>.agents/skills</code> plus <code>~/.claude</code>.</p><div className="command-list"><code>npm run dev</code><code>npm run build</code><code>npm test</code></div></section></>}
                 </PageBoundary>}
             </main>
         </div>
+        <Dock
+            pages={mainPages.map(([p, Icon]) => ({ id: p, label: p, Icon, badge: p === 'Tasks' ? openTasks : 0, phone: p !== 'Library' && p !== 'Activity' }))}
+            active={mainPages.some(([p]) => p === page) ? page : null} go={id => go(id as Page)}
+            actions={[
+                ...(['Library', 'Activity'] as Page[]).map(p => ({ id: p, label: p, Icon: icons.get(p)!, run: () => go(p), active: page === p, phoneOnly: true })),
+                { id: 'agent', label: 'Studio Agent', Icon: Sparkles, run: () => setAssistant(true) },
+                ...morePages.map(([p, Icon]): DockAction => ({ id: p, label: p, Icon, run: () => go(p), active: page === p })),
+                { id: 'theme', label: dark ? 'Light mode' : 'Dark mode', Icon: dark ? Sun : Moon, run: () => setDark(!dark) }
+            ]}
+            projects={recentProjects} summary={summary} workspace={workspace}
+            openProject={id => go('Drawer', id)} newProject={() => setForm({ kind: 'project' })} allProjects={() => go('Drawer')}
+            search={() => setPalette(true)} inbox={data.inbox.length} openInbox={() => setInboxOpen(true)} />
         {form && <ItemForm key={form.kind + ('item' in form ? form.item?.id || 'new' : 'new')} form={form} projects={data.projects} close={() => setForm(null)} save={saveForm} />}
         {inboxOpen && <InboxDialog workspace={workspace} workspaceName={workspaceName} inbox={data.inbox} projects={data.projects} close={() => setInboxOpen(false)} notify={setNotice}
             filed={async id => { await refresh(); if (id) { setInboxOpen(false); go('Drawer', id); } }} />}

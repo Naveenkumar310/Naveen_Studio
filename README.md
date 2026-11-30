@@ -12,11 +12,14 @@ New here? Read the **[guide](docs/GUIDE.md)** — the same guide is in the app u
 
 ```
 app/                 React + TypeScript interface (Vite)
-  main.tsx           shell: sidebar, navigation, forms, settings
+  main.tsx           shell: header, navigation, forms, settings
+  Dock.tsx           floating bottom dock (navigation; being redesigned)
   Overview.tsx       dashboard: stat tiles, activity chart, needs attention
   Drawer.tsx         drawer grid and project pages
   Charts.tsx         hand-written SVG charts
   Library.tsx        Markdown editor with versions
+  Skills.tsx         Skills library and skill pages
+  skillArt.tsx       generated skill icons and folder art
   Tasks.tsx          task board and lists
   style.css          design tokens and styles
 server/              local API (Express + SQLite)
@@ -26,6 +29,7 @@ server/              local API (Express + SQLite)
   projects.js        projects and tasks
   drawer.js          reports, inbox, folder links, builds, docs, screenshots
   auto-update.js     evening auto-update
+  skills.js          reads skills live from linked folders and ~/.claude
 reporter/collect.js  reads one project folder (git, docs, tech, deploy links)
 bin/studio-report.mjs  end-of-day report command
 tests/               Node unit and HTTP tests; tests/browser/ Playwright tests
@@ -53,7 +57,8 @@ If the service stops or restarts, open pages show a notice and reconnect by them
 - **Overview** (home): greeting, stat tiles for commits, reports, deploys and open tasks with seven-day trends and "vs last week", an activity chart (commits, reports, deploys or tasks; 7, 30 or 90 days; hover for each day, or open the table view), a Needs attention list (unpushed commits, uncommitted files, overdue tasks, Inbox reports), the latest screens and recent reports.
 - **Drawer**: every project as a large card with its newest screenshot. Filter by type (Web, Mobile, Tool, Other) and status, search, sort, and switch card size (L, M, S). Hover a card to scroll through its full-page screenshot.
 - **Project page**: Overview (screenshot viewer with a version scrubber, thumbnails and full screen; details with branch, commit, pushed and uncommitted state, live link, linked folder and a 30-day commit sparkline), Tasks (board and list), Timeline (one entry per report), Builds (deploy links, plus links you add), Visuals (grid, or before/after compare), Docs (read-only copies of the project's README, CHANGELOG, handoff notes and `docs/*.md`) and Notes (linked Library documents).
-- **Tasks**, **Library** (Markdown editor with preview, version history and approval before overwriting), **Activity**, and Workspaces, AI Agents, Settings, Guide and Developer Tools in the sidebar.
+- **Skills**: a library of every Claude skill in the workspace's linked project folders and in `~/.claude` (personal, claude.ai-synced and plugin skills): Sources/Kinds grouping with a path bar, folder cards, a generated icon per skill, where each copy lives, a warning when copies differ, and each skill's folder as a file tree with read-only text files. Read live; nothing is stored or changed.
+- **Tasks**, **Library** (Markdown editor with preview, version history and approval before overwriting), **Activity**, and Workspaces, AI Agents, Settings, Guide and Developer Tools under More in the bottom dock (the navigation is being redesigned; ideas in `docs/concepts/navigation-ideas.html`).
 - ⌘K searches projects, tasks and full document text in the current workspace.
 
 ## End-of-day reports

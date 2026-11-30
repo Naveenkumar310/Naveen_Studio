@@ -12,10 +12,10 @@ If a page says *My Studio’s local service isn’t answering*, the service is s
 
 ## 2. The screen
 
-- **Sidebar, top:** the workspace switcher (each workspace keeps its projects, reports, tasks and documents separate) and **Search anything** (⌘K).
-- **Main pages:** Overview, Drawer, Tasks, Library, Activity.
-- **Projects:** your most recent projects, one click away.
-- **Bottom:** Inbox (when a folder is waiting), Studio Agent, Workspaces, AI Agents, Settings, this Guide, Developer Tools, dark mode.
+There is no sidebar (this navigation is still being decided; see `docs/concepts/navigation-ideas.html`).
+
+- **Top bar:** ✳ goes to Overview; the workspace pill switches workspace (each keeps its projects, reports, tasks and documents separate); the magnifier opens search (⌘K).
+- **Dock at the bottom:** Overview, Drawer, Tasks, Library, Skills, Activity; **Projects** (your recent projects as cards); Search; Inbox (when a folder is waiting); **More** (Studio Agent, Workspaces, AI Agents, Settings, this Guide, Developer Tools, dark mode). On a phone, Library and Activity move into More.
 
 ## 3. Overview — what moved this week
 
@@ -56,17 +56,25 @@ A report contains: branch, latest commit, commits since the last report, unpushe
 - **Library:** Markdown documents with a live preview. Saving an existing document asks first and keeps the previous version in **History**. If the file changed outside the editor, you choose which version to keep.
 - **Activity:** a log of changes made in My Studio.
 
-## 8. Settings
+## 8. Skills
+
+- Every Claude skill this workspace's projects have (in their `.claude/skills` or `.agents/skills` folder), plus the skills on this Mac that every project can use: **Personal** (`~/.claude/skills`), **Claude.ai** (synced from your claude.ai account) and **Plugins**.
+- Group by **Sources** (where skills live) or **Kinds** (Design, Motion, Images, Documents, Workflow, Build). Click a folder card to go in; the path bar (All skills › On this Mac › Personal) takes you back, and the folder chips switch to any other folder in one click.
+- Each skill has its own icon, always the same for that skill. **2 versions** means its copies are not the same, for example a project that still has an older copy of a global skill.
+- Click a skill to see what it is made of, every copy (path, files, last change; copy the path or open the project), and its **Structure**: the skill's folder as a tree. Click any text file to read it; SKILL.md opens first.
+- The page reads the folders when it opens; press **Check again** after adding or changing a skill. My Studio never changes or runs a skill. Switch workspace to see the other workspace's project skills.
+
+## 9. Settings
 
 Appearance · Indexing (scan interval, pause, scan now) · Evening auto-update (on/off, time, run now) · End-of-day reports (the report command and linked folders) · Backups (a copy of the database, Markdown and screenshots in `backups/`).
 
-## 9. Privacy
+## 10. Privacy
 
 - Everything stays on this Mac, in `system/`, `workspaces/` and `backups/` inside the My Studio folder. These are never uploaded to GitHub.
 - My Studio and its reporter only read project folders: no commits, no pushes, no file changes, not even git’s own index.
 - Web pages cannot read or send data to My Studio; only this Mac can.
 
-## 10. If something looks wrong
+## 11. If something looks wrong
 
 | You see | Do this |
 | --- | --- |

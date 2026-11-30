@@ -2,12 +2,14 @@ import express from 'express';
 import chokidar from 'chokidar';
 import path from 'node:path';
 import fs from 'node:fs';
+import os from 'node:os';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createStore } from './store.js';
 import { projectManagement } from './projects.js';
 import { drawerManagement } from './drawer.js';
 import { autoUpdater, validTime } from './auto-update.js';
+import { skillsManagement } from './skills.js';
 
 /** Reads the local report key, creating it on first start. Only processes on this Mac can read it. */
 function reportKey(file) {
@@ -20,7 +22,7 @@ function reportKey(file) {
     return key;
 }
 
-export function createStudio({ root, port = 4310, uiOrigins = [], watch = true }) {
+export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, claudeDir = process.env.STUDIO_CLAUDE_DIR || path.join(os.homedir(), '.claude') }) {
     for (const dir of ['system/configurations', 'system/inbox', 'system/outbox', 'backups', 'workspaces']) {
         fs.mkdirSync(path.join(root, dir), { recursive: true });
     }
@@ -28,6 +30,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true }
     const { db } = store;
     const pm = projectManagement(store);
     const drawer = drawerManagement(store, pm, { inboxDir: path.join(root, 'system/inbox') });
+    const skills = skillsManagement(store, { claudeDir });
     const key = reportKey(path.join(root, 'system/configurations/ingest-token'));
     const outbox = path.join(root, 'system/outbox');
 
@@ -152,6 +155,9 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true }
     app.post('/api/w/:w/projects/:id/tasks', (req, res) => res.json(pm.saveTask(req.params.w, req.params.id, req.body)));
     app.patch('/api/w/:w/projects/:id/tasks/:task', (req, res) => res.json(pm.saveTask(req.params.w, req.params.id, req.body, req.params.task)));
     app.post('/api/w/:w/projects/:id/documents/:document', (req, res) => { pm.linkDocument(req.params.w, req.params.id, req.params.document, req.body.linked === true); res.json({ ok: true }); });
+    // Read live, read-only: skill folders of this workspace's linked folders, plus the user's ~/.claude.
+    app.get('/api/w/:w/skills', (req, res) => res.json(skills.list(req.params.w)));
+    app.get('/api/w/:w/skills/:id/file', (req, res) => res.json(skills.file(req.params.w, req.params.id, String(req.query.path || ''))));
     app.get('/api/w/:w/repo-docs/:id', (req, res) => res.json(drawer.repoDoc(req.params.w, req.params.id)));
     app.post('/api/w/:w/repos/:id/unlink', (req, res) => { drawer.unlink(req.params.w, req.params.id); res.json({ ok: true }); });
     app.get('/api/w/:w/assets/:name', (req, res) => res.sendFile(drawer.asset(req.params.w, req.params.name), { headers: { 'Cache-Control': 'private, max-age=31536000, immutable' } }));

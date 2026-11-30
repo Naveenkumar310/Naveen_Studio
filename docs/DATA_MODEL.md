@@ -14,4 +14,6 @@
 | repo_docs | Read-only copies of a project's docs, one row per distinct content hash | workspace + project |
 | inbox | Reports from unlinked folders, waiting for a project | global until filed; shows only folder name, path, branch and time |
 
+Skills are not stored: the Skills page reads them from the folders each time.
+
 IDs are cryptographic UUIDs except the four predefined workspace IDs. Commits already listed in an earlier report of the same project are not stored again. Deleting a folder link keeps its past reports. Existing schemas are migrated additively.
