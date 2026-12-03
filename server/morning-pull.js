@@ -1,0 +1,209 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { inspect, pull, merge } from './morning.js';
+import { cleanRecipient, sendText, launchAgent, whatsappInstalled } from './mac.js';
+import { dayKey, validTime } from './auto-update.js';
+
+// Morning Pull's files, all under system/ and never committed:
+//   configurations/morning.json   on/off, time, the number to text
+//   morning/check-<day>.json      what the day's check found, per linked folder
+//   morning/decisions-<day>.json  what the owner chose per folder (pull, merge, skip)
+//   morning/branches.json         remote branches seen last time, to spot teammates' new ones
+//   morning/agent.json            what the timer job did last (day it ran, last text sent)
+//   morning/request.json          a one-off request from the app to the timer job (send a test text)
+
+export const readJSON = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } };
+export function writeJSON(file, data) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 });
+    fs.renameSync(tmp, file);
+}
+export function morningPaths(root) {
+    const dir = path.join(root, 'system/morning');
+    return {
+        dir, settings: path.join(root, 'system/configurations/morning.json'),
+        check: day => path.join(dir, `check-${day}.json`), decisions: day => path.join(dir, `decisions-${day}.json`),
+        branches: path.join(dir, 'branches.json'), agent: path.join(dir, 'agent.json'), request: path.join(dir, 'request.json'), lock: path.join(dir, 'check.lock')
+    };
+}
+export function readSettings(root) {
+    const s = { enabled: false, time: '09:00', phone: '', ...readJSON(morningPaths(root).settings, {}) };
+    if (!validTime(s.time)) s.time = '09:00';
+    return s;
+}
+export const pastTime = (time, now) => { const [h, m] = time.split(':').map(Number); return now.getHours() * 60 + now.getMinutes() >= h * 60 + m; };
+
+export function watchedFolders(db) {
+    return db.prepare(`SELECT l.path, l.name AS folder, l.workspace, w.name AS workspaceName, l.project, p.name AS projectName, p.color
+        FROM repo_links l LEFT JOIN projects p ON p.id = l.project LEFT JOIN workspaces w ON w.id = l.workspace
+        ORDER BY w.name, p.name, l.name`).all();
+}
+
+function takeLock(file) {
+    try {
+        const old = readJSON(file, null);
+        const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
+        if (old && (Date.now() - Date.parse(old.at) > 10 * 60000 || !alive(old.pid))) fs.rmSync(file, { force: true });
+        fs.writeFileSync(file, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }), { flag: 'wx' });
+        return true;
+    } catch { return false; }
+}
+async function pool(items, size, fn) {
+    const out = new Array(items.length);
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => { while (next < items.length) { const i = next++; out[i] = await fn(items[i]); } }));
+    return out;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/** Checks every linked folder (fetch, then look). Retries when GitHub could not be reached at all, e.g. right after the Mac wakes. */
+export async function runCheck({ root, folders, now = new Date(), concurrency = 4, retries = 0, retryDelay = 30000, inspectFn = inspect, onProgress = () => { } }) {
+    const p = morningPaths(root);
+    fs.mkdirSync(p.dir, { recursive: true });
+    if (!takeLock(p.lock)) throw Object.assign(Error('A check is already running'), { status: 409 });
+    try {
+        const previous = readJSON(p.branches, {});
+        let results;
+        for (let attempt = 0; ; attempt++) {
+            const fetched = new Map();
+            let done = 0;
+            onProgress(0, folders.length);
+            results = await pool(folders, concurrency, async f => {
+                const r = await inspectFn(f.path, { fetched, previous: previous[f.path] || null, nowMs: now.getTime() });
+                onProgress(++done, folders.length);
+                return r;
+            });
+            const reached = results.some(r => !['offline'].includes(r.status) && r.status !== 'missing' && r.status !== 'not-git' && r.status !== 'no-remote');
+            if (reached || attempt >= retries || !results.some(r => r.status === 'offline')) break;
+            await sleep(retryDelay);
+        }
+        const snapshot = { ...previous };
+        const stored = results.map((r, i) => {
+            const { branchSnapshot, ...rest } = r;
+            if (branchSnapshot) snapshot[r.path] = branchSnapshot;
+            const f = folders[i];
+            return { ...rest, folder: f.folder, project: f.project, projectName: f.projectName || f.folder, workspaceName: f.workspaceName || '', color: f.color || 'lilac' };
+        });
+        writeJSON(p.branches, snapshot);
+        const check = { day: dayKey(now), at: now.toISOString(), finished: new Date().toISOString(), folders: stored };
+        writeJSON(p.check(check.day), check);
+        return check;
+    } finally { fs.rmSync(p.lock, { force: true }); }
+}
+
+const changedFolders = check => (check?.folders || []).filter(f => f.status === 'ok' && f.behind > 0);
+/** The short text: counts only — project names and people stay inside My Studio behind the PIN. */
+export function messageText(check) {
+    const changed = changedFolders(check);
+    const need = changed.filter(f => f.state !== 'safe').length;
+    const trouble = check.folders.filter(f => ['offline', 'slow', 'fetch-failed'].includes(f.status)).length;
+    const reached = check.folders.some(f => f.status === 'ok' || f.status === 'no-access');
+    if (!reached && trouble) return '☀️ Morning Pull could not reach GitHub this morning. Open My Studio and press Check now.';
+    let text = changed.length
+        ? `☀️ Morning Pull: ${changed.length} project${changed.length === 1 ? ' has' : 's have'} new changes${need ? ` (${need} need${need === 1 ? 's' : ''} you)` : ''}. Open My Studio to decide.`
+        : '☀️ Morning Pull: nothing new on GitHub today.';
+    if (trouble) text += ` ${trouble} could not be checked.`;
+    return text;
+}
+export const TEST_TEXT = '✅ My Studio: this is a test. Morning Pull will text you here every morning.';
+const decided = (f, decisions) => { const d = decisions[f.id]; return !!d && d.upstreamHead === f.upstreamHead; };
+export const pendingCount = (check, decisions) => changedFolders(check).filter(f => !decided(f, decisions)).length;
+
+/** Removes day files older than a month. */
+export function tidy(root, now = new Date()) {
+    const { dir } = morningPaths(root);
+    const cutoff = dayKey(new Date(now.getTime() - 31 * 86400000));
+    for (const name of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+        const m = name.match(/^(check|decisions)-(\d{4}-\d{2}-\d{2})\.json$/);
+        if (m && m[2] < cutoff) fs.rmSync(path.join(dir, name), { force: true });
+    }
+}
+
+/** What the app uses: today's check and decisions, actions per folder, and the settings (which install or remove the timer). */
+export function morningPull({ root, db, codeRoot, agent = launchAgent({ root, codeRoot }), now = () => new Date(), actions = { pull, merge, inspect } }) {
+    const p = morningPaths(root);
+    let checking = null, checkError = null, progress = null;
+    const busy = new Set();
+
+    function today() {
+        const day = dayKey(now());
+        return { day, check: readJSON(p.check(day), null), decisions: readJSON(p.decisions(day), {}) };
+    }
+    function status() {
+        const s = readSettings(root), t = today(), a = readJSON(p.agent, {});
+        return {
+            settings: { ...s, installed: agent.installed() }, day: t.day, check: t.check, decisions: t.decisions,
+            checking: !!checking, progress, checkError, busy: [...busy], lastSend: a.lastSend || null, lastRunDay: a.lastScheduledDay || '',
+            pending: t.check ? pendingCount(t.check, t.decisions) : 0, message: t.check ? messageText(t.check) : '', whatsappApp: whatsappInstalled()
+        };
+    }
+    function startCheck() {
+        if (checking) return status();
+        checkError = null;
+        checking = runCheck({ root, folders: watchedFolders(db), now: now(), onProgress: (done, total) => { progress = { done, total }; } })
+            .catch(e => { checkError = e.message; })
+            .finally(() => { checking = null; progress = null; });
+        return status();
+    }
+    async function act(id, action) {
+        if (!['pull', 'merge', 'skip', 'undo', 'recheck'].includes(action)) throw Object.assign(Error('Unknown action'), { status: 400 });
+        const t = today();
+        const f = t.check?.folders.find(x => x.id === id);
+        if (!f) throw Object.assign(Error('This folder is not in today’s check'), { status: 404 });
+        if (busy.has(id)) throw Object.assign(Error('Already working on this folder'), { status: 409 });
+        const at = now().toISOString();
+        let result = { ok: true, message: '' };
+        if (action === 'skip') t.decisions[id] = { action: 'skip', at, upstreamHead: f.upstreamHead };
+        else if (action === 'undo') delete t.decisions[id];
+        else {
+            busy.add(id);
+            try {
+                result = action === 'pull' ? await actions.pull(f.path) : action === 'merge' ? await actions.merge(f.path)
+                    : { ok: true, message: 'Checked again', inspect: await actions.inspect(f.path) };
+            } finally { busy.delete(id); }
+            const fresh = readJSON(p.check(t.day), t.check);
+            const i = fresh.folders.findIndex(x => x.id === id);
+            if (i >= 0 && result.inspect) {
+                const { branchSnapshot, ...seen } = result.inspect;
+                fresh.folders[i] = { ...fresh.folders[i], ...seen, branches: fresh.folders[i].branches || [] };
+                writeJSON(p.check(t.day), fresh);
+            }
+            if (action !== 'recheck' && result.ok && result.pulled)
+                t.decisions[id] = { action: result.merged ? 'merge' : 'pull', at, upstreamHead: f.upstreamHead, pulled: result.pulled, message: result.message, hints: result.hints || [] };
+        }
+        writeJSON(p.decisions(t.day), t.decisions);
+        return { result: { ok: result.ok, message: result.message, conflicted: result.conflicted || [] }, status: status() };
+    }
+    async function update(patch = {}) {
+        const s = readSettings(root);
+        if (patch.phone !== undefined) s.phone = cleanRecipient(patch.phone);
+        if (patch.time !== undefined) { if (!validTime(patch.time)) throw Object.assign(Error('Invalid time'), { status: 400 }); s.time = patch.time; }
+        if (patch.enabled !== undefined) s.enabled = patch.enabled === true;
+        if (s.enabled && (patch.enabled !== undefined || patch.time !== undefined || !agent.installed())) {
+            // The timer also runs when it is loaded. If today's time has already passed, count today as done,
+            // so switching on (or moving the time) does not send a text straight away.
+            const a = readJSON(p.agent, {});
+            if (pastTime(s.time, now()) && a.lastScheduledDay !== dayKey(now())) writeJSON(p.agent, { ...a, lastScheduledDay: dayKey(now()) });
+            await agent.install(s.time);
+        } else if (!s.enabled && agent.installed()) await agent.uninstall();
+        writeJSON(p.settings, s);
+        return status();
+    }
+    /** The test text goes through the timer job, so macOS asks about Messages for the program that will send every morning. */
+    async function test() {
+        const s = readSettings(root);
+        if (!s.phone) throw Object.assign(Error('Add your number first'), { status: 400 });
+        if (!s.enabled || !agent.installed()) throw Object.assign(Error('Switch Morning Pull on first'), { status: 400 });
+        writeJSON(p.request, { action: 'test', at: now().toISOString() });
+        await agent.kick();
+        return status();
+    }
+    function summary() {
+        const t = today();
+        return { day: t.day, checked: !!t.check, checking: !!checking, pending: t.check ? pendingCount(t.check, t.decisions) : 0 };
+    }
+    return { status, summary, startCheck, act, update, test, isChecking: () => !!checking };
+}
+
+export { sendText };

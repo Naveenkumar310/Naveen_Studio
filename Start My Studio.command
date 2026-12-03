@@ -8,7 +8,7 @@ if ! command -v npm >/dev/null 2>&1; then
     read '?Press Enter to close…'
     exit 1
 fi
-if curl -fsS "${URL}api/workspaces" >/dev/null 2>&1; then
+if curl -fsS "${URL}api/health" >/dev/null 2>&1; then
     print "My Studio is already running at $URL"
     open "$URL"
     exit 0
@@ -21,7 +21,7 @@ print 'Building My Studio…'
 npm run build --silent || { read '?The build failed. Press Enter to close…'; exit 1; }
 # Open the browser only once the service answers (up to 60 seconds).
 ( for i in {1..120}; do
-    if curl -fsS "${URL}api/workspaces" >/dev/null 2>&1; then open "$URL"; exit 0; fi
+    if curl -fsS "${URL}api/health" >/dev/null 2>&1; then open "$URL"; exit 0; fi
     sleep 0.5
   done ) &
 print "My Studio is starting at $URL"

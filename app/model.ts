@@ -32,6 +32,7 @@ export async function api(url: string, body?: unknown, method = 'POST') {
     const text = await r.text();
     let result: any = null;
     try { result = text ? JSON.parse(text) : null; } catch { result = { error: r.ok ? 'Unexpected response' : `The local service answered ${r.status}. Is My Studio running?` }; }
+    if (r.status === 401 && result?.locked) window.dispatchEvent(new Event('studio-locked'));
     if (!r.ok) throw new ApiError(result?.error || 'Request failed', r.status);
     return result;
 }
@@ -59,3 +60,24 @@ export const asset = (workspace: string, name: string) => `/api/w/${encodeURICom
 export const kindOf = (p: Project, s?: DrawerSummary) => p.kind || s?.kind || 'Other';
 export const liveOf = (p: Project, s?: DrawerSummary) => p.live_url || s?.live || '';
 export const repoOf = (p: Project, remote?: string) => p.repo_url || remote || '';
+
+// Morning Pull (server/morning-pull.js)
+export type MorningCommit = { sha: string; author: string; self: boolean; when: string; subject: string; files: number };
+export type MorningHint = { kind: string; text: string; cmd: string };
+export type MorningBranch = { name: string; author: string; when: string; kind: 'new' | 'moved' | 'recent'; newCommits?: number | null };
+export type MorningFolder = {
+    id: string; path: string; folder: string; projectName: string; workspaceName: string; color: string; repoKey?: string;
+    status: 'ok' | 'missing' | 'not-git' | 'no-remote' | 'no-access' | 'offline' | 'slow' | 'fetch-failed'; error?: string;
+    branch?: string; upstream?: string; remoteUrl?: string; upstreamHead?: string; ahead?: number; behind?: number;
+    state?: 'safe' | 'clash' | 'diverged' | 'diverged-dirty' | 'up-to-date' | 'ahead' | 'detached' | 'no-upstream';
+    commits?: MorningCommit[]; authors?: { name: string; count: number }[]; areas?: string[]; hints?: MorningHint[];
+    clash?: string[]; editingOthers?: boolean; dirtyCount?: number; branches?: MorningBranch[];
+};
+export type MorningDecision = { action: 'pull' | 'merge' | 'skip'; at: string; upstreamHead?: string; pulled?: number; message?: string; hints?: MorningHint[] };
+export type MorningStatus = {
+    settings: { enabled: boolean; time: string; phone: string; installed: boolean }; day: string;
+    check: { day: string; at: string; finished: string; folders: MorningFolder[] } | null; decisions: Record<string, MorningDecision>;
+    checking: boolean; progress: { done: number; total: number } | null; checkError: string | null; busy: string[]; lastSend: { at: string; ok: boolean; kind: string; error?: string } | null;
+    lastRunDay: string; pending: number; message: string; whatsappApp: boolean;
+};
+export type LockStatus = { required: boolean; configured: boolean; unlocked: boolean; wait: number; autoLock: number };

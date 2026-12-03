@@ -1,8 +1,23 @@
 # Handoff — My Studio
 
-Last session: 26–28 Nov 2026 (closed 30 Nov). Version 0.3.3, branch `main`.
+Last session: 2–3 Dec 2026. Version 0.3.4, branch `main`. Committed locally on 3 Dec; **not pushed** (see Not done).
 
-## Status (30 Nov 2026)
+## Status (3 Dec 2026)
+
+- **PIN set:** the owner set their PIN on first open (3 Dec). Morning Pull is still **off**: no number saved, no LaunchAgent installed.
+- **Waiting on the owner:** pick an iOS direction (A Deck, B Feed or C Sheet) and say yes or no to the PIN keypad; then set up Morning Pull in Settings (number, switch on, Send test text, allow “node” → Messages).
+- **Next build steps (after the pick):** build the chosen direction and the keypad, then a less “AI-looking” pass over the other pages, then Morning items in Overview's “Needs attention”.
+
+## Status (2 Dec 2026)
+
+- **Morning Pull (0.3.4, built and verified):** daily GitHub check of every linked folder by a LaunchAgent (`server/mac.js`, label `local.mystudio.morning-pull`, installed only while switched on in Settings), `bin/studio-morning.mjs` (`--scheduled` for the timer, `--check` by hand), git logic in `server/morning.js`, day files and decisions in `server/morning-pull.js`, page `app/Morning.tsx` (idea B: one project at a time), settings `app/MorningSettings.tsx`. The text is counts only (owner's choice: no names on the lock screen). Verified end to end on a throwaway demo (pull, merge, clash, skip, undo) and with a real fetch-only check of the owner's folders (about 10 s once each repo has been fetched once; a first large fetch can take minutes, so the fetch limit is 10 min and a timeout is reported as "slow"). **Not yet switched on**: the owner enters their number, switches it on and sends a test text (macOS then asks once whether “node” may control Messages).
+- **PIN lock (built):** `server/lock.js`, `app/Lock.tsx`. The owner sets it on first open (done 3 Dec). Never ask the owner for the PIN or their number in chat; both are typed into My Studio only.
+- **Memory page (built):** `server/memory.js`, `app/Memory.tsx`, read-only.
+- **iOS feel (open, most important for the UI):** the owner finds the current pages “AI-looking” and wants an iOS-app feel with the same font and style. Four clickable iterations in **`docs/concepts/morning-pull-ios.html`** (keys 1–4, T for light/dark): **A Deck** (fanned cards, two-line headline, one pill), **B Feed** (avatar row with status dots, one big dotted card), **C Sheet** (iOS sheet over the app with a segmented control and grouped lists), **PIN** (iPhone passcode keypad). Ask which one; build only that one.
+- **To-do list:** in My Studio's own Tasks, project *My Studio* (Personal workspace): owner “Naveen” = their side (tasks starting “Confirm:” need their OK), owner “Claude” = next build steps, Backlog = ideas (What's new from Anthropic, skill suggestions, Friday review, references board, unused-skills cleanup).
+- **Deploying on a public domain:** the owner asked; advised against (My Studio needs this Mac's folders, git keys and Messages, and would expose company projects and Claude's memory behind only a PIN). Offered Tailscale for private phone access instead; waiting for their answer.
+
+## Earlier status (30 Nov 2026)
 
 - **Skills page (0.3.3, built):** every skill in the workspace's linked folders (`.claude/skills`, `.agents/skills`) and in `~/.claude` (personal, claude.ai-synced, plugins), read live and read-only. Library layout: Sources/Kinds grouping, path bar, folder chips, folder cards, a generated glossy icon per skill (`app/skillArt.tsx`), and a skill page with anatomy, every copy (2 versions flagged) and the skill folder as a file tree whose text files open read-only. Code: `server/skills.js` (`GET /api/w/:w/skills`, `GET /api/w/:w/skills/:id/file`), `app/Skills.tsx`, `tests/skills.test.js`. The owner has not yet said whether the design is right.
 - **Navigation (open, most important):** the owner wants **no side navigation** and something more interactive. The current code has a floating bottom dock (`app/Dock.tsx`; sidebar removed from `app/main.tsx`) — **rejected** by the owner ("not looking good, think different"). Three clickable directions are in **`docs/concepts/navigation-ideas.html`** (open it in a browser; switch with the pill at the bottom left or keys 1 2 3): **A Canvas** (a map of the studio with connected groups that zoom), **B Ask bar** (greeting, fanned cards, one bottom input that opens pages as sheets), **C Spaces** (full-screen spaces with a preview strip and an All-spaces grid). Ask which one, then build only that one and replace the dock.
@@ -12,9 +27,10 @@ Last session: 26–28 Nov 2026 (closed 30 Nov). Version 0.3.3, branch `main`.
 
 ## Run
 
-- **Use it:** double-click `Start My Studio.command`. It installs on first run, builds, starts the service and opens **http://127.0.0.1:4310** when it answers. Keep its Terminal window open.
+- **Use it:** double-click `Start My Studio.command`. It installs on first run, builds, starts the service and opens **http://127.0.0.1:4310** when it answers. Keep its Terminal window open. Same thing by hand: `npm run build && npm start`.
+- **Mock-ups:** open `docs/concepts/*.html` in a browser, or serve the folder (`python3 -m http.server 4399 --bind 127.0.0.1 --directory docs/concepts`) and open http://localhost:4399/morning-pull-ios.html.
 - **Develop:** `npm run dev` → **http://127.0.0.1:5173** (Vite with live reload; the service still listens on 4310 and also serves the last build there).
-- **Check:** `npm test` (41 unit/HTTP tests) · `npm run build` · `PLAYWRIGHT_CHANNEL=chrome npm run test:browser` (4 browser tests, uses the installed Chrome).
+- **Check:** `npm test` (63 unit/HTTP tests) · `npm run build` · `PLAYWRIGHT_CHANNEL=chrome npm run test:browser` (4 browser tests, uses the installed Chrome).
 
 ## What exists (built in this session, 0.2 → 0.3.2)
 
@@ -33,16 +49,21 @@ Last session: 26–28 Nov 2026 (closed 30 Nov). Version 0.3.3, branch `main`.
 
 ## Open questions for the owner
 
+- iOS feel: A Deck, B Feed or C Sheet? iPhone-style PIN keypad, yes or no?
+- Keep “Merge for me”? Open My Studio on the Morning page when something is waiting? Keep the 15-minute auto-lock?
+- Private phone access with Tailscale (instead of a public domain)?
 - Which navigation: A Canvas, B Ask bar or C Spaces (or a mix)?
 - Is the Skills library design right?
 - Build MK II? If yes, which phase first?
-- Push 0.3.2 to GitHub? (Offered; not yet answered.)
+- Push to GitHub? Four local commits are waiting (0.3.2 → 0.3.4). Offered; not yet answered.
 - The 0.4.0 "calm" redesign was reverted on request and kept in `git stash` (`0.4.0 calm redesign (reverted on request)`). Keep or drop it?
 - For any layout or navigation change: show 2–3 directions as a local HTML mock-up first, build only the chosen one.
 
 ## Not done
 
-- **Not pushed:** 0.3.2, the 28 Nov status commit and the 30 Nov Skills/navigation commit are local only, ahead of `origin/main`.
+- **Not pushed:** 0.3.2, the 28 Nov status commit, the 30 Nov Skills/navigation commit and the 3 Dec 0.3.4 commit (Morning Pull, PIN lock, Memory) are local only, ahead of `origin/main`.
+- **Morning Pull:** built but switched off until the owner saves their number and switches it on.
+- **iOS feel:** mock-ups only; nothing in the app changed yet.
 - **Navigation:** the dock is a placeholder until the owner picks A, B or C.
 - **MK II:** concept only; nothing built.
 - Cloudflare API access (needs a stored read-only token; the owner chose Wrangler output instead), Vercel API links, search across copied repo docs.
@@ -51,5 +72,6 @@ Last session: 26–28 Nov 2026 (closed 30 Nov). Version 0.3.3, branch `main`.
 
 ## Do not
 
-- Commit anything from `system/`, `workspaces/` or `backups/` (database, report key, copied docs, screenshots), or company project names and local paths — the repository is public.
-- Change files in linked project folders: My Studio only reads them. Never link a folder to a project automatically; the owner does that in the Inbox.
+- Switch Morning Pull on, or press Pull or Merge, in a copy of My Studio used for testing: the LaunchAgent label is global, and Pull or Merge changes real folders. Test with `STUDIO_DATA_DIR` pointing at a throwaway folder and throwaway git repositories.
+- Commit `studio-starter-kit.zip` (an older untracked file, not part of this work), or anything from `system/`, `workspaces/` or `backups/` (database, report key, copied docs, screenshots), or company project names and local paths — the repository is public.
+- Change files in linked project folders, except through Morning Pull's Pull or Merge when the owner presses them. Never link a folder to a project automatically; the owner does that in the Inbox.

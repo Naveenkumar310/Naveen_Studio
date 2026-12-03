@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Studio · Morning Pull</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap">
+<style>
+/* Morning Pull: every morning My Studio checks GitHub, texts you what changed, then asks per project what to do.
+   Three screens: 1 the message, 2 A · List, 3 B · One by one. Switch with the pill at the bottom left, or keys 1 2 3.
+   Look: My Studio's own. Sample data — every project and person here is made up. */
+:root {
+  --text: #141414; --muted: #6b6b6b; --faint: #a3a3a3; --bg: #f3f3f4; --card: #ffffff;
+  --fill: rgba(64,64,64,.06); --fill-2: rgba(64,64,64,.1); --line: rgba(20,20,20,.08);
+  --accent: #141414; --link: #3b82f6;
+  --good: #006c10; --good-mark: #0aac23; --good-bg: #e8f6eb;
+  --warn: #a85b00; --warn-bg: #fdf2df; --warn-ink: #5c3700;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.05), 0 0 0 1px rgba(64,64,64,.08);
+  --font: "Google Sans Flex", "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 16px/24px var(--font); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+b { font-weight: 500; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 44px; line-height: 48px; font-weight: 475; letter-spacing: -.2px; }
+h2 { font-size: 24px; line-height: 30px; font-weight: 475; }
+h3 { font-size: 16px; line-height: 22px; font-weight: 500; letter-spacing: .1px; }
+code { font: 13px/1.4 var(--mono); background: var(--fill-2); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+small { font-size: 13px; line-height: 18px; color: var(--muted); }
+.muted { color: var(--muted); }
+svg.i { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.screen { position: fixed; inset: 0; overflow: auto; }
+.screen[hidden] { display: none; }
+.eyebrow { font-size: 13px; font-weight: 500; letter-spacing: .2px; color: var(--muted); }
+.glass { background: rgba(255,255,255,.88); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); box-shadow: 0 0 0 1px var(--line), 0 16px 40px -18px rgba(0,0,0,.3); }
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--fill); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good-mark); flex-shrink: 0; }
+.logo { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--accent); color: #fff; font-size: 19px; flex-shrink: 0; }
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 8px; background: var(--fill-2); font: 500 12px/1 var(--mono); color: var(--muted); white-space: nowrap; }
+.chip svg.i { width: 13px; height: 13px; }
+kbd { font: 500 11px/1 var(--font); padding: 3px 6px; border-radius: 6px; background: var(--fill-2); color: var(--muted); }
+@keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--fill); font-size: 15px; font-weight: 500; letter-spacing: .1px; white-space: nowrap; transition: background .15s, transform .1s, opacity .15s; }
+.btn:hover:not(:disabled) { background: var(--fill-2); }
+.btn:active:not(:disabled) { transform: scale(.98); }
+.btn:disabled { opacity: .55; }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: #2e2e2e; }
+.btn.ghost { background: none; color: var(--muted); }
+.btn.ghost:hover:not(:disabled) { background: var(--fill); color: var(--text); }
+.btn.sm { height: 32px; padding: 0 12px; font-size: 14px; }
+.btn.lg { height: 48px; padding: 0 20px; font-size: 16px; }
+.btn .n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: rgba(255,255,255,.22); display: grid; place-items: center; font-size: 12px; }
+.btn kbd { background: rgba(64,64,64,.1); }
+.btn.primary kbd { background: rgba(255,255,255,.2); color: rgba(255,255,255,.8); }
+.mini { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow-sm); font-size: 12px; font-weight: 500; color: var(--text); }
+.mini:hover { background: #fafafa; }
+.mini svg.i { width: 13px; height: 13px; }
+.spinner { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .7s linear infinite; flex-shrink: 0; }
+.spinner.dark { border-color: rgba(20,20,20,.15); border-top-color: var(--text); }
+
+/* glossy project tile (same recipe as the app's skill icons) */
+.tile { position: relative; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; overflow: hidden; isolation: isolate; color: #fff; font-size: 14px; font-weight: 600; background: var(--c);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -6px 12px rgba(0,0,0,.12), 0 6px 14px -8px rgba(0,0,0,.4); }
+.tile::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(130% 70% at 28% -4%, rgba(255,255,255,.55), rgba(255,255,255,0) 58%); }
+.tile.sm { width: 32px; height: 32px; border-radius: 10px; font-size: 12px; }
+.av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; font-size: 12px; font-weight: 600; color: #fff; background: var(--c); }
+
+/* shared Studio chrome */
+.topbar { position: sticky; top: 0; z-index: 20; height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 max(24px, calc((100% - 960px) / 2)); background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.crumbs { display: flex; align-items: center; gap: 10px; font-weight: 500; letter-spacing: .1px; }
+.crumbs .sep { color: var(--faint); font-weight: 400; }
+.topbar .tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+/* status labels and the plain-words reason box */
+.status { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.status svg.i { width: 14px; height: 14px; }
+.status.safe { background: var(--good-bg); color: var(--good); }
+.status.need { background: var(--warn-bg); color: var(--warn); }
+.status.done { background: var(--fill); color: var(--muted); }
+.reason { display: flex; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--warn-bg); color: var(--warn-ink); font-size: 15px; line-height: 22px; }
+.reason > svg.i { color: var(--warn); margin-top: 2px; }
+.reason b { display: block; }
+.reason .files { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 6px; }
+.reason code { background: rgba(168,91,0,.1); }
+.hints { display: flex; flex-wrap: wrap; gap: 8px; }
+.hint { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 7px 12px; border-radius: 12px; background: var(--fill); font-size: 14px; line-height: 20px; color: var(--muted); }
+.hint b { color: var(--text); }
+
+/* commit list */
+.commits { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.commit { display: grid; grid-template-columns: 28px minmax(0,1fr) auto auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 20px; }
+.cm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cw, .cf { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.commits .more { padding: 10px 0 2px 40px; font-size: 13px; color: var(--muted); }
+
+/* ---------- 1 · the message ---------- */
+.msg-wrap { max-width: 1000px; margin: 0 auto; padding: 56px 24px 140px; }
+.msg-head { text-align: center; display: grid; justify-items: center; gap: 12px; margin-bottom: 44px; }
+.msg-head h1 { max-width: 620px; text-wrap: balance; }
+.msg-head p { max-width: 520px; color: var(--muted); font-size: 17px; line-height: 26px; }
+.phones { display: flex; justify-content: center; gap: 56px; flex-wrap: wrap; }
+.phone-col { margin: 0; width: 300px; display: grid; justify-items: center; gap: 22px; }
+.phone-col figcaption { display: grid; gap: 4px; text-align: center; font-size: 14px; line-height: 20px; color: var(--muted); }
+.phone-col figcaption b { color: var(--text); font-size: 15px; }
+.phone { position: relative; width: 300px; height: 620px; border-radius: 46px; background: #fff; overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 0 0 10px #121212, 0 0 0 11px #3a3a3a, 0 34px 60px -24px rgba(0,0,0,.5); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font); }
+.ph-status { height: 46px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 4px 28px 0 32px; font-size: 14px; font-weight: 600; }
+.ph-status::before { content: ""; position: absolute; top: 10px; left: 50%; width: 88px; height: 26px; margin-left: -44px; border-radius: 20px; background: #121212; }
+.ph-icons { display: flex; align-items: center; gap: 5px; }
+.bars { display: flex; align-items: flex-end; gap: 1.5px; height: 10px; }
+.bars i { width: 3px; background: #111; border-radius: 1px; }
+.bars i:nth-child(1) { height: 4px; } .bars i:nth-child(2) { height: 6px; } .bars i:nth-child(3) { height: 8px; } .bars i:nth-child(4) { height: 10px; }
+.batt { width: 22px; height: 11px; border-radius: 3px; border: 1.5px solid #111; padding: 1px; } .batt i { display: block; height: 100%; width: 75%; background: #111; border-radius: 1px; }
+.bubble { white-space: pre-wrap; font-size: 12.5px; line-height: 17px; padding: 8px 12px; max-width: 94%; text-align: left; }
+.ios-head { display: grid; justify-items: center; gap: 3px; padding: 2px 0 10px; border-bottom: 1px solid #ececec; font-size: 11px; }
+.ios-av { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#a8acb7, #858996); color: #fff; font-size: 19px; font-weight: 500; }
+.ios-body { flex: 1; min-height: 0; padding: 10px 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; overflow-y: auto; scrollbar-width: none; }
+.ios-time { align-self: center; font-size: 11px; color: #8e8e93; margin-bottom: 4px; }
+.ios-time b { font-weight: 600; }
+.ios-b { background: #0b84ff; color: #fff; border-radius: 18px 18px 6px 18px; }
+.ios-deliv { font-size: 11px; color: #8e8e93; }
+.ios-input { margin: 8px 12px 24px; height: 34px; flex-shrink: 0; border-radius: 18px; border: 1px solid #d1d1d6; display: flex; align-items: center; padding: 0 14px; color: #aeaeb2; font-size: 14px; }
+.wa-head { display: flex; align-items: center; gap: 10px; padding: 4px 16px 10px; border-bottom: 1px solid #e9edef; }
+.wa-av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #8696a0; color: #fff; font-weight: 500; }
+.wa-head b { display: block; font-size: 15px; line-height: 19px; font-weight: 600; }
+.wa-head small { font-size: 11px; color: #667781; }
+.wa-body { flex: 1; min-height: 0; padding: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; overflow-y: auto; scrollbar-width: none; background: #efeae2; }
+.wa-day { align-self: center; padding: 3px 10px; border-radius: 8px; background: #fff; color: #54656f; font-size: 11px; box-shadow: 0 1px .5px rgba(11,20,26,.13); }
+.wa-b { background: #d9fdd3; color: #111b21; border-radius: 10px 2px 10px 10px; box-shadow: 0 1px .5px rgba(11,20,26,.13); padding: 6px 8px 5px 9px; }
+.wa-meta { display: block; margin-top: 2px; text-align: right; font-size: 10px; color: #667781; }
+.wa-input { flex-shrink: 0; padding: 8px 10px 24px; background: #f0f2f5; }
+.wa-input span { display: flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 18px; background: #fff; color: #8696a0; font-size: 14px; }
+.facts { list-style: none; margin: 56px auto 0; padding: 0; max-width: 920px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.facts li { display: grid; gap: 8px; align-content: start; padding: 18px 20px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow-sm); font-size: 14px; line-height: 20px; color: var(--muted); }
+.facts li b { color: var(--text); font-size: 15px; }
+
+/* ---------- 2 · A · List ---------- */
+.page { max-width: 960px; margin: 0 auto; padding: 40px 24px 140px; }
+.a-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
+.a-hero h1 { margin-top: 6px; }
+.a-hero .lead { margin-top: 10px; max-width: 540px; font-size: 18px; line-height: 28px; color: var(--muted); }
+.a-hero .lead b { color: var(--text); }
+.a-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.cards { display: grid; gap: 16px; }
+.card { display: grid; gap: 14px; padding: 20px 22px; border-radius: 24px; background: var(--card); box-shadow: var(--shadow-sm); transition: background .3s, box-shadow .3s; }
+.card.is-done { background: rgba(255,255,255,.55); box-shadow: 0 0 0 1px var(--line); }
+.card.is-done .c-line { opacity: .7; }
+.c-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.c-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; flex: 1; }
+.c-line { color: var(--muted); }
+.c-line b { color: var(--text); }
+.c-ask, .c-done { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--line); }
+.c-ask .q { font-weight: 500; }
+.c-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.c-done { justify-content: flex-start; gap: 8px; color: var(--muted); }
+.c-done.ok > svg.i { color: var(--good-mark); }
+.c-done.ok b { color: var(--text); }
+.c-done .btn { margin-left: auto; }
+.a-section { margin-top: 40px; }
+.a-section h2 { font-size: 20px; line-height: 26px; margin-bottom: 4px; }
+.a-section > p { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+.rows { padding: 2px 20px; border-radius: 24px; background: var(--card); box-shadow: var(--shadow-sm); }
+.row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row > div { min-width: 0; flex: 1; display: grid; }
+.row .bn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 500 14px/20px var(--mono); }
+.tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font: 500 11px/1 var(--font); background: var(--fill-2); color: var(--muted); }
+.tag.new { background: #e7f0fe; color: #1d5fbf; }
+.row .side { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.a-quiet { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.qbox { display: grid; gap: 4px; padding: 18px 20px; border-radius: 20px; background: var(--fill); font-size: 15px; line-height: 22px; color: var(--muted); }
+.qbox b { display: flex; align-items: center; gap: 8px; color: var(--text); }
+.a-settings { margin-top: 32px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+.a-settings b { color: var(--text); }
+.a-settings .btn { margin-left: auto; }
+
+/* ---------- 3 · B · One by one ---------- */
+.b-stage { max-width: 720px; margin: 0 auto; padding: 36px 24px 140px; }
+.b-progress { display: flex; gap: 6px; margin-bottom: 20px; }
+.b-progress span { flex: 1; height: 4px; border-radius: 999px; background: var(--fill-2); transition: background .3s; }
+.b-progress span.on { background: var(--accent); }
+.b-progress span.now { background: var(--faint); }
+.b-card { display: grid; gap: 22px; padding: 32px; border-radius: 28px; background: var(--card); box-shadow: var(--shadow-sm), 0 28px 60px -34px rgba(0,0,0,.3); }
+.b-card.enter { animation: pop .38s cubic-bezier(.2,.85,.2,1); }
+.b-label { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.b-label b { font-size: 17px; }
+.b-say { font-size: 32px; line-height: 40px; font-weight: 475; letter-spacing: -.2px; text-wrap: pretty; }
+.b-say b { font-weight: 600; }
+.b-say .q { color: var(--muted); }
+.b-status { display: flex; align-items: center; gap: 8px; color: var(--good); font-weight: 500; }
+.b-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.b-keys { margin-top: 18px; text-align: center; color: var(--faint); font-size: 13px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.b-keys span { display: inline-flex; align-items: center; gap: 6px; }
+.b-sun { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: #fff4d6; color: #b77800; }
+.b-sun svg.i { width: 28px; height: 28px; }
+.sum-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.sum-stats div { display: grid; padding: 16px 18px; border-radius: 18px; background: var(--fill); color: var(--muted); font-size: 14px; }
+.sum-stats b { font-size: 32px; line-height: 40px; font-weight: 475; color: var(--text); }
+.sum-next h3 { margin-bottom: 6px; }
+.sum-next .row { padding: 12px 0; }
+.sum-next .row > span:nth-child(2) { flex: 1; display: grid; min-width: 0; }
+
+/* ---------- switcher + toast ---------- */
+.switcher { position: fixed; left: 16px; bottom: 16px; z-index: 100; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; }
+.switcher > span { padding: 0 8px 0 10px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.switcher button { height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.switcher button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.toast { position: fixed; left: 50%; bottom: 24px; z-index: 200; max-width: min(560px, calc(100% - 32px)); padding: 11px 16px; border-radius: 14px; background: var(--accent); color: #fff; font-size: 14px; line-height: 20px; opacity: 0; transform: translate(-50%, 16px); transition: opacity .25s, transform .25s; pointer-events: none; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 760px) {
+  h1 { font-size: 34px; line-height: 40px; }
+  .facts, .a-quiet { grid-template-columns: 1fr; }
+  .commit { grid-template-columns: 28px minmax(0,1fr) auto; }
+  .commit .cf { display: none; }
+  .b-card { padding: 22px; }
+  .b-say { font-size: 25px; line-height: 33px; }
+  .sum-stats b { font-size: 26px; line-height: 32px; }
+  .switcher { left: 50%; transform: translateX(-50%); bottom: 12px; }
+  .switcher .long { display: none; }
+  .toast { bottom: 72px; }
+  .topbar .pill .long { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ============ 1 · The message ============ -->
+<section class="screen" id="s1" aria-label="The morning message">
+  <div class="msg-wrap">
+    <header class="msg-head">
+      <span class="eyebrow">Every morning at 9:01</span>
+      <h1>One message tells you what changed overnight</h1>
+      <p>Studio checks GitHub at 9:00. If your Mac is asleep, it checks the moment you open it.</p>
+    </header>
+    <div class="phones">
+      <figure class="phone-col">
+        <div class="phone">
+          <div class="ph-status"><span>9:01</span><span class="ph-icons"><span class="bars"><i></i><i></i><i></i><i></i></span><span class="batt"><i></i></span></span></div>
+          <div class="ios-head"><span class="ios-av">N</span>Me</div>
+          <div class="ios-body">
+            <div class="ios-time"><b>iMessage</b> · Today 9:01</div>
+            <div class="bubble ios-b" data-msg></div>
+            <div class="ios-deliv">Delivered</div>
+          </div>
+          <div class="ios-input">iMessage</div>
+        </div>
+        <figcaption><b>Text — arrives by itself</b><span>Messages on your Mac sends it to your iPhone. Nothing new to sign up for.</span></figcaption>
+      </figure>
+      <figure class="phone-col">
+        <div class="phone">
+          <div class="ph-status"><span>9:14</span><span class="ph-icons"><span class="bars"><i></i><i></i><i></i><i></i></span><span class="batt"><i></i></span></span></div>
+          <div class="wa-head"><span class="wa-av">N</span><div><b>Naveen (You)</b><small>Message yourself</small></div></div>
+          <div class="wa-body">
+            <div class="wa-day">Today</div>
+            <div class="bubble wa-b"><span data-msg></span><span class="wa-meta">9:14 ✓✓</span></div>
+          </div>
+          <div class="wa-input"><span>Message</span></div>
+        </div>
+        <figcaption><b>WhatsApp — one tap</b><span>Press <i>Send to WhatsApp</i> in Studio. Your “Message yourself” chat opens with this typed in — you press Enter.</span></figcaption>
+      </figure>
+    </div>
+    <ul class="facts">
+      <li><i data-i="lock"></i><b>Only you</b><span>Studio answers only on your own Mac. No bot, no app in the company GitHub, nothing a manager can see.</span></li>
+      <li><i data-i="file"></i><b>Your files stay as they are</b><span>The 9:00 check only looks. Nothing on your Mac changes until you press Pull.</span></li>
+      <li><i data-i="branch"></i><b>Your own GitHub keys</b><span>To GitHub it looks exactly like you running <code>git pull</code> yourself.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 2 · A · List ============ -->
+<section class="screen" id="s2" aria-label="Idea A: List" hidden>
+  <header class="topbar">
+    <span class="logo">✳</span>
+    <nav class="crumbs"><span class="muted">My Studio</span><span class="sep">/</span><span>Morning</span></nav>
+    <div class="tools"><span class="pill"><span class="dot"></span>Checked at 9:00<span class="long"> · your files unchanged</span></span></div>
+  </header>
+  <main class="page">
+    <div class="a-hero">
+      <div>
+        <p class="eyebrow">Thursday 3 December</p>
+        <h1>Good morning, Naveen</h1>
+        <p class="lead" id="aLead"></p>
+      </div>
+      <div class="a-actions">
+        <button class="btn primary" id="pullAll"><i data-i="pull"></i> Pull all safe ones <span class="n" id="pullAllN"></span></button>
+        <button class="btn" data-wa><i data-i="msg"></i> Send to WhatsApp</button>
+      </div>
+    </div>
+    <div class="cards" id="aCards"></div>
+    <section class="a-section">
+      <h2>Teammates’ branches</h2>
+      <p>New work that isn’t on your branch. Nothing to decide — just so you know.</p>
+      <div class="rows" id="aBranches"></div>
+    </section>
+    <div class="a-quiet">
+      <div class="qbox"><b><i data-i="check"></i> No changes</b><span id="aQuiet"></span></div>
+      <div class="qbox"><b><i data-i="x"></i> No GitHub access</b><span id="aNoAccess"></span></div>
+    </div>
+    <div class="a-settings"><i data-i="sliders"></i><span>Every day at <b>9:00</b> · Text to your iPhone · WhatsApp button · Watching <b id="aWatch"></b></span><button class="btn sm ghost" data-settings>Change</button></div>
+  </main>
+</section>
+
+<!-- ============ 3 · B · One by one ============ -->
+<section class="screen" id="s3" aria-label="Idea B: One by one" hidden>
+  <header class="topbar">
+    <span class="logo">✳</span>
+    <nav class="crumbs"><span class="muted">My Studio</span><span class="sep">/</span><span>Morning</span></nav>
+    <div class="tools"><span class="pill" id="bCount"></span></div>
+  </header>
+  <main class="b-stage">
+    <div class="b-progress" id="bProg"></div>
+    <div class="b-card" id="bCard" aria-live="polite"></div>
+    <p class="b-keys" id="bKeys"></p>
+  </main>
+</section>
+
+<nav class="switcher glass" aria-label="Screens"><span>Morning Pull</span><button data-s="1" aria-pressed="true">1<span class="long"> · Message</span></button><button data-s="2" aria-pressed="false">A<span class="long"> · List</span></button><button data-s="3" aria-pressed="false">B<span class="long"> · One by one</span></button></nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// ---------- icons (Lucide paths) ----------
+const I = {
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  branch: '<line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
+  pull: '<path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/>',
+  merge: '<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/>',
+  eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+  msg: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+  package: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
+  x: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  sliders: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+};
+const ic = (n, s) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${I[n]}</svg>`;
+document.querySelectorAll('i[data-i]').forEach(el => { el.outerHTML = ic(el.dataset.i); });
+const $ = s => document.querySelector(s);
+
+// ---------- sample data (all made up) ----------
+const PEOPLE = { Ravi: '#2563eb', Meera: '#d0367a', Arjun: '#0f8a63', Sana: '#7c3aed' };
+const P = [
+  { id: 'orders', name: 'Orders Admin', tile: 'OA', color: '#6d5dfc', branch: 'design-updates', state: 'safe', count: 5,
+    people: ['Ravi', 'Meera'], about: 'the order pages and the table', short: 'Safe to pull · npm install after',
+    hints: [{ i: 'package', text: 'Packages changed', cmd: 'npm install' }],
+    commits: [
+      { who: 'Meera', msg: 'Table: sticky header and row hover', when: '08:12', files: 3 },
+      { who: 'Ravi', msg: 'Orders: filter chips in one row', when: 'Yesterday 18:40', files: 4 },
+      { who: 'Ravi', msg: 'Fix the date picker in the side sheet', when: 'Yesterday 17:05', files: 1 },
+      { who: 'Meera', msg: 'Empty state when there are no orders', when: 'Yesterday 15:22', files: 2 },
+      { who: 'Ravi', msg: 'Update MUI to 7.1', when: 'Yesterday 11:10', files: 2 } ] },
+  { id: 'billing', name: 'Billing API', tile: 'BA', color: '#0f9d8a', branch: 'main', state: 'safe', count: 2,
+    people: ['Arjun'], about: 'invoice reminders, with one new database table', short: 'Safe to pull · new database migration',
+    hints: [{ i: 'database', text: 'New database migration', cmd: 'npx prisma migrate dev' }],
+    commits: [
+      { who: 'Arjun', msg: 'Invoices: due-date reminders', when: '08:47', files: 5 },
+      { who: 'Arjun', msg: 'Migration: invoice_reminders table', when: '08:30', files: 2 } ] },
+  { id: 'dash', name: 'Web Dashboard', tile: 'WD', color: '#e0891a', branch: 'dev-release', state: 'clash', count: 12,
+    people: ['Meera', 'Arjun', 'Sana'], about: 'the header, the theme and reports', short: 'Clashes with 2 files you’re editing',
+    reason: 'You’re still editing 2 files that also changed on GitHub.', files: ['src/Header.tsx', 'src/theme.ts'],
+    fix: 'Pulling now would overwrite your work, so Studio won’t. Finish and commit those files, then check again.',
+    commits: [
+      { who: 'Meera', msg: 'Header: search moves into the bar', when: '08:40', files: 3 },
+      { who: 'Sana', msg: 'Theme: new surface colours', when: '08:05', files: 2 },
+      { who: 'Arjun', msg: 'Reports: export to CSV', when: 'Yesterday 19:20', files: 6 },
+      { who: 'Meera', msg: 'Header: avatar menu spacing', when: 'Yesterday 18:02', files: 1 },
+      { who: 'Sana', msg: 'Theme: dark mode borders', when: 'Yesterday 16:44', files: 2 },
+      { who: 'Arjun', msg: 'Reports: date range picker', when: 'Yesterday 14:10', files: 4 } ] },
+  { id: 'flow', name: 'Request Flow', tile: 'RF', color: '#e0475b', branch: 'develop', state: 'ahead', count: 1, mine: 23,
+    people: ['Sana'], about: 'the approval screen', short: 'Needs a merge · 23 of yours aren’t on GitHub',
+    reason: 'You have 23 commits GitHub doesn’t have, and GitHub has 1 you don’t.',
+    fix: 'They need to be combined. “Merge for me” tries it — if anything clashes, it undoes everything and tells you.',
+    commits: [{ who: 'Sana', msg: 'Approval screen: reason dropdown', when: 'Yesterday 19:02', files: 2 }] },
+];
+const BRANCHES = [
+  { name: 'feature/stock-alerts', who: 'Arjun', project: 'Billing API', when: '08:51', isNew: true },
+  { name: 'fix/login-redirect', who: 'Meera', project: 'Orders Admin', when: 'Yesterday 20:14', isNew: true },
+  { name: 'feature/report-export', who: 'Sana', project: 'Web Dashboard', when: 'Yesterday 17:30', note: '3 new commits' },
+];
+const QUIET = ['Design System', 'Tablet App', 'Portfolio'];
+const NO_ACCESS = ['Payments Service'];
+const byId = Object.fromEntries(P.map(p => [p.id, p]));
+
+// ---------- the message ----------
+function messageText() {
+  const out = ['☀️ Morning Pull · Thu 3 Dec', '', `${P.length} projects have new changes`, ''];
+  for (const p of P) out.push(`${p.state === 'safe' ? '✅' : '⚠️'} ${p.name} — ${p.count} new (${p.people.join(', ')})`, `   ${p.short}`);
+  out.push('', 'New branches: ' + BRANCHES.filter(b => b.isNew).map(b => `${b.name.split('/').pop()} (${b.who})`).join(', '),
+    'No changes: ' + QUIET.join(', '), '', 'Decide in My Studio → Morning');
+  return out.join('\n');
+}
+document.querySelectorAll('[data-msg]').forEach(el => { el.textContent = messageText(); });
+
+// ---------- state shared by A and B ----------
+const S = {};
+const reset = () => P.forEach(p => { S[p.id] = { d: null, at: '', open: false, busy: null }; });
+reset();
+let minute = 14;
+const stamp = () => `09:${String(minute++).padStart(2, '0')}`;
+const names = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const isPulled = id => S[id].d === 'pulled' || S[id].d === 'merged';
+
+function act(id, a, from) {
+  const p = byId[id], s = S[id];
+  if (s.busy) return;
+  if (a === 'show') { s.open = !s.open; render(); return; }
+  if (a === 'undo') { s.d = null; render(); return; }
+  if (a === 'skip') {
+    s.d = 'skipped'; render(from === 'b');
+    if (from === 'b') toast(`Skipped ${p.name} — it will be in tomorrow’s list.`);
+    return;
+  }
+  if (a === 'check') {
+    s.busy = 'check'; render();
+    setTimeout(() => { s.busy = null; render(); toast(`Checked ${p.name} again: still the same 2 files. Finish those first.`); }, 800);
+    return;
+  }
+  if (a === 'pull' || a === 'merge') {
+    s.busy = a; render();
+    setTimeout(() => {
+      s.busy = null; s.d = a === 'pull' ? 'pulled' : 'merged'; s.at = stamp(); render(from === 'b');
+      if (from === 'b') {
+        const h = p.hints?.[0];
+        toast(a === 'pull' ? `Pulled ${plural(p.count, 'change')} into ${p.name}${h ? ` · next: ${h.cmd}` : ''}` : `Merged — nothing clashed. Push ${p.name} when you’re ready.`);
+      }
+    }, 950);
+  }
+}
+
+// ---------- A · List ----------
+function commitList(p, limit) {
+  const list = limit ? p.commits.slice(0, limit) : p.commits, more = p.count - list.length;
+  return `<ul class="commits">${list.map(c => `<li class="commit"><span class="av" style="--c:${PEOPLE[c.who]}">${c.who[0]}</span><span class="cm">${c.msg}</span><span class="cw">${c.who} · ${c.when}</span><span class="cf">${plural(c.files, 'file')}</span></li>`).join('')}${more > 0 ? `<li class="more">and ${plural(more, 'more change')}</li>` : ''}</ul>`;
+}
+const reasonBox = p => `<div class="reason">${ic('alert')}<div><b>${p.reason}</b>${p.files ? `<div class="files">${p.files.map(f => `<code>${f}</code>`).join('')}</div>` : ''}<span>${p.fix}</span></div></div>`;
+function hintRow(p, done) {
+  if (!p.hints) return '';
+  return `<div class="hints">${p.hints.map(h => `<span class="hint">${ic(h.i, 16)} <b>${h.text}</b> ${done ? '— now run' : '— after pulling, run'} <code>${h.cmd}</code>${done ? `<button class="mini" data-copy="${h.cmd}">${ic('copy')} Copy</button>` : ''}</span>`).join('')}</div>`;
+}
+function statusChip(p) {
+  const d = S[p.id].d;
+  if (d === 'pulled') return `<span class="status done">${ic('check')} Pulled</span>`;
+  if (d === 'merged') return `<span class="status done">${ic('check')} Merged</span>`;
+  if (d === 'skipped') return `<span class="status done">Skipped today</span>`;
+  if (p.state === 'safe') return `<span class="status safe">${ic('check')} Safe to pull</span>`;
+  return `<span class="status need">${ic('alert')} ${p.state === 'clash' ? 'Clashes with your work' : 'Needs a merge'}</span>`;
+}
+function mainButton(p, s, big) {
+  const k = big ? (key) => ` <kbd>${key}</kbd>` : () => '';
+  const spin = label => `<span class="spinner${p.state === 'clash' ? ' dark' : ''}"></span> ${label}…`;
+  if (p.state === 'safe') return `<button class="btn primary${big ? ' lg' : ''}" data-act="pull"${s.busy ? ' disabled' : ''}>${s.busy === 'pull' ? spin('Pulling') : `${ic('pull', 16)} Pull${k('P')}`}</button>`;
+  if (p.state === 'ahead') return `<button class="btn primary${big ? ' lg' : ''}" data-act="merge"${s.busy ? ' disabled' : ''}>${s.busy === 'merge' ? spin('Merging') : `${ic('merge', 16)} Merge for me${k('M')}`}</button>`;
+  return `<button class="btn${big ? ' lg' : ''}" data-act="check"${s.busy ? ' disabled' : ''}>${s.busy === 'check' ? spin('Checking') : `${ic('refresh', 16)} Check again${k('C')}`}</button>`;
+}
+function cardA(p) {
+  const s = S[p.id];
+  let foot;
+  if (isPulled(p.id)) foot = `<div class="c-done ok">${ic('check')}<span><b>${s.d === 'pulled' ? `Pulled ${plural(p.count, 'change')}` : 'Merged with your 23 commits'}</b> at ${s.at} · ${s.d === 'pulled' ? 'your branch is up to date' : 'nothing clashed — push when you’re ready'}</span></div>`;
+  else if (s.d === 'skipped') foot = `<div class="c-done"><span>Skipped — it will be in tomorrow’s list.</span><button class="btn sm ghost" data-act="undo">Undo</button></div>`;
+  else foot = `<div class="c-ask"><span class="q">What do you want to do?</span><div class="c-btns">${mainButton(p, s)}<button class="btn" data-act="show" aria-expanded="${s.open}">${ic('eye', 16)} ${s.open ? 'Hide changes' : 'Show me first'}</button><button class="btn ghost" data-act="skip">Skip today</button></div></div>`;
+  return `<article class="card${s.d ? ' is-done' : ''}" data-id="${p.id}">
+    <div class="c-head"><span class="tile" style="--c:${p.color}">${p.tile}</span><div class="c-title"><h3>${p.name}</h3><span class="chip">${ic('branch')}${p.branch}</span></div>${statusChip(p)}</div>
+    <p class="c-line"><b>${plural(p.count, 'new change')}</b> from ${names(p.people)} · ${p.about}</p>
+    ${!s.d && p.reason ? reasonBox(p) : ''}
+    ${s.d === 'skipped' ? '' : hintRow(p, s.d === 'pulled')}
+    ${s.open && !s.d ? commitList(p) : ''}
+    ${foot}</article>`;
+}
+function renderA() {
+  const left = P.filter(p => !S[p.id].d).length, safeLeft = P.filter(p => p.state === 'safe' && !S[p.id].d).length;
+  $('#aLead').innerHTML = left === P.length
+    ? `<b>${P.length} projects</b> have new changes on GitHub. Nothing on your Mac has changed yet — decide below.`
+    : left ? `<b>${left} left</b> to decide. ${P.length - left} done.` : `<b>All done for this morning.</b> See you tomorrow at 9:00.`;
+  $('#pullAllN').textContent = safeLeft;
+  $('#pullAll').disabled = !safeLeft || P.some(p => S[p.id].busy);
+  $('#aCards').innerHTML = P.map(cardA).join('');
+  $('#aBranches').innerHTML = BRANCHES.map(b => `<div class="row"><span class="av" style="--c:${PEOPLE[b.who]}">${b.who[0]}</span><div><span class="bn">${b.name}<span class="tag${b.isNew ? ' new' : ''}">${b.isNew ? 'New branch' : b.note}</span></span><small>${b.who} · ${b.project} · ${b.when}</small></div><span class="side">Not on your Mac</span></div>`).join('');
+  $('#aQuiet').textContent = QUIET.join(' · ');
+  $('#aNoAccess').textContent = `${NO_ACCESS.join(' · ')} — ask to be added to watch it`;
+  $('#aWatch').textContent = plural(P.length + QUIET.length + NO_ACCESS.length, 'project');
+}
+
+// ---------- B · One by one ----------
+let lastB = null;
+function renderB(animate) {
+  const cur = P.find(p => !S[p.id].d), done = P.filter(p => S[p.id].d).length;
+  $('#bProg').innerHTML = P.map(p => `<span class="${S[p.id].d ? 'on' : p === cur ? 'now' : ''}"></span>`).join('');
+  $('#bCount').textContent = cur ? `${done + 1} of ${P.length}` : 'Done';
+  const card = $('#bCard');
+  if (!cur) {
+    const pulled = P.filter(p => isPulled(p.id)), skipped = P.filter(p => S[p.id].d === 'skipped');
+    const next = P.filter(p => S[p.id].d === 'pulled').flatMap(p => (p.hints || []).map(h => ({ p, h })));
+    card.removeAttribute('data-id');
+    card.innerHTML = `<span class="b-sun">${ic('sun')}</span>
+      <h2 class="b-say">That’s everything for this morning.</h2>
+      <div class="sum-stats"><div><b>${pulled.length}</b>Pulled</div><div><b>${skipped.length}</b>Skipped</div><div><b>${BRANCHES.length}</b>Teammate branches</div></div>
+      ${next.length ? `<div class="sum-next"><h3>Run these next</h3>${next.map(({ p, h }) => `<div class="row"><span class="tile sm" style="--c:${p.color}">${p.tile}</span><span><b>${p.name}</b><small>${h.text}</small></span><code>${h.cmd}</code><button class="mini" data-copy="${h.cmd}">${ic('copy')} Copy</button></div>`).join('')}</div>` : ''}
+      <div class="b-btns"><button class="btn primary lg" data-wa>${ic('msg', 16)} Send summary to WhatsApp</button><button class="btn ghost lg" data-restart>Start over</button></div>`;
+    $('#bKeys').innerHTML = '';
+  } else {
+    const s = S[cur.id];
+    const say = cur.state === 'safe' ? `${names(cur.people)} made <b>${plural(cur.count, 'change')}</b> to ${cur.about}. <span class="q">Pull them?</span>`
+      : cur.state === 'clash' ? `${names(cur.people)} made <b>${plural(cur.count, 'change')}</b> to ${cur.about} — <span class="q">some touch files you’re still editing.</span>`
+      : `${names(cur.people)} made <b>${plural(cur.count, 'change')}</b> to ${cur.about}, and you have <b>${cur.mine} commits</b> of your own. <span class="q">Combine them?</span>`;
+    card.dataset.id = cur.id;
+    card.innerHTML = `<div class="b-label"><span class="tile" style="--c:${cur.color}">${cur.tile}</span><b>${cur.name}</b><span class="chip">${ic('branch')}${cur.branch}</span>${statusChip(cur)}</div>
+      <h2 class="b-say">${say}</h2>
+      ${cur.state === 'safe' ? `<p class="b-status">${ic('check')} Safe — your own work is committed and nothing clashes.</p>` : reasonBox(cur)}
+      ${commitList(cur, s.open ? 0 : 3)}
+      ${hintRow(cur, false)}
+      <div class="b-btns">${mainButton(cur, s, true)}<button class="btn lg" data-act="show" aria-expanded="${s.open}">${ic('eye', 16)} ${s.open ? 'Show less' : 'Show me everything'} <kbd>V</kbd></button><button class="btn ghost lg" data-act="skip">Skip today <kbd>S</kbd></button></div>`;
+    $('#bKeys').innerHTML = `<span>Studio asks about one project at a time</span>`;
+  }
+  const key = cur ? cur.id : 'done';
+  if (animate || key !== lastB) { card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter'); }
+  lastB = key;
+}
+function render(animateB) { renderA(); renderB(animateB); }
+
+// ---------- actions ----------
+const toastEl = $('#toast'); let toastTimer;
+function toast(text) { toastEl.textContent = text; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200); }
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+}
+document.addEventListener('click', e => {
+  const actBtn = e.target.closest('[data-act]');
+  if (actBtn) { const host = actBtn.closest('[data-id]'); act(host.dataset.id, actBtn.dataset.act, host.closest('#s3') ? 'b' : 'a'); return; }
+  const c = e.target.closest('[data-copy]');
+  if (c) { copy(c.dataset.copy); toast(`Copied: ${c.dataset.copy}`); return; }
+  if (e.target.closest('[data-wa]')) { copy(messageText()); toast('In Studio this opens WhatsApp with the message typed in — you press Enter. (Mock-up: copied to your clipboard.)'); return; }
+  if (e.target.closest('[data-restart]')) { reset(); minute = 14; render(true); return; }
+  if (e.target.closest('[data-settings]')) { toast('Settings → Morning Pull: on/off, time, text and WhatsApp, which projects.'); return; }
+  if (e.target.closest('#pullAll')) {
+    P.filter(p => p.state === 'safe' && !S[p.id].d).forEach((p, i) => setTimeout(() => act(p.id, 'pull', 'a'), i * 350));
+  }
+});
+
+// ---------- screens ----------
+let screen = 1;
+function show(n) {
+  screen = n;
+  for (const k of [1, 2, 3]) $('#s' + k).hidden = k !== n;
+  document.querySelectorAll('.switcher button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === n)));
+  if (n === 3) renderB(true);
+  history.replaceState(null, '', '#' + n);
+}
+document.querySelectorAll('.switcher button').forEach(b => b.addEventListener('click', () => show(+b.dataset.s)));
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (['1', '2', '3'].includes(e.key)) { show(+e.key); return; }
+  if (screen !== 3) return;
+  const cur = P.find(p => !S[p.id].d);
+  if (!cur || S[cur.id].busy) return;
+  const map = { p: cur.state === 'safe' && 'pull', m: cur.state === 'ahead' && 'merge', c: cur.state === 'clash' && 'check', v: 'show', s: 'skip' };
+  const a = map[e.key.toLowerCase()];
+  if (a) { e.preventDefault(); act(cur.id, a, 'b'); }
+});
+
+render();
+show([1, 2, 3].includes(+location.hash.slice(1)) ? +location.hash.slice(1) : 1);
+</script>
+</body>
+</html>

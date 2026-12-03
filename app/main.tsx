@@ -3,7 +3,7 @@ import { Component, useState, useEffect, useRef, type FormEvent, type ReactNode 
 import { createRoot } from 'react-dom/client';
 import {
     Search, X, ArrowRight, Check, Circle, Clock, FileText, Folder, Sparkles, Sun, Moon, RefreshCw, Pause, Play, Shield, Bot, Layers, Copy,
-    LayoutDashboard, Archive, ListChecks, BookOpen, Activity as ActivityIcon, Settings as SettingsIcon, Code, ChevronsUpDown, Plus, CircleHelp, Wand2
+    LayoutDashboard, Archive, ListChecks, BookOpen, Activity as ActivityIcon, Settings as SettingsIcon, Code, ChevronsUpDown, Plus, CircleHelp, Wand2, Sunrise, Brain
 } from 'lucide-react';
 import guide from '../docs/GUIDE.md?raw';
 import SafeMarkdown from './SafeMarkdown';
@@ -13,18 +13,22 @@ import { Overview } from './Overview';
 import { TaskHome } from './Tasks';
 import { SkillsPage } from './Skills';
 import { Dock, type DockAction } from './Dock';
+import { MorningPage } from './Morning';
+import { MorningSettings } from './MorningSettings';
+import { MemoryPage } from './Memory';
+import { Gate, LockSettings } from './Lock';
 import { api, message, colors, kinds, priorities, projectStatuses, taskStatuses, emptyState, ago, type Project, type Task, type Doc, type StudioState } from './model';
 import './style.css';
 
-type Page = 'Overview' | 'Drawer' | 'Tasks' | 'Library' | 'Skills' | 'Activity' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
+type Page = 'Morning' | 'Overview' | 'Drawer' | 'Tasks' | 'Library' | 'Skills' | 'Activity' | 'Memory' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
 type Form = { kind: 'project'; item?: Project } | { kind: 'task'; project: string; item?: Task; status?: string } | { kind: 'workspace' };
 type AutoResult = { at: string; updated: number; skipped: number; failed: { name: string; error: string }[] };
 type Sync = {
     paused: boolean; interval: number; lastScan: string | null; error: string | null; outbox: string | null; reporter: string;
     autoUpdate: { enabled: boolean; time: string; lastRun: string | null; lastResult: AutoResult | null }; autoRunning?: boolean;
 };
-const mainPages: [Page, typeof LayoutDashboard][] = [['Overview', LayoutDashboard], ['Drawer', Archive], ['Tasks', ListChecks], ['Library', BookOpen], ['Skills', Wand2], ['Activity', ActivityIcon]];
-const morePages: [Page, typeof LayoutDashboard][] = [['Workspaces', Layers], ['AI Agents', Bot], ['Settings', SettingsIcon], ['Guide', CircleHelp], ['Developer Tools', Code]];
+const mainPages: [Page, typeof LayoutDashboard][] = [['Morning', Sunrise], ['Overview', LayoutDashboard], ['Drawer', Archive], ['Tasks', ListChecks], ['Library', BookOpen], ['Skills', Wand2], ['Activity', ActivityIcon]];
+const morePages: [Page, typeof LayoutDashboard][] = [['Memory', Brain], ['Workspaces', Layers], ['AI Agents', Bot], ['Settings', SettingsIcon], ['Guide', CircleHelp], ['Developer Tools', Code]];
 const allPages: Page[] = [...mainPages, ...morePages].map(([p]) => p);
 const icons = new Map([...mainPages, ...morePages]);
 const readTheme = () => { try { const t = localStorage.getItem('theme'); return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; } catch { return false; } };
@@ -65,6 +69,8 @@ function App() {
     const [recent, setRecent] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
     const [offline, setOffline] = useState('');
+    const [morning, setMorning] = useState({ pending: 0, checking: false });
+    const landed = useRef(false);
     const offlineRef = useRef('');
     const active = useRef(workspace);
     const generation = useRef(0);
@@ -76,7 +82,10 @@ function App() {
 
     const refresh = async () => {
         const version = ++generation.current;
-        const [state, health] = await Promise.all([api(wpath + '/state'), api('/sync')]);
+        const [state, health, mp] = await Promise.all([api(wpath + '/state'), api('/sync'), api('/morning/summary')]);
+        setMorning(mp);
+        // Opening My Studio with Morning Pull decisions waiting goes straight to them.
+        if (!landed.current) { landed.current = true; if (mp.pending > 0) setPage(p => p === 'Overview' ? 'Morning' : p); }
         if (active.current !== workspace || generation.current !== version) return;
         setData({ ...emptyState, ...state }); setSync(health); setLoading(false);
     };
@@ -197,6 +206,8 @@ function App() {
                 {loading ? (offline
                     ? <div className="page-error" role="alert"><h2>My Studio’s local service isn’t answering</h2><p className="muted">It may be starting or restarting. Retrying every few seconds. If this stays, open <b>Start My Studio.command</b> and keep its Terminal window open.</p><p className="muted fine">{offline}</p><div className="button-row"><button className="button dark" onClick={retryNow}>Retry now</button></div></div>
                     : <div className="loading"><RefreshCw size={20} /> Opening your workspace…</div>) : <PageBoundary resetKey={`${workspace}|${page}|${selectedId}|${selectedDoc?.id || ''}`}>
+                    {page === 'Morning' && <MorningPage onPending={pending => setMorning(x => ({ ...x, pending }))} openSettings={() => { go('Settings'); setTimeout(() => document.getElementById('morning-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} />}
+                    {page === 'Memory' && <MemoryPage />}
                     {page === 'Overview' && <Overview workspace={workspace} workspaceName={workspaceName} data={data} openProject={id => go('Drawer', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')} notify={setNotice} />}
                     {page === 'Drawer' && (project
                         ? <ProjectPage key={project.id} workspace={workspace} project={project} summary={summary.get(project.id)} data={data} reporter={sync.reporter}
@@ -220,12 +231,12 @@ function App() {
                         <div className="note-grid">{['OpenAI Codex', 'Claude Code', 'Google Antigravity', 'Ollama', 'Custom agent'].map((name, i) => <article key={name} className="note-card"><div className="note-card-top"><span className={'app-icon large cover-' + colors[i]}><Bot size={22} /></span><span className="chip">Not connected</span></div><h3>{name}</h3><p>{name === 'Claude Code' ? 'Close-session can send end-of-day reports to the Drawer. That is a one-way report; My Studio never runs Claude Code.' : name === 'Ollama' ? 'Local inference on your Mac. A supported adapter and authorization are required.' : 'A supported API or CLI integration, workspace permissions and execution history are pending.'}</p></article>)}</div></>}
                     {page === 'Settings' && <Settings sync={sync} setSync={setSync} data={data} workspace={workspace} dark={dark} setDark={setDark} run={run} notify={setNotice} refresh={refresh} />}
                     {page === 'Guide' && <article className="card guide"><SafeMarkdown>{guide}</SafeMarkdown></article>}
-                    {page === 'Developer Tools' && <><PageHead title="Developer tools" description="React · TypeScript · Vite · Node.js · SQLite FTS5" /><section className="card"><h3>Managed files</h3><p>Markdown lives in <code>workspaces/{workspace}/</code>; report screenshots in <code>workspaces/{workspace}/assets/</code>. Outside folders are only read, never changed: reports read linked project folders, and the Skills page reads their <code>.claude/skills</code> and <code>.agents/skills</code> plus <code>~/.claude</code>.</p><div className="command-list"><code>npm run dev</code><code>npm run build</code><code>npm test</code></div></section></>}
+                    {page === 'Developer Tools' && <><PageHead title="Developer tools" description="React · TypeScript · Vite · Node.js · SQLite FTS5" /><section className="card"><h3>Managed files</h3><p>Markdown lives in <code>workspaces/{workspace}/</code>; report screenshots in <code>workspaces/{workspace}/assets/</code>. Outside folders are only read: reports read linked project folders, the Skills page reads their <code>.claude/skills</code> and <code>.agents/skills</code> plus <code>~/.claude</code>, and Memory reads <code>~/.claude/projects/*/memory</code>. The one exception is Morning Pull: a folder changes only when you press Pull or Merge for it.</p><div className="command-list"><code>npm run dev</code><code>npm run build</code><code>npm test</code></div></section></>}
                 </PageBoundary>}
             </main>
         </div>
         <Dock
-            pages={mainPages.map(([p, Icon]) => ({ id: p, label: p, Icon, badge: p === 'Tasks' ? openTasks : 0, phone: p !== 'Library' && p !== 'Activity' }))}
+            pages={mainPages.map(([p, Icon]) => ({ id: p, label: p, Icon, badge: p === 'Tasks' ? openTasks : p === 'Morning' ? morning.pending : 0, phone: p !== 'Library' && p !== 'Activity' }))}
             active={mainPages.some(([p]) => p === page) ? page : null} go={id => go(id as Page)}
             actions={[
                 ...(['Library', 'Activity'] as Page[]).map(p => ({ id: p, label: p, Icon: icons.get(p)!, run: () => go(p), active: page === p, phoneOnly: true })),
@@ -272,8 +283,10 @@ function Settings({ sync, setSync, data, workspace, dark, setDark, run, notify, 
     const last = sync.autoUpdate.lastResult;
     const times = [...new Set(['17:00', '18:00', '19:00', '20:00', '21:00', '22:00', sync.autoUpdate.time])].sort();
     const fmtTime = (t: string) => new Date(`2000-01-01T${t}:00`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    return <><PageHead title="Settings" description="Appearance, indexing, end-of-day reports and backups." />
+    return <><PageHead title="Settings" description="Morning Pull, PIN lock, appearance, indexing, end-of-day reports and backups." />
         <div className="settings-grid">
+            <MorningSettings notify={notify} />
+            <LockSettings notify={notify} />
             <section className="card"><h3>Appearance</h3><p className="muted">Light or dark.</p><div><button className="button" onClick={() => setDark(!dark)}>{dark ? <Sun size={15} /> : <Moon size={15} />} Switch to {dark ? 'light' : 'dark'}</button></div></section>
             <section className="card"><h3>Indexing</h3><p className="muted">{sync.error ? 'Scan failed: ' + sync.error : sync.lastScan ? 'Last successful scan ' + ago(sync.lastScan) : 'No successful scan yet'}</p>
                 <label className="setting-select">Scan every<select value={sync.interval} onChange={e => run(async () => setSync(await api('/sync', { interval: Number(e.target.value) })))}>{[10, 30, 60, 300].map(n => <option key={n} value={n}>{n} seconds</option>)}</select></label>
@@ -353,4 +366,4 @@ function ItemForm({ form, projects, close, save }: { form: Form; projects: Proje
     </form></div>;
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<Gate><App /></Gate>);

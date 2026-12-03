@@ -10,6 +10,9 @@ import { projectManagement } from './projects.js';
 import { drawerManagement } from './drawer.js';
 import { autoUpdater, validTime } from './auto-update.js';
 import { skillsManagement } from './skills.js';
+import { pinLock } from './lock.js';
+import { morningPull } from './morning-pull.js';
+import { memoryNotes } from './memory.js';
 
 /** Reads the local report key, creating it on first start. Only processes on this Mac can read it. */
 function reportKey(file) {
@@ -22,7 +25,7 @@ function reportKey(file) {
     return key;
 }
 
-export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, claudeDir = process.env.STUDIO_CLAUDE_DIR || path.join(os.homedir(), '.claude') }) {
+export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, claudeDir = process.env.STUDIO_CLAUDE_DIR || path.join(os.homedir(), '.claude'), pin = true, morningAgent, morningActions }) {
     for (const dir of ['system/configurations', 'system/inbox', 'system/outbox', 'backups', 'workspaces']) {
         fs.mkdirSync(path.join(root, dir), { recursive: true });
     }
@@ -59,6 +62,19 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     });
 
     app.use(express.json({ limit: '2mb' }));
+
+    // PIN lock (server/lock.js). Health and the lock endpoints stay open; once a PIN is set, everything
+    // else under /api needs the session that entering it opens.
+    const lock = pinLock({ file: path.join(root, 'system/configurations/lock.json'), disabled: !pin });
+    app.get('/api/health', (req, res) => res.json({ ok: true }));
+    app.get('/api/lock', (req, res) => res.json(lock.status(req)));
+    app.post('/api/lock/setup', (req, res) => { res.setHeader('Set-Cookie', lock.cookie(lock.setup(req.body?.pin))); res.json({ ok: true }); });
+    app.post('/api/lock/unlock', (req, res) => { res.setHeader('Set-Cookie', lock.cookie(lock.unlock(req.body?.pin))); res.json({ ok: true }); });
+    app.post('/api/lock/lock', (req, res) => { lock.lock(req); res.setHeader('Set-Cookie', lock.clearCookie); res.json({ ok: true }); });
+    app.use('/api', (req, res, next) => lock.allowed(req) ? next() : res.status(401).json({ error: 'My Studio is locked', locked: true }));
+    app.post('/api/lock/change', (req, res) => { res.setHeader('Set-Cookie', lock.cookie(lock.change(req, req.body?.current, req.body?.pin))); res.json({ ok: true }); });
+    app.post('/api/lock/auto', (req, res) => { lock.setAutoLock(req, Number(req.body?.minutes)); res.json(lock.status(req)); });
+
     const configPath = path.join(root, 'system/configurations/indexing.json');
     let config = { paused: false, interval: 30, autoUpdate: {} };
     try { config = { ...config, ...JSON.parse(fs.readFileSync(configPath, 'utf8')) }; } catch { }
@@ -69,6 +85,8 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const sync = { paused: config.paused, interval: config.interval, lastScan: null, error: null, outbox: null, reporter: `node "${path.join(codeRoot, 'bin/studio-report.mjs')}"`, autoUpdate: autoSettings };
     const saveConfig = () => fs.writeFileSync(configPath, JSON.stringify({ paused: sync.paused, interval: sync.interval, autoUpdate: autoSettings }));
     const auto = autoUpdater({ db, root, port, settings: autoSettings, save: saveConfig });
+    const morning = morningPull({ root, db, codeRoot, ...(morningAgent ? { agent: morningAgent } : {}), ...(morningActions ? { actions: morningActions } : {}) });
+    const memory = memoryNotes({ claudeDir });
 
     function importOutbox() {
         for (const file of fs.readdirSync(outbox, { withFileTypes: true })) {
@@ -126,6 +144,16 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.post('/api/auto-update/run', async (req, res, next) => {
         try { res.json(await auto.runAll()); } catch (e) { next(e); }
     });
+    // Morning Pull (server/morning-pull.js): today's check, per-folder decisions, and its settings.
+    app.get('/api/morning', (req, res) => res.json(morning.status()));
+    app.get('/api/morning/summary', (req, res) => res.json(morning.summary()));
+    app.post('/api/morning/check', (req, res) => res.json(morning.startCheck()));
+    app.post('/api/morning/folders/:id/:action', async (req, res, next) => { try { res.json(await morning.act(req.params.id, req.params.action)); } catch (e) { next(e); } });
+    app.post('/api/morning/settings', async (req, res, next) => { try { res.json(await morning.update(req.body || {})); } catch (e) { next(e); } });
+    app.post('/api/morning/test', async (req, res, next) => { try { res.json(await morning.test()); } catch (e) { next(e); } });
+    // Claude's memory notes, read-only.
+    app.get('/api/memory', (req, res) => res.json(memory.list()));
+    app.get('/api/memory/:folder/:file', (req, res) => res.json(memory.read(req.params.folder, req.params.file)));
     app.get('/api/inbox', (req, res) => res.json(drawer.inbox()));
     app.post('/api/inbox/:id/assign', (req, res) => res.json(drawer.assign(req.params.id, String(req.body.workspace || ''), req.body)));
     app.post('/api/inbox/:id/dismiss', (req, res) => { drawer.dismiss(req.params.id); res.json({ ok: true }); });
@@ -190,7 +218,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         if (!fs.existsSync(index)) return res.status(503).type('text').send('My Studio has not been built yet. Run "npm run build", or use Start My Studio.command.');
         res.set('Cache-Control', 'no-cache').sendFile(index);
     });
-    app.use((err, req, res, next) => res.status(err.status || 400).json({ error: err.message }));
+    app.use((err, req, res, next) => res.status(err.status || 400).json({ error: err.message, ...(err.wait !== undefined ? { wait: err.wait } : {}), ...(err.locked ? { locked: true } : {}) }));
 
     function stop() {
         clearInterval(timer);
