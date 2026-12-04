@@ -1,5 +1,9 @@
 # Progress — 2026-11-26
 
+## 2026-12-03 — every note
+
+Reports copy every note in a linked folder (any depth; packages, build output, nested repositories and skill folders skipped), each stored under the project of the folder closest to it. Verified on the owner's Mac: every note found on disk was stored with identical content, none left out by the size limit.
+
 ## Permanent installation
 
 Project folder: this repository. UI: http://127.0.0.1:5173/ — API: http://127.0.0.1:4310/. Double-click `Start My Studio.command` to reopen it later; keep its Terminal window open.

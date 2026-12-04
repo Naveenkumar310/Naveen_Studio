@@ -16,7 +16,7 @@ No endpoint accepts arbitrary filesystem paths. A report names its folder only a
 
 ## Reporter
 
-`bin/studio-report.mjs` with `reporter/collect.js` runs inside a project folder. It reads git metadata, package.json, a fixed list of Markdown docs (symlinks and files over 256 KB skipped) and Wrangler's ND-JSON output from `.wrangler/output/` or the `WRANGLER_OUTPUT_FILE_*` locations. Shared output folders are filtered by the project's Wrangler name. It never reads `.env` files or source code. It posts to the local API with the key file, or writes to `system/outbox/` when the app is not running.
+`bin/studio-report.mjs` with `reporter/collect.js` runs inside a project folder. It reads git metadata, package.json, every Markdown note in the folder (skipping packages, build output, nested repositories and skill folders) (symlinks and files over 256 KB skipped) and Wrangler's ND-JSON output from `.wrangler/output/` or the `WRANGLER_OUTPUT_FILE_*` locations. Shared output folders are filtered by the project's Wrangler name. It never reads `.env` files or source code. It posts to the local API with the key file, or writes to `system/outbox/` when the app is not running.
 
 ## Client
 

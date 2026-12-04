@@ -9,9 +9,10 @@ import { kinds, webUrl } from './projects.js';
 // user files them under a project. Nothing here reads outside folders.
 
 export const environments = ['production', 'preview', 'link'];
-const LIMITS = { summary: 20000, commits: 1000, deploys: 60, docs: 24, doc: 256 * 1024, tech: 30, screenshot: 6 * 1024 * 1024 };
+const LIMITS = { summary: 20000, commits: 1000, deploys: 60, docs: 1000, doc: 2 * 1024 * 1024, tech: 30, screenshot: 6 * 1024 * 1024 };
 const ASSET = /^[0-9a-f-]{36}\.(jpg|png)$/;
-const DOC_NAME = /^[\w .()-]+(\/[\w .()-]+)?\.(md|markdown|mdx|txt)$/i;
+// Same rule as the reporter (reporter/collect.js): any relative path to a Markdown or text note, no '..' parts.
+const DOC_NAME = /^(?![/\\])[^\0\\]{1,400}\.(md|markdown|mdx|txt)$/i;
 
 const invalid = message => Object.assign(Error(message), { status: 400 });
 function str(value, name, max) {
@@ -76,8 +77,8 @@ export function cleanReport(raw) {
             };
         }),
         docs: list(raw.docs, 'docs', LIMITS.docs).map(d => {
-            const name = str(d?.name, 'document name', 160);
-            if (!DOC_NAME.test(name) || name.split('/').some(part => part === '..' || part === '.')) throw invalid('Invalid document name');
+            const name = str(d?.name, 'document name', 400);
+            if (!DOC_NAME.test(name) || name.split('/').some(part => !part || part === '..' || part === '.')) throw invalid('Invalid document name');
             if (typeof d.content !== 'string' || Buffer.byteLength(d.content) > LIMITS.doc) throw invalid(`Document too large: ${name}`);
             return { name, content: d.content };
         })
@@ -156,7 +157,10 @@ export function drawerManagement(store, pm, { inboxDir }) {
                 for (const d of report.deploys) deploy.run({ ...d, id: crypto.randomUUID(), workspace: w, project: projectId, snapshot: id });
                 const doc = db.prepare(`INSERT OR IGNORE INTO repo_docs (id,workspace,project,name,hash,content,snapshot,created)
                     VALUES (@id,@workspace,@project,@name,@hash,@content,@snapshot,@created)`);
-                for (const d of report.docs) doc.run({
+                // A note inside another linked folder belongs to that folder's project, not to this (parent) folder.
+                const inner = db.prepare('SELECT path FROM repo_links').all().map(r => r.path).filter(p => p !== report.repo.path && p.startsWith(report.repo.path + path.sep));
+                const own = report.docs.filter(d => !inner.some(p => path.join(report.repo.path, d.name).startsWith(p + path.sep)));
+                for (const d of own) doc.run({
                     id: crypto.randomUUID(), workspace: w, project: projectId, name: d.name, content: d.content,
                     hash: crypto.createHash('sha256').update(d.content).digest('hex'), snapshot: id, created
                 });
@@ -300,13 +304,15 @@ export function drawerManagement(store, pm, { inboxDir }) {
             FROM snapshots WHERE workspace=? AND project=? ORDER BY created DESC LIMIT 200`).all(w, p).map(parse);
         const deploys = db.prepare('SELECT * FROM deploys WHERE workspace=? AND project=? ORDER BY created DESC LIMIT 300').all(w, p);
         const docs = new Map();
-        for (const d of db.prepare(`SELECT id, name, snapshot, created, length(content) AS size FROM repo_docs
-            WHERE workspace=? AND project=? ORDER BY created DESC`).all(w, p)) {
-            const seen = docs.get(d.name);
-            if (seen) seen.versions++; else docs.set(d.name, { ...d, versions: 1 });
+        // One entry per note per folder, so two folders' README.md both show; folder is the linked folder's name.
+        for (const d of db.prepare(`SELECT d.id, d.name, d.snapshot, d.created, length(d.content) AS size, s.repo FROM repo_docs d
+            LEFT JOIN snapshots s ON s.id = d.snapshot WHERE d.workspace=? AND d.project=? ORDER BY d.created DESC`).all(w, p)) {
+            const key = `${d.repo || ''}\0${d.name}`, seen = docs.get(key);
+            if (seen) seen.versions++;
+            else { const { repo, ...rest } = d; docs.set(key, { ...rest, folder: repo ? path.basename(repo) : '', versions: 1 }); }
         }
         const repos = db.prepare('SELECT * FROM repo_links WHERE workspace=? AND project=?').all(w, p);
-        return { snapshots, deploys, docs: [...docs.values()].sort((a, b) => a.name.localeCompare(b.name)), repos };
+        return { snapshots, deploys, docs: [...docs.values()].sort((a, b) => a.folder.localeCompare(b.folder) || a.name.localeCompare(b.name)), repos };
     }
 
     function repoDoc(w, id) {

@@ -71,7 +71,7 @@ test('reports include git state, docs and tech but never secrets', t => {
     assert.equal(r.git.commits.length, 1);
     assert.equal(r.git.remote, 'https://github.com/me/site');
     assert.equal(r.git.unpushed, null);
-    assert.deepEqual(r.docs.map(d => d.name).sort(), ['HANDOFF_WEB.md', 'README.md', 'docs/plan.md']);
+    assert.deepEqual(r.docs.map(d => d.name).sort(), ['HANDOFF_WEB.md', 'README.md', 'docs/plan.md', 'notes.md'], 'every note comes in; the symlinked CHANGELOG does not');
     assert.ok(!JSON.stringify(r).includes('SECRET'));
 });
 
@@ -80,6 +80,17 @@ test('extra docs must stay inside the project folder', t => {
     fs.writeFileSync(path.join(dir, 'design.md'), 'Design');
     const names = readDocs(dir, ['design.md', '../../etc/passwd', '/etc/hosts']).map(d => d.name);
     assert.deepEqual(names, ['design.md']);
+});
+
+test('every note at any depth comes in, except packages, nested repositories and skill folders', t => {
+    const { dir } = repo(t);
+    const put = (rel, text = 'x') => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), text); };
+    put('research/2026/interviews/round one.md'); put('Notes & ideas.md'); put('worklog.txt'); put('run-instructions.txt');
+    put('node_modules/pkg/README.md'); put('dist/notes.md'); put('.claude/skills/x/SKILL.md'); put('.claude/plan.md');
+    put('LICENSE.txt'); put('fonts/lora-ofl.txt'); put('requirements.txt');
+    put('child/.git/HEAD', 'ref'); put('child/README.md');
+    const names = readDocs(dir).map(d => d.name).sort();
+    assert.deepEqual(names, ['.claude/plan.md', 'Notes & ideas.md', 'research/2026/interviews/round one.md', 'run-instructions.txt', 'worklog.txt']);
 });
 
 test('mobile and tool projects are detected', t => {

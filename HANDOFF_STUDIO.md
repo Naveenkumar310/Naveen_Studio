@@ -1,6 +1,14 @@
 # Handoff — My Studio
 
-Last session: 2–3 Dec 2026. Version 0.3.4, branch `main`. Committed locally on 3 Dec; **not pushed** (see Not done).
+Last session: 3–4 Dec 2026. Version 0.3.4 plus unreleased “every note” change, branch `main`. Committed locally on 4 Dec; **not pushed** (see Not done).
+
+## Status (4 Dec 2026)
+
+- **Review of the unpushed commits (3 Dec):** safe to push — no secrets, company names or local paths; tests pass. Three small bugs found, **not fixed yet**: (1) “Lock after” in Settings only takes effect after the next unlock (`app/Lock.tsx` Gate timer vs `LockSettings`); (2) the Morning timer can look “On” when `launchctl bootstrap` fails right after `bootout` (`server/mac.js` `install`, `installed()` only checks the file); (3) Pull/Merge use GitHub's newest commit, not the one the card showed (`server/morning.js` `pull`/`merge`). Minor: decisions can be lost with two tabs open, the check lock counts as stale after 10 min, one key (M) merges, Memory accepts `..` as a folder name.
+- **Every note (built, tests 64/64):** reports now copy every Markdown note in a folder at any depth (plus note-like `.txt`), skipping packages, build output, nested repositories and `.claude/skills` / `.agents/skills`; a note inside another linked folder is stored only under that folder's project; the Docs tab labels notes by folder. Code: `reporter/collect.js` `readDocs`, `server/drawer.js` (`DOC_NAME`, `LIMITS`, `attach`, `projectDrawer`), `server/app.js` (ingest limit 64 MB), `app/Drawer.tsx`.
+- **All projects imported (owner's request, 3 Dec):** every folder under `~/Projects` is linked (39 folders, 24 projects, Inbox empty); every folder sent a fresh report; 937 of 937 notes on disk verified stored. Database backup from before the import: `backups/studio-before-import-*` (not committed).
+- **Skills (owner's request):** 20 skills copied from GitHub into `~/.claude/skills` (apple-design, improve-animations, shadcn, libraries-dev, and the 16 jakubkrehel skills). They live outside this repo.
+- **iPhone/iPad navigation concept:** `docs/concepts/ios-navigation.html` — A Home Screen (widgets that zoom open), B Ask (bottom search, pages as sheets), C Spaces (Today-style cards with a sheet). One accent colour (orange), Apple system greys, Google Sans Flex only; screen-top glow and a large regular-weight headline with one accent word (owner's reference). Keys 1 2 3, D device, T theme. **Waiting for the owner to pick A, B or C.**
 
 ## Status (3 Dec 2026)
 
@@ -30,7 +38,7 @@ Last session: 2–3 Dec 2026. Version 0.3.4, branch `main`. Committed locally on
 - **Use it:** double-click `Start My Studio.command`. It installs on first run, builds, starts the service and opens **http://127.0.0.1:4310** when it answers. Keep its Terminal window open. Same thing by hand: `npm run build && npm start`.
 - **Mock-ups:** open `docs/concepts/*.html` in a browser, or serve the folder (`python3 -m http.server 4399 --bind 127.0.0.1 --directory docs/concepts`) and open http://localhost:4399/morning-pull-ios.html.
 - **Develop:** `npm run dev` → **http://127.0.0.1:5173** (Vite with live reload; the service still listens on 4310 and also serves the last build there).
-- **Check:** `npm test` (63 unit/HTTP tests) · `npm run build` · `PLAYWRIGHT_CHANNEL=chrome npm run test:browser` (4 browser tests, uses the installed Chrome).
+- **Check:** `npm test` (64 unit/HTTP tests) · `npm run build` · `PLAYWRIGHT_CHANNEL=chrome npm run test:browser` (4 browser tests, uses the installed Chrome).
 
 ## What exists (built in this session, 0.2 → 0.3.2)
 
@@ -49,6 +57,8 @@ Last session: 2–3 Dec 2026. Version 0.3.4, branch `main`. Committed locally on
 
 ## Open questions for the owner
 
+- iPhone/iPad navigation: A Home Screen, B Ask or C Spaces (`docs/concepts/ios-navigation.html`)? Build only the chosen one.
+- Fix the three review bugs before pushing, or push as is?
 - iOS feel: A Deck, B Feed or C Sheet? iPhone-style PIN keypad, yes or no?
 - Keep “Merge for me”? Open My Studio on the Morning page when something is waiting? Keep the 15-minute auto-lock?
 - Private phone access with Tailscale (instead of a public domain)?
@@ -61,7 +71,9 @@ Last session: 2–3 Dec 2026. Version 0.3.4, branch `main`. Committed locally on
 
 ## Not done
 
-- **Not pushed:** 0.3.2, the 28 Nov status commit, the 30 Nov Skills/navigation commit and the 3 Dec 0.3.4 commit (Morning Pull, PIN lock, Memory) are local only, ahead of `origin/main`.
+- **Not pushed:** 0.3.2, the 28 Nov status commit, the 30 Nov Skills/navigation commit, the 3 Dec 0.3.4 commit (Morning Pull, PIN lock, Memory) and the 4 Dec “every note” commit are local only, ahead of `origin/main`.
+- **Review bugs:** the three listed under Status (4 Dec) are not fixed.
+- **iOS navigation:** concept only; the app still uses the rejected dock.
 - **Morning Pull:** built but switched off until the owner saves their number and switches it on.
 - **iOS feel:** mock-ups only; nothing in the app changed yet.
 - **Navigation:** the dock is a placeholder until the owner picks A, B or C.

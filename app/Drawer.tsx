@@ -345,10 +345,10 @@ function RepoDocs({ workspace, drawer, notify }: { workspace: string; drawer: Pr
     const [docError, setDocError] = useState('');
     const fetchDoc = () => { if (selected) api(`/w/${workspace}/repo-docs/${selected}`).then(d => { setDoc(d); setDocError(''); }).catch(e => setDocError(message(e))); };
     useEffect(fetchDoc, [selected]);
-    if (!drawer.docs.length) return <div className="empty-state"><h2>No docs yet</h2><p>Reports copy README, CHANGELOG, handoff notes and <code>docs/*.md</code> from the project folder. The originals are never changed.</p></div>;
+    if (!drawer.docs.length) return <div className="empty-state"><h2>No docs yet</h2><p>Reports copy every note (Markdown) from the project folder. The originals are never changed.</p></div>;
     const head = doc ? drawer.snapshots.find(s => s.id === doc.snapshot)?.head : '';
     return <div className="docs-layout">
-        <nav className="card docs-list" aria-label="Project documents">{drawer.docs.map(d => <button key={d.id} className={selected === d.id ? 'active' : ''} onClick={() => setSelected(d.id)}><FileText size={15} /><span>{d.name}<small>{ago(d.created)}{d.versions > 1 ? ` · ${d.versions} versions` : ''}</small></span></button>)}</nav>
+        <nav className="card docs-list" aria-label="Project documents">{drawer.docs.map(d => <button key={d.id} className={selected === d.id ? 'active' : ''} onClick={() => setSelected(d.id)}><FileText size={15} /><span>{d.name}<small>{drawer.repos.length > 1 && d.folder ? `${d.folder} · ` : ''}{ago(d.created)}{d.versions > 1 ? ` · ${d.versions} versions` : ''}</small></span></button>)}</nav>
         <article className="card doc-view">{docError && <div className="page-error" role="alert"><p>Couldn’t open this document. {docError}</p><button className="button" onClick={fetchDoc}>Retry</button></div>}{!doc && !docError && <p className="muted">Loading…</p>}{doc && <>
             <p className="muted doc-source">Copy of <b>{doc.name}</b> from {new Date(doc.created).toLocaleString()}{head ? <> at <code>{shortHash(head)}</code></> : null}. Read-only.</p>
             <SafeMarkdown>{doc.content}</SafeMarkdown>

@@ -75,6 +75,8 @@ test('invalid reports are rejected before anything is stored', t => {
     assert.throws(() => cleanReport(report({ repo: { path: 'relative/path' } })), /folder path/);
     assert.throws(() => cleanReport(report({ deploys: [{ environment: 'production', url: 'javascript:alert(1)' }] })), /deploy link/);
     assert.throws(() => cleanReport(report({ docs: [{ name: '../../etc/passwd.md', content: 'x' }] })), /document name/);
+    assert.equal(cleanReport(report({ docs: [{ name: 'research/2026/interviews/Notes & ideas.md', content: 'x' }] })).report.docs[0].name, 'research/2026/interviews/Notes & ideas.md', 'notes at any depth, with any normal characters');
+    for (const name of ['/etc/hosts.md', 'a//b.md', 'a\\b.md']) assert.throws(() => cleanReport(report({ docs: [{ name, content: 'x' }] })), /document name/);
     assert.throws(() => cleanReport(report({ git: { head: 'not-a-hash' } })), /commit/);
     assert.throws(() => cleanReport(report({ screenshot: { type: 'jpg', data: Buffer.from('<svg/>').toString('base64') } })), /screenshot/);
     assert.equal(cleanReport(report({ git: { remote: 'https://user:secret@github.com/acme/aurora' } })).report.git.remote, 'https://github.com/acme/aurora');

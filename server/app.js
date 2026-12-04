@@ -53,7 +53,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
 
     // End-of-day reports from bin/studio-report.mjs. Browsers always send Origin on POST, so any
     // request with one is refused; the key file must also match.
-    app.post('/api/ingest', express.json({ limit: '12mb' }), (req, res, next) => {
+    app.post('/api/ingest', express.json({ limit: '64mb' }), (req, res, next) => {
         if (req.headers.origin) return res.status(403).json({ error: 'Reports cannot be sent from a browser' });
         const given = Buffer.from(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
         const expected = Buffer.from(key);

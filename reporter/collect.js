@@ -3,12 +3,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // Collects an end-of-day report for one project folder. Reads only the folder it is given:
-// git metadata, package.json, a fixed list of Markdown docs and Wrangler's deploy output.
+// git metadata, package.json, every Markdown note in the folder and Wrangler's deploy output.
 // Never reads .env files, source code or credentials.
 
-export const DOC_NAME = /^[\w .()-]+(\/[\w .()-]+)?\.(md|markdown|mdx|txt)$/i;
+export const DOC_NAME = /^(?![/\\])[^\0\\]{1,400}\.(md|markdown|mdx|txt)$/i;
 const ROOT_DOCS = /^(readme|changelog|architecture|roadmap|progress|design_system|data_model|security|integrations|handoff[\w-]*)\.md$/i;
-const DOC_LIMIT = 256 * 1024;
+const DOC_LIMIT = 2 * 1024 * 1024;
+export const MAX_DOCS = 1000;
+const TOTAL_LIMIT = 40 * 1024 * 1024;
+const NOTE = /\.(md|markdown|mdx)$/i;
+const NOTE_TXT = /(readme|notes?|instructions?|summary|transcript|todo|handoff|worklog|changelog|sources?)[^/]*\.txt$/i;
+const NOT_NOTE = /(licen[cs]e|(^|[-_.])ofl([-_.]|$)|\.mit\.|apache)/i;
+// Build output, packages and tool caches never hold the owner's notes.
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'out', 'coverage', 'vendor', '__pycache__', '.venv', 'venv', 'target', '.turbo', '.cache', '.worktrees', 'Pods', 'DerivedData', '.expo', '.vscode', '.idea', '.gradle', '.svelte-kit', '.parcel-cache']);
+export const isNote = name => NOTE.test(name) || (NOTE_TXT.test(name) && !NOT_NOTE.test(name));
 
 export function git(cwd, args) {
     try {
@@ -117,17 +125,24 @@ export function detectProject(repo) {
     return { tech: [...tech], kind, version };
 }
 
-/** Copies of the project's own docs: README, CHANGELOG, handoff notes and docs/*.md. Symlinks and large files are skipped. */
+/**
+ * Copies of the project's notes: every Markdown file (and note-like .txt) in the folder, at any depth, with README,
+ * handoff notes and docs/*.md first. Skipped: build output and packages, sub-folders that are their own git repository
+ * (they report on their own), skill folders (shown on the Skills page), symlinks, and files over 2 MB. Originals are only read.
+ */
 export function readDocs(repo, extra = []) {
     const docs = new Map();
+    let bytes = 0;
     const add = rel => {
         const name = rel.split(path.sep).join('/');
-        if (docs.size >= 20 || docs.has(name) || !DOC_NAME.test(name)) return;
+        if (docs.size >= MAX_DOCS || docs.has(name) || !DOC_NAME.test(name) || name.split('/').some(p => !p || p === '.' || p === '..')) return;
         const full = path.join(repo, rel);
         try {
             const stat = fs.lstatSync(full);
-            if (!stat.isFile() || stat.size > DOC_LIMIT) return;
-            docs.set(name, { name, content: fs.readFileSync(full, 'utf8') });
+            if (!stat.isFile() || stat.size > DOC_LIMIT || bytes + stat.size > TOTAL_LIMIT) return;
+            const content = fs.readFileSync(full, 'utf8');
+            docs.set(name, { name, content });
+            bytes += Buffer.byteLength(content);
         } catch { }
     };
     for (const e of entries(repo)) if (e.isFile() && ROOT_DOCS.test(e.name)) add(e.name);
@@ -136,6 +151,18 @@ export function readDocs(repo, extra = []) {
         const rel = path.relative(repo, path.resolve(repo, file));
         if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) add(rel);
     }
+    const walk = (rel, depth) => {
+        for (const e of entries(path.join(repo, rel)).sort((a, b) => a.name.localeCompare(b.name))) {
+            const child = rel ? path.join(rel, e.name) : e.name;
+            if (e.isDirectory()) {
+                if (depth >= 12 || SKIP_DIRS.has(e.name)) continue;
+                if (e.name === 'skills' && /(^|[\\/])\.(claude|agents)$/.test(rel)) continue;
+                if (fs.existsSync(path.join(repo, child, '.git'))) continue;
+                walk(child, depth + 1);
+            } else if (e.isFile() && isNote(e.name)) add(child);
+        }
+    };
+    walk('', 0);
     return [...docs.values()];
 }
 

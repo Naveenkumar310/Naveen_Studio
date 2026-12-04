@@ -7,7 +7,7 @@ export type RepoLink = { id: string; project: string; path: string; name: string
 export type Commit = { hash: string; date: string; subject: string };
 export type Snapshot = { id: string; repo: string; created: string; source: string; summary: string; branch: string; head: string; remote: string; version: string; kind: string; dirty: number; unpushed: number | null; commits: Commit[]; tech: string[]; screenshot: string; screenshot_url: string };
 export type Deploy = { id: string; snapshot: string; provider: string; environment: 'production' | 'preview' | 'link'; label: string; url: string; ref: string; created: string };
-export type RepoDoc = { id: string; name: string; snapshot: string; created: string; size: number; versions: number };
+export type RepoDoc = { id: string; name: string; folder?: string; snapshot: string; created: string; size: number; versions: number };
 export type ProjectDrawer = { snapshots: Snapshot[]; deploys: Deploy[]; docs: RepoDoc[]; repos: RepoLink[] };
 export type StudioState = {
     projects: Project[]; tasks: Task[]; documents: Doc[]; links: { project: string; document: string }[];

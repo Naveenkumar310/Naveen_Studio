@@ -55,7 +55,7 @@ Under **More → Memory**: the notes Claude Code keeps on this Mac (`~/.claude/p
 - **Timeline:** every report, newest first, with its note, commits and links.
 - **Builds:** production and preview links from Cloudflare, reports, and links you add (**Add link**).
 - **Visuals:** all screenshots, or **Compare** two of them with a slider.
-- **Docs:** read-only copies of the project’s README, CHANGELOG, handoff notes and `docs/*.md`.
+- **Docs:** read-only copies of every note (Markdown) in the project’s folders, labelled by folder when a project has several.
 - **Notes:** Library documents linked to the project.
 
 ## 8. How projects stay up to date
