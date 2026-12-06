@@ -1,6 +1,6 @@
 # Handoff — Naveen Studio
 
-Last session: 6 Dec 2026, late night. Branch `studio-os`: GitHub has it up to 462e906 (the Mac app); the handoff and memory commits after that are on this Mac only. `main` on GitHub is at f381ae0, without the Mac app. **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
+Last session: 6 Dec 2026, late night. Branch `studio-os`; on GitHub `main` = `studio-os` = ee17599 (fast-forwarded at the owner's request). This handoff update is the one commit after that, on this Mac until pushed. **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
 
 ## Status (6 Dec 2026, late night) — current
 
@@ -9,7 +9,9 @@ Last session: 6 Dec 2026, late night. Branch `studio-os`: GitHub has it up to 46
 - **Run:** the live app is http://127.0.0.1:4310 (Start at login). After changes: `npm run build`, then `node bin/studio-service.mjs restart`. Tests: `npm test` (136) and `PLAYWRIGHT_CHANNEL=chrome npx playwright test` (11).
 - **Several sessions share this folder.** Building ships everyone's uncommitted UI, so check `git status` first, and commit only your own lines. How: `memory/notes/coordination.md`.
 - **Logo and entrance:** `app/Brand.tsx` + `app/brand.css` (BiteLogo, BrandWord, Entrance). The entrance plays only after a correct PIN: the full one on the first unlock of the day, a 1-second one after that; any tap or key skips it; it never plays when the lock is off. Designs the owner chose from: `docs/concepts/studio-logo.html`, `docs/concepts/studio-mark.html`.
-- **Mac app (committed 462e906, on `studio-os` only):** `node bin/studio-app.mjs` makes `~/Applications/Naveen Studio.app` with the Bite icon (it opens the studio, or starts it first) and gives the two .command launchers the same icon; `--remove` undoes it. It is installed on the owner's Mac. `node bin/studio-icons.mjs` redraws the icons (`bin/mac/*.icns`, `public/`). The app icon is a full-bleed square because macOS 26 puts pre-rounded app icons in a grey frame.
+- **Mac app (462e906, in `main` too):** `node bin/studio-app.mjs` makes `~/Applications/Naveen Studio.app` with the Bite icon (it opens the studio, or starts it first) and gives the two .command launchers the same icon; `--remove` undoes it. It is installed on the owner's Mac. `node bin/studio-icons.mjs` redraws the icons (`bin/mac/*.icns`, `public/`). The app icon is a full-bleed square because macOS 26 puts pre-rounded app icons in a grey frame.
+- **Voices (Phase 6a, a37a89d):** KAIRO (Emma), ATLAS (Fenrir) and LYRA (George, speed 1.05) read Home's sentence and Studio Agent's answers aloud. Kokoro-82M (free, Apache 2.0) is made on this Mac by `server/voice.js` + `server/voice-worker.js` (a child process, let go after 2 minutes); UI in `app/Voice.tsx` + `app/voice.css`. To use it: Settings → Voices → Download (92 MB, only from the Mac itself), then Listen. English only; Tamil waits for the owner to listen to Jaya (Indic Parler-TTS). Not tested on the phone. Plan and decisions: `docs/VOICE_PLAN.md`.
+- **Open from 6 Dec:** Urgent and Overdue are still red (switch to blue with an alert icon?); the Projects card fan overlaps the "Personal" label at 1440 px; on the phone the Tasks table cuts off the Status column. A fixed phone address ("naveen-studio") needs Tailscale or a domain; the owner hasn't chosen.
 - **Project memory:** `memory/` holds what every session needs (project, design rules, owner decisions, session logs). The `/close-session` skill updates it, in place of Claude's own memory.
 
 ## Status (6 Dec 2026, night) — studio-os
