@@ -5,7 +5,7 @@ import { api, ago, message, type Flowchart } from './model';
 
 // Flowcharts from project folders: live previews (the real page, scaled down), a full-screen viewer, and a
 // reader for the notes reports copied. Pages run in a sandbox (server/flowcharts.js), so they cannot reach
-// My Studio.
+// Naveen Studio.
 
 const PAGE = new Set(['html', 'htm']), PICTURE = new Set(['svg', 'png', 'jpg', 'jpeg', 'webp']);
 const external = { target: '_blank', rel: 'noopener noreferrer' } as const;

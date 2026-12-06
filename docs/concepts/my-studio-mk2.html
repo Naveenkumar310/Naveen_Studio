@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>My Studio Mark II</title>
+<title>Naveen Studio Mark II</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap">
@@ -314,8 +314,8 @@ h2{font-size:clamp(28px,4vw,40px);line-height:1.12;font-weight:500;margin:0 0 14
 <div class="page">
 
   <header class="wrap masthead">
-    <div class="eyebrow mono"><b>Concept</b> · next direction for My Studio · 27 Nov 2026</div>
-    <h1>My Studio <span class="mk">MK II</span></h1>
+    <div class="eyebrow mono"><b>Concept</b> · next direction for Naveen Studio · 27 Nov 2026</div>
+    <h1>Naveen Studio <span class="mk">MK II</span></h1>
     <p class="lead">A personal workshop that watches your projects for you. It briefs you each morning, catches loose ends before work gets lost, and writes your weekly report. It runs on what Studio already collects, so it works from day one.</p>
     <div class="mast-row">
       <p class="note">The screen below is a working sample. The counts match your Studio today. The project names are made up.</p>
@@ -389,7 +389,7 @@ h2{font-size:clamp(28px,4vw,40px);line-height:1.12;font-weight:500;margin:0 0 14
             <ul class="rows">
               <li><span class="pulse" aria-hidden="true"></span><span class="port">:5173</span><span>Atlas Web</span><span class="meta">vite · 14 h</span></li>
               <li class="warn"><span class="pulse warn" aria-hidden="true"></span><span class="port">:3000</span><span>Ledger</span><span class="meta">next dev · 2 d</span></li>
-              <li><span class="pulse" aria-hidden="true"></span><span class="port">:4310</span><span>My Studio</span><span class="meta">node · 3 h</span></li>
+              <li><span class="pulse" aria-hidden="true"></span><span class="port">:4310</span><span>Naveen Studio</span><span class="meta">node · 3 h</span></li>
             </ul>
             <p class="hint">Studio asks before stopping a server. It never stops one by itself.</p>
           </div>
@@ -917,7 +917,7 @@ h2{font-size:clamp(28px,4vw,40px);line-height:1.12;font-weight:500;margin:0 0 14
     '- Deploys: 1 (Atlas Web preview)',
     '',
     '## Week 48 · Personal',
-    '- My Studio: 0.3.1 → 0.3.2 · reliable loading, in-app guide',
+    '- Naveen Studio: 0.3.1 → 0.3.2 · reliable loading, in-app guide',
     '- Field Notes: 3 commits',
     '',
     'Screens captured: 6 · Estimated time: Work 31 h, Personal 9 h',
@@ -936,7 +936,7 @@ h2{font-size:clamp(28px,4vw,40px);line-height:1.12;font-weight:500;margin:0 0 14
       const risk = repos.filter(r => r.sev === 'risk');
       out = `${risk.length} at risk, worst first:<ul>${risk.map(r => `<li><b>${esc(r.n)}</b>: ${esc(stateText(r))}. Next: ${esc(nextText(r))}.</li>`).join('')}</ul>`;
     } else if (/run|server|port/.test(q)) {
-      out = '3 dev servers: Atlas Web on :5173 (14 h), Ledger on :3000 (2 days, probably forgotten), My Studio on :4310. Say “stop ledger” and I would ask you to confirm first.';
+      out = '3 dev servers: Atlas Web on :5173 (14 h), Ledger on :3000 (2 days, probably forgotten), Naveen Studio on :4310. Say “stop ledger” and I would ask you to confirm first.';
     } else if (/stop/.test(q)) {
       out = 'In the real Studio you would see a confirm step here before anything stops. This sample does nothing.';
     } else if (/site|deploy|live|down|\bup\b|uptime/.test(q)) {

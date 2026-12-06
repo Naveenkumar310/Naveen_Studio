@@ -67,7 +67,7 @@ test('search finds kept memory of this workspace only; deleting removes it from 
     const blue = m.remember('personal', 'Use one accent colour, electric blue', 'preference');
     m.remember('professional', 'The blue folder holds the invoices', 'fact');
     assert.deepEqual(m.search('personal', 'blue').map(x => x.text), ['Use one accent colour, electric blue']);
-    assert.equal(blue.sources[0].label, 'You, in My Studio');
+    assert.equal(blue.sources[0].label, 'You, in Naveen Studio');
     assert.throws(() => m.update('personal', m.remember('personal', 'A plain fact', 'fact').id, { shared: true }), /Only a preference/);
     m.update('personal', blue.id, { shared: true });
     assert.ok(m.search('professional', 'accent').some(x => x.id === blue.id), 'a preference about you can be kept for both');

@@ -28,7 +28,7 @@ function when(iso: string) {
 const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const AGENT: Record<string, string> = { 'claude-code': 'Claude', codex: 'Codex' };
 
-/** Entries My Studio writes for itself (the local model's own answers and briefings, every tool call) stay out of the day's story. */
+/** Entries Naveen Studio writes for itself (the local model's own answers and briefings, every tool call) stay out of the day's story. */
 const INTERNAL = new Set(['tool.used', 'ai.answer', 'briefing.created', 'voice.spoken']);
 export const shown = (e: StudioEvent) => !INTERNAL.has(e.kind);
 

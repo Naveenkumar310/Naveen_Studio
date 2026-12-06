@@ -250,7 +250,7 @@ function SkillPage({ workspace, group, crumb, back, openProject, notify }: {
             </nav>
             <article className="card doc-view skill-doc">
                 <div className="viewer-head"><span><FileIcon name={file} /><b>{file}</b></span>{shown && <small>{bytes(shown.size)}</small>}</div>
-                <p className="muted doc-source">From <b>{item.where}</b>. Shown as text; My Studio never runs it.</p>
+                <p className="muted doc-source">From <b>{item.where}</b>. Shown as text; Naveen Studio never runs it.</p>
                 {fileError && <p className="muted">{fileError}</p>}
                 {!shown && !fileError && <p className="muted">Loading…</p>}
                 {shown && <>

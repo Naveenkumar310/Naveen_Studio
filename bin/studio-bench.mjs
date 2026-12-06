@@ -6,7 +6,7 @@ import { ollama, machineState } from '../server/intelligence.js';
 
 const model = process.argv.includes('--model') ? process.argv[process.argv.indexOf('--model') + 1] : 'qwen3:1.7b';
 const llm = ollama({ model });
-const facts = ['My Studio has 5 commits not pushed to GitHub.', 'USkulpt Design has 5 changed files not committed.', '1 new folder waits in the Inbox.', '1 task is overdue.', '39 memory suggestions wait for a yes or no.', 'Latest report: USkulpt Design, “The Play Store icon is finished.”', '2 agent sessions in the last day.'];
+const facts = ['Naveen Studio has 5 commits not pushed to GitHub.', 'USkulpt Design has 5 changed files not committed.', '1 new folder waits in the Inbox.', '1 task is overdue.', '39 memory suggestions wait for a yes or no.', 'Latest report: USkulpt Design, “The Play Store icon is finished.”', '2 agent sessions in the last day.'];
 const system = 'You write one sentence for the owner\'s morning screen in a project studio app. Use only the facts given. Start with how many things need the owner, if any, then the most important one. Do not invent names, numbers or events. Plain words, no emojis, no quotes, at most 28 words.';
 const ask = async () => { const t0 = Date.now(); const r = await llm.chat({ system, user: 'Facts:\n' + facts.map(f => '- ' + f).join('\n') + '\n\nThe one sentence:', maxTokens: 80, temperature: 0.3 }); return { wallMs: Date.now() - t0, ...r }; };
 

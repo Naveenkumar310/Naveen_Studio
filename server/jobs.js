@@ -6,7 +6,7 @@ import { dayKey, validTime } from './auto-update.js';
 // run a row in `job_runs`. A job says when it is due and what it does; the engine does the rest the same way for
 // every job: history, at most two runs at once, retries after 1, 5 and 30 minutes, a pause (and one item in
 // Needs you) after three failures in a row, a missed run done once on wake if it is less than 12 hours late, and
-// Quiet mode, which stops everything at once. A run still marked running when My Studio stopped counts as failed.
+// Quiet mode, which stops everything at once. A run still marked running when Naveen Studio stopped counts as failed.
 
 export const RETRY_MINUTES = [1, 5, 30];
 export const MAX_FAILURES = 3;
@@ -78,9 +78,9 @@ export function jobEngine({ db, now = () => new Date(), audit = () => { }, asks,
         }
     }
 
-    /** A run still marked running when My Studio stopped did not finish: it failed, and the retry policy applies. */
+    /** A run still marked running when Naveen Studio stopped did not finish: it failed, and the retry policy applies. */
     function recover() {
-        for (const r of db.prepare("SELECT * FROM job_runs WHERE status='running'").all()) if (!running.has(r.job)) finish(r.id, r.job, 'failed', { error: 'Stopped when My Studio stopped' });
+        for (const r of db.prepare("SELECT * FROM job_runs WHERE status='running'").all()) if (!running.has(r.job)) finish(r.id, r.job, 'failed', { error: 'Stopped when Naveen Studio stopped' });
     }
 
     function start(id, { trigger = 'schedule', input } = {}) {

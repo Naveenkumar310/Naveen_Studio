@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Claude Code hook and Codex notify program → one My Studio event (docs/INTEGRATIONS.md §3).
+// Claude Code hook and Codex notify program → one Naveen Studio event (docs/INTEGRATIONS.md §3).
 // Sends session details only (decision D3): what happened, the session id, the folder, and the tool or skill
 // name. Never prompt text, tool input or output. It always exits 0 and stops within about a second, so it can
-// never block the agent; when My Studio does not answer, the event is saved in system/outbox/events/ instead.
+// never block the agent; when Naveen Studio does not answer, the event is saved in system/outbox/events/ instead.
 //   claude:  node studio-hook.mjs claude <source> --root <dir> --port <n>          (the hook's JSON on stdin)
 //   codex:   node studio-hook.mjs codex <source> --root <dir> --port <n> <json>   (Codex adds the JSON)
 import fs from 'node:fs';

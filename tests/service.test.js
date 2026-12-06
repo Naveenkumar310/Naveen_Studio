@@ -8,10 +8,10 @@ import { createStudio } from '../server/app.js';
 import { corePlist, coreService } from '../server/mac.js';
 import { applyPendingRestore, lastRestore } from '../server/restore.js';
 
-test('Start at login: the job keeps My Studio running and says it is the service', () => {
-    const plist = corePlist({ node: '/opt/node/bin/node', codeRoot: '/Users/a b/My Studio', root: '/Users/a b/My Studio', port: 4310, log: '/tmp/core.log' });
+test('Start at login: the job keeps Naveen Studio running and says it is the service', () => {
+    const plist = corePlist({ node: '/opt/node/bin/node', codeRoot: '/Users/a b/Naveen Studio', root: '/Users/a b/Naveen Studio', port: 4310, log: '/tmp/core.log' });
     assert.match(plist, /<key>Label<\/key><string>local\.mystudio\.core<\/string>/);
-    assert.match(plist, /<string>\/Users\/a b\/My Studio\/server\/index\.js<\/string>/);
+    assert.match(plist, /<string>\/Users\/a b\/Naveen Studio\/server\/index\.js<\/string>/);
     assert.match(plist, /<key>KeepAlive<\/key><true\/>/);
     assert.match(plist, /<key>ThrottleInterval<\/key><integer>5<\/integer>/);
     assert.match(plist, /<key>STUDIO_SERVICE<\/key><string>1<\/string>/);
@@ -64,7 +64,7 @@ test('without Start at login, Settings shows the restore command instead of a bu
     assert.equal((await request('POST', '/api/service', { enabled: true })).body.installed, true);
 });
 
-test('one-click restore: checked, requested, My Studio restarts, and the new start puts the backup back', async t => {
+test('one-click restore: checked, requested, Naveen Studio restarts, and the new start puts the backup back', async t => {
     const { root, studio, request, exited } = await server(t, fakeService(true));
     const listing = await request('GET', '/api/backups');
     assert.equal(listing.body.canRestore, true);

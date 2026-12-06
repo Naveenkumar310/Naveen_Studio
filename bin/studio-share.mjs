@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Open My Studio on your phone through a temporary Cloudflare tunnel (https://<words>.trycloudflare.com).
-// My Studio keeps running on this Mac; the tunnel only forwards to it. While this runs, the tunnel's address
+// Open Naveen Studio on your phone through a temporary Cloudflare tunnel (https://<words>.trycloudflare.com).
+// Naveen Studio keeps running on this Mac; the tunnel only forwards to it. While this runs, the tunnel's address
 // is written to system/configurations/remote-origin so the service accepts it (with the PIN still required);
 // stopping this (Control-C or closing the window) removes the file and closes the address. The address
-// changes every time. Needs cloudflared (brew install cloudflared) and a PIN set in My Studio.
+// changes every time. Needs cloudflared (brew install cloudflared) and a PIN set in Naveen Studio.
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,9 +28,9 @@ function cloudflared() {
     return '';
 }
 
-try { await json(service + '/api/health'); } catch { stop(`My Studio isn't running at ${service}. Start it first (Start My Studio.command), then run this again.`); }
+try { await json(service + '/api/health'); } catch { stop(`Naveen Studio isn't running at ${service}. Start it first (Start Naveen Studio.command), then run this again.`); }
 const lock = await json(service + '/api/lock').catch(() => null);
-if (!lock?.required || !lock?.configured) stop('Set a PIN in My Studio first. Phone access stays off without one.');
+if (!lock?.required || !lock?.configured) stop('Set a PIN in Naveen Studio first. Phone access stays off without one.');
 const bin = cloudflared();
 if (!bin) stop('cloudflared is not installed. Install it with:  brew install cloudflared');
 
@@ -43,7 +43,7 @@ const cleanup = () => {
 process.on('exit', cleanup);
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { cleanup(); say('\nPhone access is off.'); process.exit(0); });
 
-say('Opening a temporary Cloudflare tunnel to My Studio…');
+say('Opening a temporary Cloudflare tunnel to Naveen Studio…');
 child = spawn(bin, ['tunnel', '--no-autoupdate', '--url', service], { stdio: ['ignore', 'pipe', 'pipe'] });
 let link = '', buffer = '';
 const watch = chunk => {
@@ -68,11 +68,11 @@ async function ready() {
     }
     try { execFileSync('pbcopy', { input: link }); } catch { }
     say('');
-    say('  My Studio on your phone:');
+    say('  Naveen Studio on your phone:');
     say('  ' + link);
     say('');
     say('  The link is copied. Open it on your phone and enter your PIN.');
-    say('  It works while this Mac is awake, My Studio is running and this window stays open.');
+    say('  It works while this Mac is awake, Naveen Studio is running and this window stays open.');
     say('  Anyone with the link sees the PIN screen, so share it with no one. It changes every time.');
     say('  Press Control-C (or close this window) to switch phone access off.');
 }

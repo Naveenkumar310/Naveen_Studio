@@ -5,7 +5,7 @@ import fs from 'node:fs';
 // (the report ingest keeps its own key, and the lock endpoints stay open so the lock screen can work).
 // Only a scrypt hash of the PIN is kept, in system/configurations/lock.json — never the PIN itself.
 // Sessions live in memory and end after a few minutes without requests (the open app asks every 10 s,
-// so closing the tab or sleeping the Mac locks it), after 12 hours, or when My Studio restarts.
+// so closing the tab or sleeping the Mac locks it), after 12 hours, or when Naveen Studio restarts.
 // Until a PIN is set nothing is locked; the app asks for one on first open.
 
 export const validPin = pin => typeof pin === 'string' && /^\d{4,8}$/.test(pin);
@@ -58,7 +58,7 @@ export function pinLock({ file, disabled = false, now = () => Date.now() }) {
         },
         allowed: req => !active() || !!session(req),
         setup(pin) {
-            if (disabled) throw fail('The PIN lock is switched off for this copy of My Studio', 400);
+            if (disabled) throw fail('The PIN lock is switched off for this copy of Naveen Studio', 400);
             if (state) throw fail('A PIN is already set', 409);
             if (!validPin(pin)) throw fail('Use 4 to 8 digits', 400);
             state = { ...hashed(pin), length: pin.length, created: new Date(now()).toISOString(), failures: 0, until: 0, autoLock: 15 };
@@ -82,7 +82,7 @@ export function pinLock({ file, disabled = false, now = () => Date.now() }) {
         },
         /** A new PIN ends every other session. */
         change(req, current, pin) {
-            if (!active() || !session(req)) throw fail('My Studio is locked', 401, { locked: true });
+            if (!active() || !session(req)) throw fail('Naveen Studio is locked', 401, { locked: true });
             if (!matches(current)) throw fail('The current PIN is wrong', 400);
             if (!validPin(pin)) throw fail('Use 4 to 8 digits', 400);
             state = { ...state, ...hashed(pin), length: pin.length, failures: 0, until: 0 };
@@ -91,7 +91,7 @@ export function pinLock({ file, disabled = false, now = () => Date.now() }) {
             return open();
         },
         setAutoLock(req, minutes) {
-            if (!active() || !session(req)) throw fail('My Studio is locked', 401, { locked: true });
+            if (!active() || !session(req)) throw fail('Naveen Studio is locked', 401, { locked: true });
             if (![5, 15, 30, 60].includes(minutes)) throw fail('Invalid auto-lock time', 400);
             state.autoLock = minutes;
             write();

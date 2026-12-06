@@ -110,7 +110,7 @@ export function memoryStore({ db, now = () => new Date() }) {
         const id = crypto.randomUUID();
         db.prepare(`INSERT INTO memory(id, workspace, kind, text, text_hash, status, confidence, created, approved_at, review_after) VALUES(?,?,?,?,?,?,?,?,?,?)`)
             .run(id, w, kind, t, hash(t), 'approved', 1, iso(), iso(), REVIEWED.has(kind) ? new Date(now().getTime() + 90 * DAY).toISOString() : '');
-        db.prepare('INSERT INTO memory_sources(memory, source_key, source_kind, ref, label, at) VALUES(?,?,?,?,?,?)').run(id, `typed:${id}`, 'typed', id, 'You, in My Studio', iso());
+        db.prepare('INSERT INTO memory_sources(memory, source_key, source_kind, ref, label, at) VALUES(?,?,?,?,?,?)').run(id, `typed:${id}`, 'typed', id, 'You, in Naveen Studio', iso());
         index(row(id));
         return shape(row(id));
     }

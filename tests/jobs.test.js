@@ -56,15 +56,15 @@ test('sleeping through the time runs the job once on wake; a day missed by more 
     void db;
 });
 
-test('a run cut off when My Studio stopped counts as failed and is retried by the policy', async t => {
+test('a run cut off when Naveen Studio stopped counts as failed and is retried by the policy', async t => {
     const root = tmp(t);
     const first = engine(t, root);
     first.e.register({ id: 'slow', label: 'Slow job', due: () => null, run: () => new Promise(() => { }) });
-    first.e.start('slow').catch(() => { });                  // never finishes: My Studio "stops" here
+    first.e.start('slow').catch(() => { });                  // never finishes: Naveen Studio "stops" here
     t.after(() => first.e.stop());
     await settle();
     assert.equal(first.e.runs('slow')[0].status, 'running');
-    // A new start of My Studio on the same database.
+    // A new start of Naveen Studio on the same database.
     const db = first.db, clock = first.clock;
     const again = jobEngine({ db, now: () => clock.now, audit: auditLog(db), asks: approvals(db), settingsFile: path.join(root, 'automations-test.json') });
     let tries = 0;
@@ -72,7 +72,7 @@ test('a run cut off when My Studio stopped counts as failed and is retried by th
     again.recover();
     const failed = again.runs('slow')[0];
     assert.equal(failed.status, 'failed');
-    assert.equal(failed.error, 'Stopped when My Studio stopped');
+    assert.equal(failed.error, 'Stopped when Naveen Studio stopped');
     again.check(); await settle();
     assert.equal(tries, 0, 'waits for the retry time');
     clock.now = new Date(clock.now.getTime() + RETRY_MINUTES[0] * 60000 + 1000);
@@ -129,7 +129,7 @@ test('an event can start a job (a report after an agent session ends)', async t 
     assert.deepEqual(seen, ['s1']);
 });
 
-test('nothing in My Studio can push, commit or rebase; a merge needs the owner’s own press', async t => {
+test('nothing in Naveen Studio can push, commit or rebase; a merge needs the owner’s own press', async t => {
     for (const sub of ['push', 'commit', 'rebase', 'reset', 'clean', 'tag', 'stash', 'checkout', 'branch']) assert.equal(gitAllowed([sub]), false, sub);
     assert.equal(gitAllowed(['merge', '--ff-only', 'abc']), false, 'a job cannot merge');
     assert.equal(gitAllowed(['merge', '--ff-only', 'abc'], { owner: true }), true);

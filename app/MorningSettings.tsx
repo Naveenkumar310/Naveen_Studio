@@ -43,7 +43,7 @@ export function MorningSettings({ notify }: { notify: (s: string) => void }) {
     const times = [...new Set([...Array.from({ length: 12 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`), m.settings.time])].sort();
     const s = m.settings;
     return <section className="card wide" id="morning-settings"><h3>Morning Pull</h3>
-        <p className="muted">Every morning at the time below your Mac checks GitHub for every linked folder — even when My Studio is closed, and if the Mac is asleep, as soon as it wakes. It only looks: files change only when you press Pull or Merge on the Morning page. Then it texts you how many projects changed. No project names or people are in the text.</p>
+        <p className="muted">Every morning at the time below your Mac checks GitHub for every linked folder — even when Naveen Studio is closed, and if the Mac is asleep, as soon as it wakes. It only looks: files change only when you press Pull or Merge on the Morning page. Then it texts you how many projects changed. No project names or people are in the text.</p>
         <div className="button-row">
             <label className="switch"><input type="checkbox" checked={s.enabled} disabled={!!busy} onChange={e => save('enabled', { enabled: e.target.checked })} /><span />{s.enabled ? 'On' : 'Off'}</label>
             <label className="setting-select">at<select value={s.time} disabled={!!busy} onChange={e => save('time', { time: e.target.value })}>{times.map(t => <option key={t} value={t}>{fmt(t)}</option>)}</select></label>

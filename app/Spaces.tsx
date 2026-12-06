@@ -24,7 +24,7 @@ export function TopBar({ title, back, home, search, spaces, lock, badge, overGlo
             <ThemeButton className="g-circle g-theme-top" />
             <button className="g-circle" onClick={search} aria-label="Search" title="Search (⌘K)"><Search size={20} /></button>
             <button className="g-circle" onClick={spaces} aria-label="Spaces" title="Spaces"><LayoutGrid size={20} />{badge > 0 && <span className="g-dot-badge" aria-label={`${badge} waiting`} />}</button>
-            {lock && <button className="g-circle" onClick={lock} aria-label="Lock My Studio" title="Lock"><Lock size={19} /></button>}
+            {lock && <button className="g-circle" onClick={lock} aria-label="Lock Naveen Studio" title="Lock"><Lock size={19} /></button>}
         </div>
     </header>;
 }

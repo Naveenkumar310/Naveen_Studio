@@ -11,7 +11,7 @@ import { userSkills } from './skills.js';
 //  - Tested: you record test results; a proposal cannot be approved without them, or with one that failed.
 //  - Approved, then installed: writes only <a Claude profile>/skills/<name>/SKILL.md, after backing up the old file;
 //    an approval record is required. Rolled back: the old file comes back byte for byte (or the new one goes).
-// Never written: project folders (they are read-only for My Studio), CLAUDE.md, AGENTS.md, synced or plugin skills.
+// Never written: project folders (they are read-only for Naveen Studio), CLAUDE.md, AGENTS.md, synced or plugin skills.
 
 const DAY = 864e5;
 const STOP = new Set(('the and for with that this from have has had not never always dont don’t does did into onto when what which while where your you our they them their then than also just only very more most less some such each every much many any all one two use used uses using make made keep kept like want wants wanted asked ask said says should must would could will can may might need needs user owner claude session sessions project projects file files thing things time times way ways work working done doing does good better best new old first last next same other others before after again still even here there about over under because instead without within across between through').split(' '));
@@ -72,7 +72,7 @@ export function proposalStore({ db, claudeDirs, root, audit = () => { }, asks, n
             const rules = t.items.slice(0, 12).map(i => `- ${i.text.replace(/\s+/g, ' ').trim()}`);
             const evidence = t.items.slice(0, 20).map(i => ({ memory: i.id, text: i.text, source: i.label || '', at: i.at, kept: i.status === 'approved' }));
             const label = t.top.slice(0, 3).join(', ');
-            const addition = `\n\n## Rules from your corrections (${label})\n\nAdded by My Studio on ${iso().slice(0, 10)} from ${t.items.length} corrections. Follow these:\n\n${rules.join('\n')}\n`;
+            const addition = `\n\n## Rules from your corrections (${label})\n\nAdded by Naveen Studio on ${iso().slice(0, 10)} from ${t.items.length} corrections. Follow these:\n\n${rules.join('\n')}\n`;
             let mode, name, target, draft;
             if (match && match.score >= 2) {
                 mode = 'update'; name = match.s.name; target = path.join(match.s.real, 'SKILL.md');
@@ -146,7 +146,7 @@ export function proposalStore({ db, claudeDirs, root, audit = () => { }, asks, n
         fs.mkdirSync(dir, { recursive: true });
         let before = '', backup = '';
         if (fs.existsSync(dest)) {
-            if (fs.lstatSync(dest).isSymbolicLink()) throw fail('That SKILL.md is a link; My Studio leaves it alone');
+            if (fs.lstatSync(dest).isSymbolicLink()) throw fail('That SKILL.md is a link; Naveen Studio leaves it alone');
             backup = path.join(dir, 'SKILL.md.before');
             fs.copyFileSync(dest, backup);
             before = hash(fs.readFileSync(dest, 'utf8'));
@@ -161,7 +161,7 @@ export function proposalStore({ db, claudeDirs, root, audit = () => { }, asks, n
         audit('you', 'installed a skill change', dest, p.title, w);
         return shape(row(p.id));
     }
-    /** Roll back: the old file comes back byte for byte, or a skill My Studio created is removed. */
+    /** Roll back: the old file comes back byte for byte, or a skill Naveen Studio created is removed. */
     function rollback(w, id) {
         const p = own(w, id);
         if (p.status !== 'installed') throw fail('Nothing installed to roll back');

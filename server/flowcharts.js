@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 // A file counts when its name has a word such as flow, flowchart, workflow or diagram and it is a page or a
 // picture (HTML, SVG, PNG, JPG, WebP, PDF). Files are served under /api/files/<workspace>/<folder>/<token>/…
 // with a sandbox Content-Security-Policy, so a project's page can run its own scripts but never reaches
-// My Studio: it gets an opaque origin, no cookies and no API. The token (HMAC, valid about an hour, new on
+// Naveen Studio: it gets an opaque origin, no cookies and no API. The token (HMAC, valid about an hour, new on
 // every restart) lets the page load its own pictures and styles by relative links.
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'out', 'coverage', 'vendor', '__pycache__', '.venv', 'venv', 'target', '.turbo', '.cache', '.worktrees', 'Pods', 'DerivedData', '.expo', '.vscode', '.idea', '.gradle', '.svelte-kit', '.parcel-cache', '.wrangler', '.vercel', '.output']);
@@ -81,7 +81,7 @@ export function flowcharts({ db }) {
     function file(w, repo, given, rel) {
         const now = Math.floor(Date.now() / HOUR), g = Buffer.from(String(given));
         const ok = [now, now - 1].some(b => { const e = Buffer.from(sign(w, repo, b)); return e.length === g.length && crypto.timingSafeEqual(e, g); });
-        if (!ok) throw Object.assign(new Error('This link has expired. Open it again from My Studio.'), { status: 403 });
+        if (!ok) throw Object.assign(new Error('This link has expired. Open it again from Naveen Studio.'), { status: 403 });
         const link = db.prepare('SELECT * FROM repo_links WHERE id=? AND workspace=?').get(repo, w);
         if (!link) throw Object.assign(new Error('Not found'), { status: 404 });
         const ext = path.extname(String(rel)).toLowerCase();

@@ -47,8 +47,8 @@ export function Gate({ children }: { children: ReactNode }) {
     }, [s?.configured, s?.unlocked, s?.autoLock]);
 
     if (!s) return offline
-        ? <LockStage mood="sad"><h1 className="g-statement sm"><span className="l2">Not answering<span className="dim">.</span></span></h1><p className="g-sub">My Studio’s local service isn’t answering. Open <b>Start My Studio.command</b> and keep its Terminal window open. Retrying every few seconds.</p></LockStage>
-        : <div className="lock-screen"><div className="loading"><RefreshCw size={20} /> Opening My Studio…</div></div>;
+        ? <LockStage mood="sad"><h1 className="g-statement sm"><span className="l2">Not answering<span className="dim">.</span></span></h1><p className="g-sub">Naveen Studio’s local service isn’t answering. Open <b>Start Naveen Studio.command</b> and keep its Terminal window open. Retrying every few seconds.</p></LockStage>
+        : <div className="lock-screen"><div className="loading"><RefreshCw size={20} /> Opening Naveen Studio…</div></div>;
     if (s.required && !s.configured) return <SetPin done={() => { setEntrance(entranceMode()); setS({ ...s, configured: true, unlocked: true }); }} />;
     if (!s.unlocked) return <Unlock wait={s.wait} length={s.length || 0} done={() => { setEntrance(entranceMode()); load(); }} />;
     // After the PIN: the logo writes itself and flies to the top bar over the opening app (app/Brand.tsx).
@@ -89,13 +89,13 @@ function SetPin({ done }: { done: () => void }) {
     };
     return <LockStage mood={error ? 'sad' : 'idle'}>
         <h1 className="g-statement sm"><span className="l2">Set a PIN<span className="dim">.</span></span></h1>
-        <p className="g-sub">4 to 8 digits. My Studio asks for it every time you open it. Only a scrambled copy is kept on this Mac; nobody, including Claude, can read it back.</p>
+        <p className="g-sub">4 to 8 digits. Naveen Studio asks for it every time you open it. Only a scrambled copy is kept on this Mac; nobody, including Claude, can read it back.</p>
         <form className="g-pin-form" onSubmit={submit}>
             <PinInput label="New PIN" value={pin} set={setPin} autoFocus />
             <PinInput label="Type it again" value={again} set={setAgain} />
             {error && <p className="g-pin-error" role="alert">{error}</p>}
             <button className="g-cta" disabled={busy}>{busy ? 'Saving…' : 'Set PIN and open'}</button>
-            <p className="g-fine">Forgot it later? Delete <code>system/configurations/lock.json</code> in the My Studio folder and set a new one.</p>
+            <p className="g-fine">Forgot it later? Delete <code>system/configurations/lock.json</code> in the Naveen Studio folder and set a new one.</p>
         </form>
     </LockStage>;
 }
@@ -167,7 +167,7 @@ export function LockSettings({ notify }: { notify: (s: string) => void }) {
         catch (err) { setError(message(err)); }
     };
     return <section className="card wide"><h3>PIN lock</h3>
-        <p className="muted">My Studio asks for your PIN each time you open it, and locks again after the time below without use, when the tab is closed, or when the Mac sleeps.</p>
+        <p className="muted">Naveen Studio asks for your PIN each time you open it, and locks again after the time below without use, when the tab is closed, or when the Mac sleeps.</p>
         <div className="button-row">
             <label className="setting-select">Lock after<select value={s.autoLock} onChange={async e => { try { const r = await fetch('/api/lock/auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ minutes: Number(e.target.value) }) }); if (r.ok) { const next: LockStatus = await r.json(); setS(next); window.dispatchEvent(new CustomEvent('studio-autolock', { detail: next.autoLock })); } } catch { } }}>
                 {[5, 15, 30, 60].map(n => <option key={n} value={n}>{n} minutes</option>)}</select></label>

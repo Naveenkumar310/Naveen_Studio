@@ -70,7 +70,7 @@ export function launchAgent({ root, codeRoot, node = process.execPath, home = os
     };
 }
 
-// Start at login: My Studio itself as a LaunchAgent. launchd starts it when the owner logs in, and starts it
+// Start at login: Naveen Studio itself as a LaunchAgent. launchd starts it when the owner logs in, and starts it
 // again within a few seconds if it stops, so scheduled work runs without a Terminal window. STUDIO_SERVICE=1
 // tells the process it is that job (server/index.js waits for the port if another copy holds it).
 export const CORE_LABEL = 'local.mystudio.core';
@@ -126,7 +126,7 @@ export function coreService({ root, codeRoot, port = 4310, node = process.execPa
         },
         async restart() {
             const r = await exec('/bin/launchctl', ['kickstart', '-k', `${target}/${CORE_LABEL}`]);
-            if (!r.ok) throw Error('Could not restart My Studio: ' + (r.stderr.trim() || 'launchctl failed'));
+            if (!r.ok) throw Error('Could not restart Naveen Studio: ' + (r.stderr.trim() || 'launchctl failed'));
         }
     };
 }
@@ -147,7 +147,7 @@ export async function sendText(to, text, exec = run) {
     const r = await exec('/usr/bin/osascript', [...SEND.flatMap(l => ['-e', l]), String(text), String(to)], 90000);
     if (r.ok) return;
     const e = r.stderr;
-    if (/-1743|not authori[sz]ed/i.test(e)) throw Error('macOS has not allowed My Studio to use Messages. Open System Settings → Privacy & Security → Automation, find “node” and switch on Messages.');
+    if (/-1743|not authori[sz]ed/i.test(e)) throw Error('macOS has not allowed Naveen Studio to use Messages. Open System Settings → Privacy & Security → Automation, find “node” and switch on Messages.');
     if (/-1728|Can.t get account|Can.t get participant/i.test(e)) throw Error('Messages is not signed in to iMessage on this Mac, or this number is not on iMessage.');
     if (/-1712|timed out/i.test(e)) throw Error('Messages did not answer in time (macOS may be waiting for you to click Allow).');
     throw Error('Messages could not send the text: ' + (e.trim().split('\n').pop() || 'unknown error'));

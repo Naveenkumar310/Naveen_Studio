@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * My Studio. Typography and spacing follow Mobbin's measured scale:
+ * Naveen Studio. Typography and spacing follow Mobbin's measured scale:
  * 16/24 body, 16px semibold +0.2px controls, 652-weight headlines with slight negative tracking,
  * rgba(64,64,64,.06) fills, 24px card radius, 20px grid gaps. Type is Google Sans Flex (the open release of the
  * Google Sans used on m3.material.io) with its weights: 475 headlines, 500 labels, 400 text; optical size follows font size.

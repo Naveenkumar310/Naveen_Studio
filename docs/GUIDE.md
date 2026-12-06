@@ -1,29 +1,29 @@
-# My Studio guide
+# Naveen Studio guide
 
-My Studio is your personal drawer for every project on this Mac. It shows what is happening in each project — commits, branches, uncommitted work, live links, docs and screenshots — next to your tasks and notes. Every morning it checks GitHub and asks you, project by project, whether to pull what your teammates pushed. It changes a project folder only when you press **Pull** or **Merge** for it, and nothing leaves your Mac except the short morning text to your own phone.
+Naveen Studio is your personal drawer for every project on this Mac. It shows what is happening in each project — commits, branches, uncommitted work, live links, docs and screenshots — next to your tasks and notes. Every morning it checks GitHub and asks you, project by project, whether to pull what your teammates pushed. It changes a project folder only when you press **Pull** or **Merge** for it, and nothing leaves your Mac except the short morning text to your own phone.
 
 ## 1. Start and stop
 
-1. Double-click **Start My Studio.command** in the My Studio folder.
+1. Double-click **Start Naveen Studio.command** in the Naveen Studio folder.
 2. The first start installs what it needs. After that it builds the app, starts it and opens **http://127.0.0.1:4310** in your browser.
-3. The first time, set a **PIN** (4 to 8 digits). After that My Studio asks for it every time you open it.
-4. Keep the Terminal window open while you use My Studio. Press **Control-C** in it (or close it) to stop.
+3. The first time, set a **PIN** (4 to 8 digits). After that Naveen Studio asks for it every time you open it.
+4. Keep the Terminal window open while you use Naveen Studio. Press **Control-C** in it (or close it) to stop.
 
-**On your phone:** with My Studio running, double-click **Share My Studio.command**. It prints a link like `https://some-words.trycloudflare.com` and copies it; open it on your phone and enter your PIN. It works while the Mac is awake and that window stays open; close the window to switch it off. The link changes every time, and anyone who has it sees your PIN screen, so keep it to yourself. Without a PIN it refuses to start.
+**On your phone:** with Naveen Studio running, double-click **Share Naveen Studio.command**. It prints a link like `https://some-words.trycloudflare.com` and copies it; open it on your phone and enter your PIN. It works while the Mac is awake and that window stays open; close the window to switch it off. The link changes every time, and anyone who has it sees your PIN screen, so keep it to yourself. Without a PIN it refuses to start.
 
-If a page says *My Studio’s local service isn’t answering*, the service is starting or stopped. The page retries by itself every few seconds; if it does not recover, open **Start My Studio.command** again.
+If a page says *Naveen Studio’s local service isn’t answering*, the service is starting or stopped. The page retries by itself every few seconds; if it does not recover, open **Start Naveen Studio.command** again.
 
 ## 2. The screen
 
-My Studio has two looks: **Dark** (black, greys and one blue light) and **Light** (a blue sky with clouds and frosted glass). Switch with the sun/moon button in the top bar or in Spaces, or pick Light, Dark or Auto (follows your Mac or phone) in Settings → Appearance; each browser remembers its own choice. There is no sidebar and no dock.
+Naveen Studio has two looks: **Dark** (black, greys and one blue light) and **Light** (a blue sky with clouds and frosted glass). Switch with the sun/moon button in the top bar or in Spaces, or pick Light, Dark or Auto (follows your Mac or phone) in Settings → Appearance; each browser remembers its own choice. There is no sidebar and no dock.
 
-- **Top bar:** **studio.** goes Home; ← goes back (from a project or a document); the magnifier opens search (⌘K); the grid button opens **Spaces**; the lock locks My Studio at once.
+- **Top bar:** **studio.** goes Home; ← goes back (from a project or a document); the magnifier opens search (⌘K); the grid button opens **Spaces**; the lock locks Naveen Studio at once.
 - **Spaces:** every page in four places — **Home** (Home, Replay), **Projects** (Projects, Morning Pull, Tasks), **Knowledge** (Library, Memory, Skills) and **Studio** (AI Agents, Workspaces, Settings, this Guide, Developer Tools) — the workspace switch (each workspace keeps its projects, reports, tasks and documents separate), Studio Agent, New project and the Inbox. A blue dot on the grid button means something is waiting.
 - **Home:** one sentence says what matters (how many things need you, which project moved) and, underneath, where it came from. Then **Needs you** — one row per thing only you can do, each with one button — **Continue** (the projects you last worked on), the project that moved last with its screenshot, and the day on a line: drag it, click it or use ← → to see what happened when; Day / Week switches the range. Anything with nothing to show is left out.
 
 ## 3. Morning Pull — what your teammates pushed
 
-- **Every morning** at the time you choose (Settings → Morning Pull, 9:00 by default) your Mac checks GitHub for every linked folder, even when My Studio is closed. If the Mac is asleep, it checks as soon as it wakes. Checking only looks; your files and branches stay as they are.
+- **Every morning** at the time you choose (Settings → Morning Pull, 9:00 by default) your Mac checks GitHub for every linked folder, even when Naveen Studio is closed. If the Mac is asleep, it checks as soon as it wakes. Checking only looks; your files and branches stay as they are.
 - **The text:** you get one iMessage, for example *4 projects have new changes (1 needs you)*. It never contains project names or people, so a lock screen shows nothing private. Enter your number in Settings and press **Send test text** once; macOS asks whether “node” may control Messages — click **OK**.
 - **The Morning page** asks about one project at a time:
   - **Safe to pull** — your own work is committed and nothing clashes. **Pull** (P) brings the changes in as a fast-forward.
@@ -31,11 +31,11 @@ My Studio has two looks: **Dark** (black, greys and one blue light) and **Light*
   - **Needs a merge** — you and GitHub both have new commits. **Merge for me** (M) combines them on your Mac; if anything clashes it undoes everything and tells you. Nothing is ever pushed.
   - **Show me everything** (V) lists every change; **Skip today** (S) asks again tomorrow.
 - **When you are done** you see what to run next (for example `npm install` after new packages, or the migrate command after a database migration), your teammates’ new branches, your own work that is not on GitHub yet, and folders that could not be checked. **Send to WhatsApp** opens WhatsApp with a one-line summary.
-- **Slide to check now** (at the top of the page) runs the check at any time; the dots show how many folders were checked, or how many projects wait for you. My Studio opens on the Morning page when decisions are waiting.
+- **Slide to check now** (at the top of the page) runs the check at any time; the dots show how many folders were checked, or how many projects wait for you. Naveen Studio opens on the Morning page when decisions are waiting.
 
 ## 4. Memory — what Claude remembers
 
-Under **Spaces → Memory**: the notes Claude Code keeps on this Mac (`~/.claude/projects/*/memory`), grouped by the folder they belong to, with search across all of them. Read-only; My Studio never changes them.
+Under **Spaces → Memory**: the notes Claude Code keeps on this Mac (`~/.claude/projects/*/memory`), grouped by the folder they belong to, with search across all of them. Read-only; Naveen Studio never changes them.
 
 ## 5. Replay — day by day, and what moved this week
 
@@ -49,7 +49,7 @@ Under **Spaces → Memory**: the notes Claude Code keeps on this Mac (`~/.claude
 ## 6. All Projects — every workspace in one place
 
 - **Filters** (remembered): workspace chips (All, Personal, Work…), search, status, type, and sort (latest work or name). **Clear filters** shows everything again.
-- **Cards:** drag or flick the glass cards (or use ← →); the card in the middle shows its workspace, state, last update and how many updates, documents and flowcharts it has. Tap it, or **Open**, to open the project (My Studio switches to that project's workspace).
+- **Cards:** drag or flick the glass cards (or use ← →); the card in the middle shows its workspace, state, last update and how many updates, documents and flowcharts it has. Tap it, or **Open**, to open the project (Naveen Studio switches to that project's workspace).
 - **Grid:** every project as a tile with its latest screenshot.
 - **Updates:** every end-of-day report from the last four months, newest first: summary, commits, what is not pushed or not committed. Tap one to open its project.
 - **Flowcharts:** every page or picture in your project folders whose name says flow, flowchart, workflow or diagram (for example `flowchart.html`), with a live preview. Tap one to open it full screen; **New tab** opens it on its own. They are read straight from the folders, never changed.
@@ -71,8 +71,8 @@ Under **Spaces → Memory**: the notes Claude Code keeps on this Mac (`~/.claude
 
 ## 8. How projects stay up to date
 
-- **End of a session:** when you say *close session* in Claude Code, close-session commits your work and sends that project’s report to My Studio.
-- **Every evening:** at 7 pm (Settings → Evening auto-update) My Studio reads every linked folder that has not reported that day. My Studio must be open for this.
+- **End of a session:** when you say *close session* in Claude Code, close-session commits your work and sends that project’s report to Naveen Studio.
+- **Every evening:** at 7 pm (Settings → Evening auto-update) Naveen Studio reads every linked folder that has not reported that day. Naveen Studio must be open for this.
 - **First report from a folder:** it waits in the **Inbox**. Choose a project (or *New project*) once; after that its reports go straight there. You can **Unlink** a folder on its project page or in Settings.
 - **By hand:** in a project folder, run the command shown in Settings → End-of-day reports.
 
@@ -80,11 +80,11 @@ A report contains: branch, latest commit, commits since the last report, unpushe
 
 ## 8b. Automations
 
-Studio → **Automations** lists what My Studio does by itself: the Morning check, the Evening update, a daily Backup, the Day summary and a report after each agent session. Each shows when it runs and how the last run went; **Run now** starts it, **Pause** stops it until you resume, and **History** lists the last runs. **Quiet mode** stops everything at once. If a job fails three times in a row it pauses and appears under **Needs you** on Home. My Studio never pushes, commits or merges by itself.
+Studio → **Automations** lists what Naveen Studio does by itself: the Morning check, the Evening update, a daily Backup, the Day summary and a report after each agent session. Each shows when it runs and how the last run went; **Run now** starts it, **Pause** stops it until you resume, and **History** lists the last runs. **Quiet mode** stops everything at once. If a job fails three times in a row it pauses and appears under **Needs you** on Home. Naveen Studio never pushes, commits or merges by itself.
 
 ## 8c. Memory
 
-Knowledge → **Memory** is what My Studio may remember for this workspace. **Waiting** has suggestions from Claude's notes (about you and how you like to work) and from decisions in projects' handoff notes, grouped by where they came from: tick a group or single items, edit if needed, then **Keep** or **Drop**. Nothing is kept without your yes, and suggestions go after 30 days. **Kept** shows each memory with its source and date; you can search, edit, archive or delete it. **Remember…** keeps what you type straight away. **Export** downloads everything as a file. Claude's own notes are in the third tab, read-only.
+Knowledge → **Memory** is what Naveen Studio may remember for this workspace. **Waiting** has suggestions from Claude's notes (about you and how you like to work) and from decisions in projects' handoff notes, grouped by where they came from: tick a group or single items, edit if needed, then **Keep** or **Drop**. Nothing is kept without your yes, and suggestions go after 30 days. **Kept** shows each memory with its source and date; you can search, edit, archive or delete it. **Remember…** keeps what you type straight away. **Export** downloads everything as a file. Claude's own notes are in the third tab, read-only.
 
 ## 8d. Asking, and the local model
 
@@ -105,32 +105,32 @@ When you correct Claude about the same thing three or more times in a month, the
 - Group by **Sources** (where skills live) or **Kinds** (Design, Motion, Images, Documents, Workflow, Build). Click a folder card to go in; the path bar (All skills › On this Mac › Personal) takes you back, and the folder chips switch to any other folder in one click.
 - Each skill has its own icon, always the same for that skill. **2 versions** means its copies are not the same, for example a project that still has an older copy of a global skill.
 - Click a skill to see what it is made of, every copy (path, files, last change; copy the path or open the project), and its **Structure**: the skill's folder as a tree. Click any text file to read it; SKILL.md opens first.
-- The page reads the folders when it opens; press **Check again** after adding or changing a skill. My Studio never changes or runs a skill. Switch workspace to see the other workspace's project skills.
+- The page reads the folders when it opens; press **Check again** after adding or changing a skill. Naveen Studio never changes or runs a skill. Switch workspace to see the other workspace's project skills.
 
 ## 11. Settings
 
-Morning Pull (on/off, time, your number, test text) · PIN lock (auto-lock time, change PIN, lock now) · Appearance · Indexing (scan interval, pause, scan now) · Evening auto-update (on/off, time, run now) · End-of-day reports (the report command and linked folders) · Backups (a copy of the database, Markdown and screenshots in `backups/`; My Studio also keeps a copy before every upgrade. To put one back, stop My Studio and run `node bin/studio-restore.mjs`, which lists them).
+Morning Pull (on/off, time, your number, test text) · PIN lock (auto-lock time, change PIN, lock now) · Appearance · Indexing (scan interval, pause, scan now) · Evening auto-update (on/off, time, run now) · End-of-day reports (the report command and linked folders) · Backups (a copy of the database, Markdown and screenshots in `backups/`; Naveen Studio also keeps a copy before every upgrade. To put one back, stop Naveen Studio and run `node bin/studio-restore.mjs`, which lists them).
 
 Workspaces you do not use can be hidden on the Workspaces page (Hide). Nothing in them is deleted; Hidden → Show again brings one back.
 
 ## 12. Privacy
 
-- Everything stays on this Mac, in `system/`, `workspaces/` and `backups/` inside the My Studio folder. These are never uploaded to GitHub.
-- My Studio and its reporter read project folders. The only changes it makes are the ones you ask for in Morning Pull: **Pull** (a fast-forward) or **Merge** (a local merge commit). The morning check fetches, which updates git’s hidden record of GitHub but not your files or branches. Nothing is ever pushed.
-- **PIN:** My Studio asks for it on every open and locks again after the minutes you choose without use, when you close the tab or when the Mac sleeps. Only a scrambled copy is kept. Forgot it? Delete `system/configurations/lock.json` in the My Studio folder and set a new one.
+- Everything stays on this Mac, in `system/`, `workspaces/` and `backups/` inside the Naveen Studio folder. These are never uploaded to GitHub.
+- Naveen Studio and its reporter read project folders. The only changes it makes are the ones you ask for in Morning Pull: **Pull** (a fast-forward) or **Merge** (a local merge commit). The morning check fetches, which updates git’s hidden record of GitHub but not your files or branches. Nothing is ever pushed.
+- **PIN:** Naveen Studio asks for it on every open and locks again after the minutes you choose without use, when you close the tab or when the Mac sleeps. Only a scrambled copy is kept. Forgot it? Delete `system/configurations/lock.json` in the Naveen Studio folder and set a new one.
 - Your number and the morning check results stay in `system/` on this Mac. The text is sent by the Messages app; it contains only counts.
-- Web pages cannot read or send data to My Studio; only this Mac can.
+- Web pages cannot read or send data to Naveen Studio; only this Mac can.
 
 ## 13. If something looks wrong
 
 | You see | Do this |
 | --- | --- |
-| *Local service isn’t answering* | Wait a few seconds; if it stays, open **Start My Studio.command**. |
-| *This page couldn’t be shown* | Press **Try again**; if it repeats, **Reload My Studio**. |
+| *Local service isn’t answering* | Wait a few seconds; if it stays, open **Start Naveen Studio.command**. |
+| *This page couldn’t be shown* | Press **Try again**; if it repeats, **Reload Naveen Studio**. |
 | A project page says it couldn’t load reports | It retries by itself; press **Retry now** to try at once. |
 | A project has no screenshot | It has no live link yet. Add one with **Edit → Live link** or **Builds → Add link**; the evening update takes a screenshot. |
 | A folder moved or was renamed | Its next report waits in the Inbox; choose the same project again. |
-| A report was made while My Studio was closed | It is kept and imported the next time My Studio starts. |
+| A report was made while Naveen Studio was closed | It is kept and imported the next time Naveen Studio starts. |
 | No morning text arrived | Settings → Morning Pull: is it **On**, is your number saved? Press **Send test text**; if macOS asked about Messages, allow it (System Settings → Privacy & Security → Automation → node → Messages). |
 | A folder says *GitHub took too long* | Its first download was large. Press **Check now**; later checks only fetch what is new. |
 | A folder says *Your GitHub account can’t read it* | Ask the repository’s owner to add you, or unlink the folder. |

@@ -1,4 +1,4 @@
-# Handoff — My Studio
+# Handoff — Naveen Studio
 
 Last session: 6 Dec 2026. Version 0.4.0 (“Blue glow”), branch `main`. Not committed yet at the time of writing; nothing pushed (see Not done).
 
@@ -8,7 +8,7 @@ Last session: 6 Dec 2026. Version 0.4.0 (“Blue glow”), branch `main`. Not co
 - **Plan:** docs/AUDIT.md (decisions in §7), ARCHITECTURE.md, DATA_MODEL.md, INTEGRATIONS.md, AUTOMATIONS.md, SECURITY.md (target section), ROADMAP.md (phases 0–9 with acceptance tests), AGENTS.md (branch rules). Home = variation 1 "Briefing" in docs/concepts/home-os.html. Keep the dot sphere with the dot-matrix number (owner).
 - **Decided:** D1 Personal + Work (3 empty workspaces hidden), D2 commit + Phase 0, D3 session details only, D6 Tailscale later, D7 home variation 1. **Open:** D4 KAIRO (test on the Mac first, push-to-talk first?), D5 BuildLadder (what and where?).
 - **Phase 0 built:** `server/migrate.js` (real database now version 2; checked copy in `backups/pre-v2-…`), `server/restore.js` + `bin/studio-restore.mjs` + Settings list, hidden workspaces, the three review fixes. Tests 77/77, build, browser 6/6.
-- **Start at login is ON** on the owner's Mac (`local.mystudio.core`): My Studio always answers at http://127.0.0.1:4310 (built app). After server or UI changes: `npm run build` then `node bin/studio-service.mjs restart`. `npm run dev` starts only Vite while it runs. One-click restore is in Settings → Backups.
+- **Start at login is ON** on the owner's Mac (`local.mystudio.core`): Naveen Studio always answers at http://127.0.0.1:4310 (built app). After server or UI changes: `npm run build` then `node bin/studio-service.mjs restart`. `npm run dev` starts only Vite while it runs. One-click restore is in Settings → Backups.
 - **Phase 1 built (committed after Phase 0):** event log (schema 3), Claude Code / Codex connections in Settings (session details only). **No profile connected yet**: the owner presses Connect for the ones they want.
 - **Phase 2 built (committed after Phase 1):** Home = variation 1 "Briefing" (`app/Home.tsx`, `app/home.css`), Replay page (day line + former Overview), Spaces in four places. Live on 4310 after a rebuild. Learn stays hidden until Phase 8.
 - **Phase 3 built (committed after Phase 2):** job engine + Automations page (Studio → Automations); Morning check, Evening update, Backup, Day summary, Session reports. The separate morning LaunchAgent was removed on the owner's Mac (the engine sends tomorrow's 08:30 text; turning Start at login off brings the timer back). Schema 4.
@@ -22,7 +22,7 @@ Last session: 6 Dec 2026. Version 0.4.0 (“Blue glow”), branch `main`. Not co
 - **Blue glow (0.4.0, built):** the owner sent three references (dark paywall with fanned glass cards and glossy characters; breathing test with a dot sphere, dot-matrix number and glowing sheet; running app with one blue light, grain and a slide control) and asked for “app of the year” level. They chose: **blue** as the one colour (orange is gone), **iPhone + Mac**, **mock-up first**. Mock-up: `docs/concepts/blue-glow.html` (keys 1–5, D). Then “Ok implement”.
 - **What changed in the app:** `app/Today.tsx` (home), `app/Deck.tsx` (Projects cards; Grid = old Drawer), `app/ProjectHero.tsx` (top of every project page; old tabs below), Morning Pull hero in `app/Morning.tsx`, keypad PIN in `app/Lock.tsx`, `app/Spaces.tsx` (top bar + Spaces panel; `app/Dock.tsx` deleted), shared pieces in `app/glow/` (springs, dot-matrix, dot sphere, slider, orb, face), styles in `app/glow.css`. Dark by default; a light **Sky** look (blue sky, SVG clouds, frosted glass) was added the same day in `app/sky.css` + `app/theme.tsx` + `app/sky/*.svg` (Settings → Appearance: Light / Dark / Auto; sun/moon button in the top bar and Spaces). Not committed. Font import switched to the full variable build.
 - **Checked:** two throwaway servers (empty data on 4312, PIN-enabled on 4313), phone 393×852 and Mac 1440×900, all gestures; `npm test` 64/64, build, browser tests 4/4 (updated for Spaces). The owner's own service on 4310 serves the new build after a reload.
-- **Phone access (owner's request “deploy in Cloudflare”, real app):** My Studio can't run on Cloudflare (needs this Mac). The Wrangler login on this Mac is a different Cloudflare account from the one in the owner's dashboard link; the owner chose the signed-in one. No domains on that login, so the owner chose a **temporary trycloudflare link** (no Cloudflare login in front; only the PIN). Built `bin/studio-share.mjs` + `Share My Studio.command`; `server/app.js` accepts only the shared address (file `system/configurations/remote-origin`), only with a PIN, no ingest through it, Secure cookies. `brew install cloudflared` done (2026.12.0). Verified through the tunnel: app 200, locked 401 without PIN, ingest 403. The link changes on each share; it was started from Claude's session on 6 Dec, so it stops when that session ends; use the .command afterwards. Better later: a domain on Cloudflare + named tunnel + Cloudflare Access (email code), or Tailscale.
+- **Phone access (owner's request “deploy in Cloudflare”, real app):** Naveen Studio can't run on Cloudflare (needs this Mac). The Wrangler login on this Mac is a different Cloudflare account from the one in the owner's dashboard link; the owner chose the signed-in one. No domains on that login, so the owner chose a **temporary trycloudflare link** (no Cloudflare login in front; only the PIN). Built `bin/studio-share.mjs` + `Share Naveen Studio.command`; `server/app.js` accepts only the shared address (file `system/configurations/remote-origin`), only with a PIN, no ingest through it, Secure cookies. `brew install cloudflared` done (2026.12.0). Verified through the tunnel: app 200, locked 401 without PIN, ingest 403. The link changes on each share; it was started from Claude's session on 6 Dec, so it stops when that session ends; use the .command afterwards. Better later: a domain on Cloudflare + named tunnel + Cloudflare Access (email code), or Tailscale.
 - **All Projects (owner's request):** Projects shows all workspaces with remembered filters (workspace, status, type, search, sort) and views Cards / Grid / Updates / Flowcharts / Documents, plus **Update all** (forced auto-update of every linked folder). Flowcharts are read live from linked folders (`server/flowcharts.js`, name has flow/flowchart/workflow/diagram; 19 found on the owner's data) and shown sandboxed; project pages have a Flowcharts tab. Code: `app/AllProjects.tsx`, `app/Flowcharts.tsx`, `app/Deck.tsx` (now only the fan), `server/everywhere.js`, `server/flowcharts.js`, routes in `server/app.js`. Old flowchart copies in project `backups/` folders also show (dated); skip them if the owner finds that noisy.
 - **Next:** the owner tries 0.4.0 on their real data and says what to change; then give Tasks, Library, Skills, Overview and Settings the same treatment.
 
@@ -43,11 +43,11 @@ Last session: 6 Dec 2026. Version 0.4.0 (“Blue glow”), branch `main`. Not co
 ## Status (2 Dec 2026)
 
 - **Morning Pull (0.3.4, built and verified):** daily GitHub check of every linked folder by a LaunchAgent (`server/mac.js`, label `local.mystudio.morning-pull`, installed only while switched on in Settings), `bin/studio-morning.mjs` (`--scheduled` for the timer, `--check` by hand), git logic in `server/morning.js`, day files and decisions in `server/morning-pull.js`, page `app/Morning.tsx` (idea B: one project at a time), settings `app/MorningSettings.tsx`. The text is counts only (owner's choice: no names on the lock screen). Verified end to end on a throwaway demo (pull, merge, clash, skip, undo) and with a real fetch-only check of the owner's folders (about 10 s once each repo has been fetched once; a first large fetch can take minutes, so the fetch limit is 10 min and a timeout is reported as "slow"). **Not yet switched on**: the owner enters their number, switches it on and sends a test text (macOS then asks once whether “node” may control Messages).
-- **PIN lock (built):** `server/lock.js`, `app/Lock.tsx`. The owner sets it on first open (done 3 Dec). Never ask the owner for the PIN or their number in chat; both are typed into My Studio only.
+- **PIN lock (built):** `server/lock.js`, `app/Lock.tsx`. The owner sets it on first open (done 3 Dec). Never ask the owner for the PIN or their number in chat; both are typed into Naveen Studio only.
 - **Memory page (built):** `server/memory.js`, `app/Memory.tsx`, read-only.
 - **iOS feel (open, most important for the UI):** the owner finds the current pages “AI-looking” and wants an iOS-app feel with the same font and style. Four clickable iterations in **`docs/concepts/morning-pull-ios.html`** (keys 1–4, T for light/dark): **A Deck** (fanned cards, two-line headline, one pill), **B Feed** (avatar row with status dots, one big dotted card), **C Sheet** (iOS sheet over the app with a segmented control and grouped lists), **PIN** (iPhone passcode keypad). Ask which one; build only that one.
-- **To-do list:** in My Studio's own Tasks, project *My Studio* (Personal workspace): owner “Naveen” = their side (tasks starting “Confirm:” need their OK), owner “Claude” = next build steps, Backlog = ideas (What's new from Anthropic, skill suggestions, Friday review, references board, unused-skills cleanup).
-- **Deploying on a public domain:** the owner asked; advised against (My Studio needs this Mac's folders, git keys and Messages, and would expose company projects and Claude's memory behind only a PIN). Offered Tailscale for private phone access instead; waiting for their answer.
+- **To-do list:** in Naveen Studio's own Tasks, project *Naveen Studio* (Personal workspace): owner “Naveen” = their side (tasks starting “Confirm:” need their OK), owner “Claude” = next build steps, Backlog = ideas (What's new from Anthropic, skill suggestions, Friday review, references board, unused-skills cleanup).
+- **Deploying on a public domain:** the owner asked; advised against (Naveen Studio needs this Mac's folders, git keys and Messages, and would expose company projects and Claude's memory behind only a PIN). Offered Tailscale for private phone access instead; waiting for their answer.
 
 ## Earlier status (30 Nov 2026)
 
@@ -55,11 +55,11 @@ Last session: 6 Dec 2026. Version 0.4.0 (“Blue glow”), branch `main`. Not co
 - **Navigation (open, most important):** the owner wants **no side navigation** and something more interactive. The current code has a floating bottom dock (`app/Dock.tsx`; sidebar removed from `app/main.tsx`) — **rejected** by the owner ("not looking good, think different"). Three clickable directions are in **`docs/concepts/navigation-ideas.html`** (open it in a browser; switch with the pill at the bottom left or keys 1 2 3): **A Canvas** (a map of the studio with connected groups that zoom), **B Ask bar** (greeting, fanned cards, one bottom input that opens pages as sheets), **C Spaces** (full-screen spaces with a preview strip and an All-spaces grid). Ask which one, then build only that one and replace the dock.
 - **MK II concept (27 Nov, not approved):** workshop-HUD home screen, `docs/concepts/my-studio-mk2.html`. Not built.
 - **Git:** committed locally on 30 Nov, not pushed (see Not done).
-- **Concept files are local HTML** in `docs/concepts/`; the owner does not want claude.ai artifacts for this. One artifact from 28 Nov ("My Studio navigation directions") still exists privately on claude.ai; delete it only if the owner says so.
+- **Concept files are local HTML** in `docs/concepts/`; the owner does not want claude.ai artifacts for this. One artifact from 28 Nov ("Naveen Studio navigation directions") still exists privately on claude.ai; delete it only if the owner says so.
 
 ## Run
 
-- **Use it:** double-click `Start My Studio.command`. It installs on first run, builds, starts the service and opens **http://127.0.0.1:4310** when it answers. Keep its Terminal window open. Same thing by hand: `npm run build && npm start`.
+- **Use it:** double-click `Start Naveen Studio.command`. It installs on first run, builds, starts the service and opens **http://127.0.0.1:4310** when it answers. Keep its Terminal window open. Same thing by hand: `npm run build && npm start`.
 - **Mock-ups:** open `docs/concepts/*.html` in a browser, or serve the folder (`python3 -m http.server 4399 --bind 127.0.0.1 --directory docs/concepts`) and open http://localhost:4399/morning-pull-ios.html.
 - **Develop:** `npm run dev` → **http://127.0.0.1:5173** (Vite with live reload; the service still listens on 4310 and also serves the last build there).
 - **Check:** `npm test` (64 unit/HTTP tests) · `npm run build` · `PLAYWRIGHT_CHANNEL=chrome npm run test:browser` (4 browser tests, uses the installed Chrome).
@@ -76,8 +76,8 @@ Last session: 6 Dec 2026. Version 0.4.0 (“Blue glow”), branch `main`. Not co
 
 ## Links
 
-- Repository: https://github.com/Naveenkumar310/Naveen_Studio (public). No deployment: My Studio runs only on the owner's Mac.
-- No Figma file, Vercel project or Cloudflare project for My Studio itself.
+- Repository: https://github.com/Naveenkumar310/Naveen_Studio (public). No deployment: Naveen Studio runs only on the owner's Mac.
+- No Figma file, Vercel project or Cloudflare project for Naveen Studio itself.
 
 ## Open questions for the owner
 
@@ -87,7 +87,7 @@ Last session: 6 Dec 2026. Version 0.4.0 (“Blue glow”), branch `main`. Not co
 - iPhone/iPad navigation: A Home Screen, B Ask or C Spaces (`docs/concepts/ios-navigation.html`)? Build only the chosen one.
 - Fix the three review bugs before pushing, or push as is?
 - iOS feel: A Deck, B Feed or C Sheet? iPhone-style PIN keypad, yes or no?
-- Keep “Merge for me”? Open My Studio on the Morning page when something is waiting? Keep the 15-minute auto-lock?
+- Keep “Merge for me”? Open Naveen Studio on the Morning page when something is waiting? Keep the 15-minute auto-lock?
 - Private phone access with Tailscale (instead of a public domain)?
 - Which navigation: A Canvas, B Ask bar or C Spaces (or a mix)?
 - Is the Skills library design right?
@@ -110,10 +110,10 @@ Last session: 6 Dec 2026. Version 0.4.0 (“Blue glow”), branch `main`. Not co
 - **MK II:** concept only; nothing built.
 - Cloudflare API access (needs a stored read-only token; the owner chose Wrangler output instead), Vercel API links, search across copied repo docs.
 - Guided backup restore, screen-reader audit, a lighter `/state` payload for large libraries.
-- The evening update runs only while My Studio is open.
+- The evening update runs only while Naveen Studio is open.
 
 ## Do not
 
-- Switch Morning Pull on, or press Pull or Merge, in a copy of My Studio used for testing: the LaunchAgent label is global, and Pull or Merge changes real folders. Test with `STUDIO_DATA_DIR` pointing at a throwaway folder and throwaway git repositories.
+- Switch Morning Pull on, or press Pull or Merge, in a copy of Naveen Studio used for testing: the LaunchAgent label is global, and Pull or Merge changes real folders. Test with `STUDIO_DATA_DIR` pointing at a throwaway folder and throwaway git repositories.
 - Commit `studio-starter-kit.zip` (an older untracked file, not part of this work), or anything from `system/`, `workspaces/` or `backups/` (database, report key, copied docs, screenshots), or company project names and local paths — the repository is public.
 - Change files in linked project folders, except through Morning Pull's Pull or Merge when the owner presses them. Never link a folder to a project automatically; the owner does that in the Inbox.

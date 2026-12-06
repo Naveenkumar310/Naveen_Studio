@@ -6,10 +6,10 @@ import { isDeepStrictEqual } from 'node:util';
 import { cleanAgentEvent } from './events.js';
 
 // Claude Code profiles and Codex on this Mac, and connecting them (docs/INTEGRATIONS.md §3). Connecting is the
-// owner's choice, one profile at a time, in Settings. It adds My Studio's own hook entries next to whatever is
+// owner's choice, one profile at a time, in Settings. It adds Naveen Studio's own hook entries next to whatever is
 // already there (a backup of the file is kept while connected) and gives that source its own key. Disconnecting
 // removes exactly those entries; when nothing else changed meanwhile, the file is put back byte for byte.
-// My Studio never reads transcripts, session files, logs or credentials of either tool.
+// Naveen Studio never reads transcripts, session files, logs or credentials of either tool.
 
 const HOOK_SCRIPT = 'studio-hook.mjs';
 const hashOf = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -45,7 +45,7 @@ export function claudeHooks(settingsFile, command, marker) {
         if (!fs.existsSync(settingsFile)) return { text: null, data: {} };
         const text = fs.readFileSync(settingsFile, 'utf8');
         try { const data = JSON.parse(text || '{}'); if (data && typeof data === 'object' && !Array.isArray(data)) return { text, data }; } catch { }
-        throw Object.assign(Error('This profile’s settings.json is not plain JSON, so My Studio leaves it alone'), { status: 409 });
+        throw Object.assign(Error('This profile’s settings.json is not plain JSON, so Naveen Studio leaves it alone'), { status: 409 });
     };
     const ours = h => typeof h?.command === 'string' && h.command.includes(HOOK_SCRIPT) && h.command.includes(marker);
     const strip = data => {
@@ -91,7 +91,8 @@ export function claudeHooks(settingsFile, command, marker) {
 /** Codex's notify program in config.toml (one top-level line, with a marker line above it). */
 export function codexNotify(configFile, args, marker) {
     const backup = configFile + '.before-my-studio';
-    const NOTE = '# Added by My Studio (Settings → Claude Code and Codex); remove it there.';
+    const NOTE = '# Added by Naveen Studio (Settings → Claude Code and Codex); remove it there.';
+    const OLD_NOTE = '# Added by My Studio (Settings → Claude Code and Codex); remove it there.'; // written before the rename
     const line = `notify = [${args.map(a => JSON.stringify(String(a))).join(', ')}]`;
     const read = () => fs.existsSync(configFile) ? fs.readFileSync(configFile, 'utf8') : null;
     const ourLine = l => /^\s*notify\s*=/.test(l) && l.includes(HOOK_SCRIPT) && l.includes(marker);
@@ -101,7 +102,7 @@ export function codexNotify(configFile, args, marker) {
             const text = read();
             const lines = (text || '').split('\n');
             if (lines.some(ourLine)) return;
-            if (lines.some(l => /^\s*notify\s*=/.test(l))) throw Object.assign(Error('Codex already runs another notify program, so My Studio leaves its settings alone'), { status: 409 });
+            if (lines.some(l => /^\s*notify\s*=/.test(l))) throw Object.assign(Error('Codex already runs another notify program, so Naveen Studio leaves its settings alone'), { status: 409 });
             if (!fs.existsSync(backup)) fs.writeFileSync(backup, text === null ? '' : text, { mode: 0o600 });
             fs.mkdirSync(path.dirname(configFile), { recursive: true });
             // Top-level keys must come before any [table], so the line goes first.
@@ -112,7 +113,7 @@ export function codexNotify(configFile, args, marker) {
             if (text === null) { fs.rmSync(backup, { force: true }); return; }
             const lines = text.split('\n'), out = [];
             for (let i = 0; i < lines.length; i++) {
-                if (lines[i] === NOTE && ourLine(lines[i + 1] || '')) { i++; continue; }
+                if ((lines[i] === NOTE || lines[i] === OLD_NOTE) && ourLine(lines[i + 1] || '')) { i++; continue; }
                 if (ourLine(lines[i])) continue;
                 out.push(lines[i]);
             }
@@ -209,7 +210,7 @@ export function sourcesManagement({ db, root, codeRoot, port = 4310, home = os.h
         return event;
     }
 
-    /** Events a hook saved while My Studio was not answering. */
+    /** Events a hook saved while Naveen Studio was not answering. */
     function importSpool() {
         let files = [];
         try { files = fs.readdirSync(spool).filter(f => f.endsWith('.json')); } catch { return 0; }

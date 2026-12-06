@@ -18,7 +18,7 @@ The browser runs a React/TypeScript app (Vite in development, `dist/` served by 
 
 ## 2. Principles for the target
 
-1. **Collect by itself, act only when asked.** Observing is automatic once a source is approved. Changing anything outside My Studio's own data needs a permission, and most actions need a yes each time.
+1. **Collect by itself, act only when asked.** Observing is automatic once a source is approved. Changing anything outside Naveen Studio's own data needs a permission, and most actions need a yes each time.
 2. **One workspace at a time for anything that thinks.** Retrieval, briefings, memory and automations are always scoped to one workspace. The only cross-workspace screen is the read-only All Projects view you open on purpose.
 3. **Everything is an event first.** Sources write events. Screens, memory and automations read events. Nothing is collected twice.
 4. **Nothing heavy stays on.** At most one model in memory, loaded on demand and unloaded after use. Background jobs run one or two at a time and back off under memory pressure or on battery.
@@ -55,7 +55,7 @@ The browser runs a React/TypeScript app (Vite in development, `dist/` served by 
                        screenshot (one at a time)       KAIRO (own process; mic, Whisper, voice)
 ```
 
-**Processes.** One always-on service, `studio-core`, started at login by a LaunchAgent with `KeepAlive`. It replaces the Morning Pull LaunchAgent and the in-app evening timer, so scheduled jobs run whether a browser is open or not. Heavy work (reporter, `git fetch`, Chrome screenshots) runs in short-lived child processes. Ollama stays the existing Homebrew service; models load only for a request. KAIRO stays its own project and process; My Studio talks to it over loopback HTTP with a token (INTEGRATIONS.md). A small Swift helper does what Node cannot do safely: Keychain reads and writes, and notifications.
+**Processes.** One always-on service, `studio-core`, started at login by a LaunchAgent with `KeepAlive`. It replaces the Morning Pull LaunchAgent and the in-app evening timer, so scheduled jobs run whether a browser is open or not. Heavy work (reporter, `git fetch`, Chrome screenshots) runs in short-lived child processes. Ollama stays the existing Homebrew service; models load only for a request. KAIRO stays its own project and process; Naveen Studio talks to it over loopback HTTP with a token (INTEGRATIONS.md). A small Swift helper does what Node cannot do safely: Keychain reads and writes, and notifications.
 
 **Resource governor** (inside the intelligence layer and the job engine). It reads memory pressure (`memory_pressure`, `vm_stat`) and power state (`pmset -g batt`) before starting work. On "warn" pressure or below 20% battery, AI jobs and screenshots wait. Only one model request runs at a time, with `keep_alive` of 2 minutes or less. Budgets are acceptance tests in ROADMAP.md.
 
@@ -74,7 +74,7 @@ The browser runs a React/TypeScript app (Vite in development, `dist/` served by 
 | Growth | learning items, reviews, BuildLadder imports, progress | new |
 | Settings | workspaces, security, sources, adapters, backups, appearance | today's Settings, extended |
 
-**Intelligence layer** (shared, not a screen): it builds context from one workspace (FTS5 now, local embeddings later if they pass the budget), routes to a provider (local Ollama by default; any cloud provider only through an authorised adapter), returns every answer with its sources, and stores the request and answer as events. KAIRO is the **voice** in front of it: KAIRO listens and speaks, My Studio knows and asks permission.
+**Intelligence layer** (shared, not a screen): it builds context from one workspace (FTS5 now, local embeddings later if they pass the budget), routes to a provider (local Ollama by default; any cloud provider only through an authorised adapter), returns every answer with its sources, and stores the request and answer as events. KAIRO is the **voice** in front of it: KAIRO listens and speaks, Naveen Studio knows and asks permission.
 
 **Voices** (Phase 6a, `server/voice.js`): KAIRO, ATLAS and LYRA read the briefing and answers aloud. The service makes the sound with Kokoro in a short-lived child process and the page only plays it, so the page security rules stay as they are and a phone can listen. Speaking is not listening: the microphone stays with KAIRO's own project (Phase 6).
 
@@ -132,20 +132,20 @@ credentials         Keychain item names only; never values in config or logs
 | Suspended | Three failed runs in a row, a failed health check, or your pause | Automatic or you |
 | Removed | Grants revoked, credential deleted, history kept | You |
 
-Today Claude Code and Codex stay at **Available, observe only** (hooks and notify). My Studio does not start either of them until a supported, authorised interface is set up (CLAUDE.md).
+Today Claude Code and Codex stay at **Available, observe only** (hooks and notify). Naveen Studio does not start either of them until a supported, authorised interface is set up (CLAUDE.md).
 
 **Skills**:
 
 1. **Discovered**: read live from approved folders (today's Skills page), with every copy and version.
 2. **Observed**: usage arrives as events (Skill tool calls from Claude Code hooks).
-3. **Signal**: a correction is linked to a skill or topic. Sources, in order: Claude's `feedback` memory notes, corrections you mark in My Studio, then (only after opt-in) prompt text.
-4. **Proposal**: three or more signals on one theme within 30 days make a proposal: a draft change kept in My Studio's database (`skill_proposals`, built 6 Dec), with the evidence linked. Never written into a skills folder before it is approved and installed, and then only into a personal skills folder (`<Claude profile>/skills/`); project folders stay read-only.
+3. **Signal**: a correction is linked to a skill or topic. Sources, in order: Claude's `feedback` memory notes, corrections you mark in Naveen Studio, then (only after opt-in) prompt text.
+4. **Proposal**: three or more signals on one theme within 30 days make a proposal: a draft change kept in Naveen Studio's database (`skill_proposals`, built 6 Dec), with the evidence linked. Never written into a skills folder before it is approved and installed, and then only into a personal skills folder (`<Claude profile>/skills/`); project folders stay read-only.
 5. **Tested**: a checklist and test prompts; with an authorised agent, a dry run in a throwaway folder, results attached. Untested proposals cannot be approved.
 6. **Approved → Installed**: you choose the target folder; the old version is backed up and the new version recorded.
 7. **Monitored**: corrections after install are counted against the new version.
 8. **Rolled back / Retired**: one click restores the backup.
 
-My Studio never edits CLAUDE.md, AGENTS.md or any agent's instructions by itself. It can only propose a change for you to apply.
+Naveen Studio never edits CLAUDE.md, AGENTS.md or any agent's instructions by itself. It can only propose a change for you to apply.
 
 ## 8. Migration and rollback
 
@@ -154,4 +154,4 @@ My Studio never edits CLAUDE.md, AGENTS.md or any agent's instructions by itself
 - **Feature flags.** `system/configurations/features.json`. Every new module ships off and is switched on after its acceptance tests.
 - **Rollback, in order:** (1) switch the flag off; (2) if the schema is the problem: stop the service, export events written since the backup to JSON Lines, check out the previous tag, restore the pre-migration backup, start, re-import the export.
 - **Recovery is tested.** A unit test restores a backup into a temporary folder and compares row counts and the integrity check. A guided restore in Settings follows in Phase 0.
-- **Outside the repo.** Hook and LaunchAgent installers keep a backup of the file they change and add only entries marked as My Studio's, so uninstalling removes exactly those.
+- **Outside the repo.** Hook and LaunchAgent installers keep a backup of the file they change and add only entries marked as Naveen Studio's, so uninstalling removes exactly those.

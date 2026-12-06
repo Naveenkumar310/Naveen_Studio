@@ -1,5 +1,5 @@
 /*
- * My Studio light mode, "Sky" (owner's reference, 6 Dec: a travel app over a blue sky with white clouds).
+ * Naveen Studio light mode, "Sky" (owner's reference, 6 Dec: a travel app over a blue sky with white clouds).
  * Hero screens become a deep blue sky with real-looking cumulus (app/sky/*.svg) and white type; anything that
  * sits on clouds is frosted white glass with navy ink; the main button is a white pill. Still one accent: blue.
  * Every rule here is scoped to [data-theme=light], so the dark look in glow.css is untouched.

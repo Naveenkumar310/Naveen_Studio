@@ -116,7 +116,7 @@ test('Claude Code: connect, events through the real hook, filed by folder, live 
     const key = fs.readFileSync(keyFile, 'utf8');
     assert.equal((await request('POST', '/api/events', { body: { kind: 'turn.end' }, headers: { Authorization: 'Bearer ' + key, Origin: 'http://127.0.0.1:5173' } })).status, 403);
 
-    // My Studio not answering: the hook still exits at once, keeps the event, and it is imported later.
+    // Naveen Studio not answering: the hook still exits at once, keeps the event, and it is imported later.
     const down = await runHook(['claude', src, '--root', root, '--port', '1'], { hook_event_name: 'Stop', session_id: 's-1', cwd: '/tmp/site' });
     assert.equal(down.code, 0);
     assert.ok(down.ms < 1500, `took ${down.ms} ms`);
@@ -158,7 +158,7 @@ test('a connected profile adds its memory and skills; Codex gets one notify line
     assert.ok(fs.existsSync(path.join(home, '.claude-work/settings.json')), 'hooks were added to a new settings file');
     const src = (await request('GET', '/api/sources')).body.sources.find(s => s.id === work.id).source;
     await request('POST', `/api/sources/${src}/disconnect`);
-    assert.equal(fs.existsSync(path.join(home, '.claude-work/settings.json')), false, 'a settings file My Studio created is removed again');
+    assert.equal(fs.existsSync(path.join(home, '.claude-work/settings.json')), false, 'a settings file Naveen Studio created is removed again');
     assert.ok(!(await request('GET', '/api/memory')).body.folders.some(f => f.label.includes('.claude-work')));
 
     const toml = path.join(home, '.codex/config.toml'), original = fs.readFileSync(toml, 'utf8');
@@ -188,7 +188,7 @@ test('settings files that are not plain JSON, or a Codex that already notifies, 
     assert.deepEqual(findSources(home).map(s => s.label), ['~/Library/Application Support/Claude Profiles'], 'folders without Claude files are not offered');
 });
 
-test('reports that reach a project and My Studio’s own activity are events too (Morning decisions: tests/morning.test.js)', async t => {
+test('reports that reach a project and Naveen Studio’s own activity are events too (Morning decisions: tests/morning.test.js)', async t => {
     const { studio, request } = await server(t);
     await request('POST', '/api/w/personal/projects', { body: { name: 'Fresh' } });
     const report = { repo: { path: '/tmp/site', name: 'site' }, summary: 'Built the hero', git: { branch: 'main' }, deploys: [], docs: [] };

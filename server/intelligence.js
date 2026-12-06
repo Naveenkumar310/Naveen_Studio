@@ -189,7 +189,7 @@ Rules:
     }
     const briefings = new Map();   // workspace → { hash, text, at, ms } | { hash, pending } | { hash, skipped }
     const NUM = ['Nothing', 'One thing', 'Two things', 'Three things', 'Four things', 'Five things', 'Six things', 'Seven things', 'Eight things', 'Nine things', 'Ten things'];
-    /** The opening is fixed by My Studio (a small model gets numbers wrong); the model adds what matters most. */
+    /** The opening is fixed by Naveen Studio (a small model gets numbers wrong); the model adds what matters most. */
     const opening = n => n === 0 ? 'Nothing needs you' : n <= 10 ? `${NUM[n]} need${n === 1 ? 's' : ''} you` : `${n} things need you`;
     const okSentence = (t, start) => {
         const words = t.split(/\s+/).filter(Boolean).length;
@@ -213,7 +213,7 @@ Use only the facts given. Keep project names exactly as written, even ones that 
                 : `Nothing needs you today.\nAlso:\n${context.map(f => '- ' + f).join('\n')}\n\nWrite the sentence. Begin with exactly "${start}" and then say the most interesting thing.`;
             try {
                 const out = await llm.chat({ system, user: ask, maxTokens: 70, temperature: 0.2 });
-                // One sentence only, and project names as written (a small model turns "My Studio" into "Your Studio").
+                // One sentence only, and project names as written (a small model turns a project called "My Notes" into "Your Notes").
                 let text = out.text.replace(/["“”]/g, '').split('\n')[0].trim().split(/(?<=[.!?])\s+/)[0];
                 for (const { name } of db.prepare('SELECT name FROM projects WHERE workspace=?').all(w))
                     if (/^My\s/.test(name)) text = text.split('Your ' + name.slice(3)).join(name);
@@ -256,7 +256,7 @@ Use only the facts given. Keep project names exactly as written, even ones that 
         let intro = '';
         const gate = enabled(w) ? await allow('background') : { ok: false };
         if (gate.ok) { try { intro = (await llm.chat({ system: 'Write two plain sentences summing up the owner’s week from these numbers. No advice, no emojis, nothing that is not in the numbers.', user: rows.join('\n') + (kept ? `\n- ${kept} memories kept` : ''), maxTokens: 100 })).text.split('\n')[0]; } catch { intro = ''; } }
-        const content = `# Week of ${fmt(start)} – ${fmt(end)}\n\n${intro ? intro + '\n\n' : ''}## What moved\n\n${rows.join('\n') || '- Nothing was reported this week.'}\n\n## Also\n\n- ${list.filter(e => e.kind === 'report.received').length} reports and ${new Set(list.filter(e => e.payload.session).map(e => e.actor + e.payload.session)).size} agent sessions in all\n- ${kept} ${kept === 1 ? 'memory' : 'memories'} kept\n\n_A draft written by My Studio${intro ? ' with the local model' : ''}. Edit it or delete it; it is not sent anywhere._\n`;
+        const content = `# Week of ${fmt(start)} – ${fmt(end)}\n\n${intro ? intro + '\n\n' : ''}## What moved\n\n${rows.join('\n') || '- Nothing was reported this week.'}\n\n## Also\n\n- ${list.filter(e => e.kind === 'report.received').length} reports and ${new Set(list.filter(e => e.payload.session).map(e => e.actor + e.payload.session)).size} agent sessions in all\n- ${kept} ${kept === 1 ? 'memory' : 'memories'} kept\n\n_A draft written by Naveen Studio${intro ? ' with the local model' : ''}. Edit it or delete it; it is not sent anywhere._\n`;
         const doc = store.save(w, { title: `Week of ${fmt(start)} – ${fmt(end)}`, content, category: 'Documents', tags: 'weekly summary, draft' });
         return { id: doc.id, title: doc.title, withModel: !!intro };
     }

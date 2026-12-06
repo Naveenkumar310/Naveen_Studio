@@ -6,7 +6,7 @@
 
 | Source | Status | Notes |
 | --- | --- | --- |
-| close-session (Claude Code skill) | One-way reports | Runs `bin/studio-report.mjs` after committing. My Studio never runs Claude Code. |
+| close-session (Claude Code skill) | One-way reports | Runs `bin/studio-report.mjs` after committing. Naveen Studio never runs Claude Code. |
 | Git | Read by the reporter in the project folder | Branch, commit, today's commits, unpushed/uncommitted counts, remote URL without credentials. |
 | GitHub | `git fetch` over SSH by Morning Pull | No API, no token. `gh` is not installed. |
 | Cloudflare (Wrangler) | Deploy links from Wrangler's output file | Needs `WRANGLER_OUTPUT_FILE_DIRECTORY` at deploy time. No token stored. |
@@ -37,11 +37,11 @@ credentials         Keychain item names only
 | read | fetch data from the source (API reads) | off |
 | propose | create drafts and approvals; changes nothing | off |
 | context | hand context to an agent session (e.g. a SessionStart hook) | off |
-| act-local | change My Studio's own data | on for My Studio's own jobs |
+| act-local | change Naveen Studio's own data | on for Naveen Studio's own jobs |
 | act-project | change a linked project folder (Pull, Merge) | asks every time |
 | act-external | send or write outside this Mac (message, API write) | asks every time; some actions never allowed (below) |
 
-**Never allowed for any adapter, with or without approval in a job:** commit, push, merge on a remote, delete branches, delete files in project folders, rewrite agent instructions (CLAUDE.md, AGENTS.md, skills). These stay things you do yourself; My Studio may prepare them as drafts.
+**Never allowed for any adapter, with or without approval in a job:** commit, push, merge on a remote, delete branches, delete files in project folders, rewrite agent instructions (CLAUDE.md, AGENTS.md, skills). These stay things you do yourself; Naveen Studio may prepare them as drafts.
 
 ## 3. Proposed integrations
 
@@ -51,7 +51,7 @@ credentials         Keychain item names only
 - **How:** a small `bin/studio-hook.mjs` keeps only allowed fields and posts them to `POST /api/events` with that source's token. It always exits 0, gives up after about 100 ms and spools to `system/outbox/events/` if the service does not answer, so it can never slow Claude down.
 - **Collected by default (meta):** SessionStart, SessionEnd, Stop, PostToolUse tool names (including which skill was used), working folder, times. **Not collected by default:** prompt text (UserPromptSubmit), tool inputs and outputs. They are added only with the per-workspace opt-in (decision D3), and secrets are masked first.
 - **Never:** reading transcript files or Claude's private session storage.
-- **Profiles:** this Mac has three Claude configuration folders. You choose which ones; the installer adds My Studio's entries next to existing hooks (another app already registers hooks for every event), keeps a backup and removes only its own entries on uninstall.
+- **Profiles:** this Mac has three Claude configuration folders. You choose which ones; the installer adds Naveen Studio's entries next to existing hooks (another app already registers hooks for every event), keeps a backup and removes only its own entries on uninstall.
 - **Health:** a test event from the installed hook arrives within 2 seconds.
 - **Context (later, opt-in per workspace):** a SessionStart hook may add up to 2 KB of context: the project's last report, open decisions and approved memories for that project. It never adds instructions.
 - **Execution:** none. Starting Claude Code needs a supported interface (the Agent SDK with an API key, or the headless CLI) and your explicit authorisation (CLAUDE.md).
@@ -92,16 +92,16 @@ credentials         Keychain item names only
 
 - **Today:** KAIRO has no API for other programs; it is a voice service with its own command router. It has never run on this Mac. [Observed: KAIRO's notes as copied by the reporter]
 - **Proposed contract (needs a small change in the KAIRO repository; that change needs your approval):**
-  - KAIRO → My Studio: `POST /api/voice/utterance` `{ text, lang: "en" | "ta" | "mixed", confidence, at }` → `{ speak, lang, actions: [{ id, label, needsConfirm }], followUp }`; then `POST /api/voice/confirm` `{ actionId, confirmed }`.
-  - My Studio → KAIRO: `POST /speak` `{ text, lang }`, `POST /listen` (push to talk from the voice button), `GET /health` `{ micReady, recogniser, model }`.
+  - KAIRO → Naveen Studio: `POST /api/voice/utterance` `{ text, lang: "en" | "ta" | "mixed", confidence, at }` → `{ speak, lang, actions: [{ id, label, needsConfirm }], followUp }`; then `POST /api/voice/confirm` `{ actionId, confirmed }`.
+  - Naveen Studio → KAIRO: `POST /speak` `{ text, lang }`, `POST /listen` (push to talk from the voice button), `GET /health` `{ micReady, recogniser, model }`.
   - Both directions on 127.0.0.1 with a token from the Keychain.
-- **Who does what:** KAIRO owns the microphone, recognition and the voice. My Studio owns knowledge, permissions and actions. Device commands KAIRO already has (open an app, Music) stay in KAIRO.
-- **English, Tamil and mixed:** KAIRO's multilingual Whisper model detects the language. My Studio first matches a fixed phrase table for the 20 most-used commands in English, Tamil script and romanised Tamil, then falls back to the local model. Accuracy is measured on 50 phrases you record (ROADMAP.md, Phase 6).
+- **Who does what:** KAIRO owns the microphone, recognition and the voice. Naveen Studio owns knowledge, permissions and actions. Device commands KAIRO already has (open an app, Music) stay in KAIRO.
+- **English, Tamil and mixed:** KAIRO's multilingual Whisper model detects the language. Naveen Studio first matches a fixed phrase table for the 20 most-used commands in English, Tamil script and romanised Tamil, then falls back to the local model. Accuracy is measured on 50 phrases you record (ROADMAP.md, Phase 6).
 
 ### Figma (read)
 
 - **Interface:** Figma REST API with a personal access token in the Keychain: file versions and comments for files you list per project, shown on the project page.
-- **Not:** reusing Claude's Figma connector. Its sign-in belongs to Claude, not to My Studio.
+- **Not:** reusing Claude's Figma connector. Its sign-in belongs to Claude, not to Naveen Studio.
 
 ### macOS
 
@@ -109,8 +109,8 @@ credentials         Keychain item names only
 
 ### BuildLadder (curated knowledge)
 
-- **Status:** not found on this Mac or in My Studio's data (decision D5). [Observed]
-- **Contract regardless of form:** a source you approve, imported on demand or by a weekly job into `learning_items` and Library knowledge, read-only, treated as untrusted text. My Studio works the same when it is missing; it is never needed at runtime.
+- **Status:** not found on this Mac or in Naveen Studio's data (decision D5). [Observed]
+- **Contract regardless of form:** a source you approve, imported on demand or by a weekly job into `learning_items` and Library knowledge, read-only, treated as untrusted text. Naveen Studio works the same when it is missing; it is never needed at runtime.
 
 ### Phone access
 

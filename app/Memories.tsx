@@ -3,7 +3,7 @@ import { Check, Download, RefreshCw, Search, X } from 'lucide-react';
 import { MemoryPage } from './Memory';
 import { api, ago, message } from './model';
 
-// Memory (studio-os Phase 4): what My Studio may remember for this workspace. Suggestions come from Claude's
+// Memory (studio-os Phase 4): what Naveen Studio may remember for this workspace. Suggestions come from Claude's
 // notes and from decisions in handoff notes; nothing is kept without your yes, and every item shows where it
 // came from and when. Claude's own notes stay read-only in the third tab.
 
@@ -83,7 +83,7 @@ export function MemoriesPage({ workspace, workspaceName, start = 'kept', notify 
         </li>)}</ul>;
 
     return <div className="memories">
-        <section className="hero compact"><h1>Memory</h1><p>What My Studio may remember for {workspaceName}. Nothing is kept without your yes.</p>
+        <section className="hero compact"><h1>Memory</h1><p>What Naveen Studio may remember for {workspaceName}. Nothing is kept without your yes.</p>
             <div className="button-row hero-actions"><button className="button" onClick={look}><RefreshCw size={15} /> Look for new</button>
                 <a className="button" href={`/api${base}/export`} download><Download size={15} /> Export</a></div></section>
         <div className="segmented mem-tabs" role="tablist" aria-label="Memory">

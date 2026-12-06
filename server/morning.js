@@ -15,7 +15,7 @@ const BASE_ENV = {
 };
 const SSH = 'ssh -o BatchMode=yes -o ConnectTimeout=15';
 
-// What My Studio may ask git to do. Checking only reads (and fetches remote-tracking refs). Nothing ever pushes,
+// What Naveen Studio may ask git to do. Checking only reads (and fetches remote-tracking refs). Nothing ever pushes,
 // commits, rebases, resets or deletes; a merge happens only for the owner's own Pull or Merge press (owner: true).
 // Scheduled jobs reach git only through inspect(), which never passes owner, so a job cannot change a folder.
 const READ_ONLY = new Set(['fetch', 'rev-parse', 'symbolic-ref', 'remote', 'status', 'rev-list', 'log', 'diff', 'for-each-ref', 'config']);
@@ -27,7 +27,7 @@ export function gitAllowed(args, { owner = false } = {}) {
 }
 
 export function git(cwd, args, { timeout = 30000, env = {}, owner = false } = {}) {
-    if (!gitAllowed(args, { owner })) return Promise.resolve({ ok: false, stdout: '', stderr: `My Studio does not run "git ${args[0]}"`, timedOut: false, refused: true });
+    if (!gitAllowed(args, { owner })) return Promise.resolve({ ok: false, stdout: '', stderr: `Naveen Studio does not run "git ${args[0]}"`, timedOut: false, refused: true });
     return new Promise(resolve => {
         execFile('git', ['-c', 'core.quotePath=false', ...args], {
             cwd, timeout, maxBuffer: 32 * 1024 * 1024,

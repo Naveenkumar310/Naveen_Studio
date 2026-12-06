@@ -38,7 +38,7 @@ export function SkillProposals({ workspace, notify }: { workspace: string; notif
                     <ol className="proposal-tests">{p.tests.map((t, i) => <li key={i}><span>{t.prompt}</span>
                         <span className="button-row"><button className={'button sm' + (t.result === 'passed' ? ' dark' : '')} onClick={() => act(() => api(`${base}/${p.id}/test`, { index: i, result: 'passed' }), 'Recorded: passed.')}><Check size={14} /> Passed</button>
                             <button className={'button sm' + (t.result === 'failed' ? ' dark' : '')} onClick={() => act(() => api(`${base}/${p.id}/test`, { index: i, result: 'failed' }), 'Recorded: failed. It cannot be approved like this.')}><X size={14} /> Failed</button></span></li>)}</ol>
-                    <p className="muted fine">To try it before installing, copy the change into the skill in a test session yourself; My Studio never runs Claude.</p></>}
+                    <p className="muted fine">To try it before installing, copy the change into the skill in a test session yourself; Naveen Studio never runs Claude.</p></>}
                 <div className="button-row proposal-actions">
                     {p.status === 'tested' && <button className="button dark" onClick={() => act(() => api(`${base}/${p.id}/approve`, {}), 'Approved. Install it when you are ready.')}>Approve</button>}
                     {p.status === 'approved' && <>

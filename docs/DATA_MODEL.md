@@ -30,7 +30,7 @@ Voices (Phase 6a): settings in `system/configurations/voice.json` (on/off, read 
 | Table | Key columns | Notes |
 | --- | --- | --- |
 | **events** | id, uid (unique), workspace, project?, source, kind, at, actor, subject, payload (JSON), sensitivity (`meta` or `content`), dedupe_key (unique) | Append-only. Indexes on (workspace, at), (workspace, project, at), (kind, at). Every source writes here first. |
-| **sources** | id, workspace, kind (`project-folder`, `claude-profile`, `codex`, `kairo`, `buildladder`), label, root fingerprint, status, granted_at, revoked_at | The approved places My Studio may observe. Paths are kept as given by you, never typed in by a client. |
+| **sources** | id, workspace, kind (`project-folder`, `claude-profile`, `codex`, `kairo`, `buildladder`), label, root fingerprint, status, granted_at, revoked_at | The approved places Naveen Studio may observe. Paths are kept as given by you, never typed in by a client. |
 | **memory** | id, workspace, kind (`preference`, `decision`, `fact`, `correction`, `project-note`), text, status (`candidate`, `approved`, `archived`, `rejected`), confidence, created, approved_at, last_used, use_count, review_after, expires_at, supersedes | With `memory_search` (FTS5) and **memory_sources** (memory → event, many to many) so every item shows where it came from and when. |
 | **approvals** | id, workspace, kind (`folder-link`, `memory`, `skill-proposal`, `job-action`, `outbound`), subject, payload, requested_by (run), requested_at, expires_at, decision, decided_at | One queue behind "Needs you". |
 | **grants** | id, workspace, adapter, capabilities (JSON), scope (JSON: folders, repositories), granted_at, expires_at, revoked_at | What each adapter may do in one workspace. |
@@ -40,7 +40,7 @@ Voices (Phase 6a): settings in `system/configurations/voice.json` (on/off, read 
 | **skill_proposals** | id, workspace, skill_key, title, draft_path, evidence (JSON), status (`draft`, `tested`, `approved`, `installed`, `rejected`, `rolled-back`), test_results (JSON), target, backup_path, created, decided | Skill lifecycle (ARCHITECTURE.md §7). |
 | **research** | id, workspace, question, answer, sources (JSON), provider, created | Saved research with citations. |
 | **learning_items** | id, workspace, source (`buildladder`, `correction`, `skill`, `manual`), title, ref, status, due, reviewed_at, interval_days | Growth and learning reviews (spaced intervals). |
-| **audit_log** | id, at, actor (`you`, a job, an adapter), workspace, action, target, result | Append-only record of every permission decision and every action outside My Studio's own data. |
+| **audit_log** | id, at, actor (`you`, a job, an adapter), workspace, action, target, result | Append-only record of every permission decision and every action outside Naveen Studio's own data. |
 | **migrations** | version, name, applied_at, backup_path | Schema history, next to `PRAGMA user_version`. |
 
 The `activity` table stays during the change-over and becomes a view over `events` once the screens read events.
@@ -61,7 +61,7 @@ capture ─► candidate ─► (you) approve / edit / reject ─► approved �
 6. **Archive.** No longer used as context; still searchable when you ask.
 7. **Delete.** Removes the memory and its search entry. "Forget everywhere" also deletes the source events. Export everything as JSON at any time.
 
-**Claude memory notes.** Mirrored read-only from every approved Claude profile, as source events. My Studio never writes into a Claude profile. A note maps to a workspace only through a folder you already linked. Notes from folders you did not link wait unfiled, like the Inbox, and are never assigned automatically.
+**Claude memory notes.** Mirrored read-only from every approved Claude profile, as source events. Naveen Studio never writes into a Claude profile. A note maps to a workspace only through a folder you already linked. Notes from folders you did not link wait unfiled, like the Inbox, and are never assigned automatically.
 
 **Scope.** Memory belongs to exactly one workspace. A preference about you (for example "short answers", "reply in Tamil when I speak Tamil") can be marked for both workspaces only by you, and only `preference` items can be marked that way. Project content never crosses.
 
@@ -71,7 +71,7 @@ capture ─► candidate ─► (you) approve / edit / reject ─► approved �
 | --- | --- | --- |
 | `meta` events (type, time, folder, tool names, counts) | 2 years, then summarised per week | Small. Replay and weekly summaries read these. |
 | `content` events (prompt text, answers, transcribed voice) | 30 days unless promoted to memory | Only stored after the per-workspace opt-in (decision D3). Secrets are masked before storage (token-shaped strings, keys, `.env`-style lines). |
-| Audio | Never stored by My Studio | KAIRO deletes clips after recognition (its README). |
+| Audio | Never stored by Naveen Studio | KAIRO deletes clips after recognition (its README). |
 | job_runs | 90 days, failures 1 year | |
 | audit_log | Never deleted automatically | |
 | Backups | Last 7 daily, 4 weekly, plus every pre-migration backup until the next release | Encrypted archive once Phase 0 adds a Keychain-held key. |

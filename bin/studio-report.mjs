@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Sends an end-of-day report for the current project folder to My Studio on this Mac.
-// Usage: node "<My Studio>/bin/studio-report.mjs" [options]   (run inside the project folder)
+// Sends an end-of-day report for the current project folder to Naveen Studio on this Mac.
+// Usage: node "<Naveen Studio>/bin/studio-report.mjs" [options]   (run inside the project folder)
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { buildReport } from '../reporter/collect.js';
 
 const studioRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const HELP = `Send today's project snapshot to My Studio.
+const HELP = `Send today's project snapshot to Naveen Studio.
 
   --summary "text"        What was done today (shown on the project timeline)
   --summary-file <file>   Read the summary from a file
@@ -23,8 +23,8 @@ const HELP = `Send today's project snapshot to My Studio.
   --dry-run               Show what would be sent, send nothing
   --json                  Print the result as JSON
 
-Only folders you have linked in My Studio go straight into a project. Reports from other
-folders wait in My Studio's Inbox until you choose a project for them.`;
+Only folders you have linked in Naveen Studio go straight into a project. Reports from other
+folders wait in Naveen Studio's Inbox until you choose a project for them.`;
 
 function parseArgs(argv) {
     const o = { links: [], docs: [] };
@@ -55,7 +55,7 @@ function parseArgs(argv) {
 
 async function capture(url) {
     let playwright;
-    try { playwright = createRequire(path.join(studioRoot, 'package.json'))('playwright'); } catch { return { error: 'Playwright is not installed in My Studio' }; }
+    try { playwright = createRequire(path.join(studioRoot, 'package.json'))('playwright'); } catch { return { error: 'Playwright is not installed in Naveen Studio' }; }
     let browser;
     try {
         try { browser = await playwright.chromium.launch({ channel: 'chrome', headless: true }); } catch { browser = await playwright.chromium.launch({ headless: true }); }
@@ -122,16 +122,16 @@ async function main() {
         result = { status: 'outbox', problem, file };
     }
     const message = result.status === 'linked'
-        ? `My Studio: saved today's report for ${report.repo.name} to the project “${result.project}” (${result.workspace}).`
+        ? `Naveen Studio: saved today's report for ${report.repo.name} to the project “${result.project}” (${result.workspace}).`
         : result.status === 'inbox'
-            ? `My Studio: ${report.repo.name} is not linked to a project yet. The report is waiting in My Studio's Inbox; choose its project there and future reports will go straight in.`
-            : `My Studio: ${result.problem}, so the report was saved to the outbox. It will be imported when My Studio next starts.`;
+            ? `Naveen Studio: ${report.repo.name} is not linked to a project yet. The report is waiting in Naveen Studio's Inbox; choose its project there and future reports will go straight in.`
+            : `Naveen Studio: ${result.problem}, so the report was saved to the outbox. It will be imported when Naveen Studio next starts.`;
     if (o.json) console.log(JSON.stringify({ ...result, message, notes }));
     else console.log([message, ...notes].join('\n'));
     return 0;
 }
 
 main().then(code => process.exit(code)).catch(e => {
-    console.error(`My Studio report failed: ${e.message}`);
+    console.error(`Naveen Studio report failed: ${e.message}`);
     process.exit(1);
 });

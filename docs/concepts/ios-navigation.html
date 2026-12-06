@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050506">
-<title>My Studio · iPhone and iPad navigation</title>
+<title>Naveen Studio · iPhone and iPad navigation</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wdth,wght,ROND@6..144,25..151,1..1000,0..100&display=swap">
 <style>
-/* My Studio on iPhone and iPad: three ways to move around, all clickable.
+/* Naveen Studio on iPhone and iPad: three ways to move around, all clickable.
    A Home Screen: live widgets that open from where they sit; swipe up on the bottom bar to go home.
    B Ask: one bar goes anywhere; pages open as sheets you swipe down (iPad: sideways) to close.
    C Spaces: big cards you swipe between; the sheet below holds what is inside.
@@ -595,7 +595,7 @@ mark { background: none; color: var(--blue); font-weight: 700; }
 </head>
 <body>
 <header class="chrome">
-  <div class="brand"><span class="gl sm accent">S</span><span><b>My Studio</b><small>iPhone &amp; iPad navigation · concept</small></span></div>
+  <div class="brand"><span class="gl sm accent">S</span><span><b>Naveen Studio</b><small>iPhone &amp; iPad navigation · concept</small></span></div>
   <div class="segc" data-dirsel role="group" aria-label="Direction">
     <button data-v="A">A<span class="long"> · Home Screen</span></button><button data-v="B">B<span class="long"> · Ask</span></button><button data-v="C">C<span class="long"> · Spaces</span></button><i class="thumb"></i>
   </div>
@@ -816,9 +816,9 @@ const DESC = {
 };
 const TYPE = { user: 'About you', feedback: 'How to work', project: 'Project', reference: 'Reference' };
 const NOTES = [
-  { id: 'n1', place: 'My Studio', type: 'feedback', t: 'Design direction', d: 'Keep the drawer cards. Show 2–3 directions before any layout change.', when: 'Today', why: 'A full redesign was reverted the same day.', how: 'Make clickable local mock-ups first and build only the one picked.' },
-  { id: 'n2', place: 'My Studio', type: 'feedback', t: 'Mock-ups are local HTML', d: 'Concepts live in docs/concepts and open in the browser.', when: 'Today', why: 'Easier to open and keep next to the code.', how: 'One standalone file, checked at phone, tablet and desktop widths.' },
-  { id: 'n3', place: 'My Studio', type: 'project', t: 'How to run', d: 'Start My Studio.command opens it on this Mac.', when: 'Yesterday', why: 'Sessions end on other days and devices.', how: 'Wait for the service to answer before opening the browser.' },
+  { id: 'n1', place: 'Naveen Studio', type: 'feedback', t: 'Design direction', d: 'Keep the drawer cards. Show 2–3 directions before any layout change.', when: 'Today', why: 'A full redesign was reverted the same day.', how: 'Make clickable local mock-ups first and build only the one picked.' },
+  { id: 'n2', place: 'Naveen Studio', type: 'feedback', t: 'Mock-ups are local HTML', d: 'Concepts live in docs/concepts and open in the browser.', when: 'Today', why: 'Easier to open and keep next to the code.', how: 'One standalone file, checked at phone, tablet and desktop widths.' },
+  { id: 'n3', place: 'Naveen Studio', type: 'project', t: 'How to run', d: 'Start Naveen Studio.command opens it on this Mac.', when: 'Yesterday', why: 'Sessions end on other days and devices.', how: 'Wait for the service to answer before opening the browser.' },
   { id: 'n4', place: 'Billing API', type: 'project', t: 'Invoice rounding', d: 'Round each line, never only the total.', when: 'Monday', why: 'Totals drifted by a cent on long invoices.', how: 'Use the shared money helper in src/invoices.' },
   { id: 'n5', place: 'Travel Notes', type: 'user', t: 'Writing voice', d: 'Short sentences, first person, no emoji.', when: 'Sunday', why: 'The site reads like a diary.', how: 'Keep captions under 12 words.' },
   { id: 'n6', place: 'Web Dashboard', type: 'reference', t: 'Charts', d: 'One series per chart, and a table view for each.', when: '28 Nov', why: 'Two y-axes confused readers.', how: 'Accent for the current period, grey for context.' }
@@ -954,7 +954,7 @@ function deck(el, nav) {
 }
 function taskList(ts) {
   return `<div class="list">${ts.map(t => { const p = t.p && pj(t.p); return `<div class="trow" data-task="${t.id}"><div class="trow-acts"><button class="later" data-later>Later</button><button class="done" data-done>Done</button></div>
-    <div class="trow-main"><button class="tick" aria-label="Mark “${esc(t.t)}” done">${TICK}</button><span><b>${t.t}</b><small>${p ? p.name : 'My Studio'} · ${t.due}</small></span></div></div>`; }).join('')}</div>`;
+    <div class="trow-main"><button class="tick" aria-label="Mark “${esc(t.t)}” done">${TICK}</button><span><b>${t.t}</b><small>${p ? p.name : 'Naveen Studio'} · ${t.due}</small></span></div></div>`; }).join('')}</div>`;
 }
 function taskRows(el, nav) {
   $$('.trow', el).forEach(r => {
@@ -1055,7 +1055,7 @@ const PAGES = {
   },
   memory: () => ({
     title: 'Memory',
-    body: `<label class="field">${ic('search')}<input placeholder="Search notes" aria-label="Search notes"></label><div class="chips-row">${['All', 'My Studio', 'Billing API', 'Web Dashboard', 'Travel Notes'].map((c, i) => `<button class="chip ${i ? '' : 'on'}" data-place="${c}">${c}</button>`).join('')}</div>
+    body: `<label class="field">${ic('search')}<input placeholder="Search notes" aria-label="Search notes"></label><div class="chips-row">${['All', 'Naveen Studio', 'Billing API', 'Web Dashboard', 'Travel Notes'].map((c, i) => `<button class="chip ${i ? '' : 'on'}" data-place="${c}">${c}</button>`).join('')}</div>
       <div class="notes">${NOTES.map(n => `<button class="note card" data-go="note:${n.id}" data-place="${n.place}"><span class="note-top"><b>${n.t}</b><span class="chip type-${n.type}">${TYPE[n.type]}</span></span><span class="note-d">${n.d}</span><small>${n.place} · ${n.when}</small></button>`).join('')}</div>`,
     mount(el) {
       let place = 'All'; const input = $('input', el);
@@ -1304,7 +1304,7 @@ function shellB(screen, dev) {
   const pad = dev === 'pad';
   const sec = (title, go) => `<div class="sec-h"><b>${title}</b>${go ? `<button class="link" data-open="${go}">See All</button>` : ''}</div>`;
 
-  const tasksCard = `<div class="bcard card tB">${TASKS.slice(0, 3).map(t => `<div class="btask"><button class="tick" aria-label="Mark “${esc(t.t)}” done">${TICK}</button><span><b>${t.t}</b><small>${t.p ? pj(t.p).name : 'My Studio'} · ${t.due}</small></span></div>`).join('')}</div>`;
+  const tasksCard = `<div class="bcard card tB">${TASKS.slice(0, 3).map(t => `<div class="btask"><button class="tick" aria-label="Mark “${esc(t.t)}” done">${TICK}</button><span><b>${t.t}</b><small>${t.p ? pj(t.p).name : 'Naveen Studio'} · ${t.due}</small></span></div>`).join('')}</div>`;
   const screensRow = `<div class="shots-row">${PROJECTS.slice(0, 5).map(p => `<button class="sr" data-open="project:${p.id}">${shot(p.screens[0], 0)}<b>${p.name}</b><small>${p.updated}</small></button>`).join('')}</div>`;
   const skillsCard = `<button class="bcard card sB" data-open="skills">${FOLDERS.map(f => `<span class="sB-f">${libArt(f.skills)}<small>${f.name}</small></span>`).join('')}</button>`;
   const activityCard = `<div class="bcard card">${ACTIVITY.slice(0, 3).map(a => `<span class="fe">${a.who === 'Studio' ? '<span class="gl xs">S</span>' : av(a.who, 30)}<span><b>${a.who}</b> <span class="muted">${a.what}</span> <b>${a.obj}</b><small>${a.when}</small></span></span>`).join('')}</div>`;
@@ -1394,7 +1394,7 @@ const SPACES = [
   { id: 'projects', aura: ['ribbon', 'dots'], name: 'Projects', kicker: 'Projects', title: 'A new screen in Web Dashboard', line: 'Sana shipped the usage screen 12 minutes ago.', who: ['Sana'], meta: '7 projects · 3 live', cta: ['plus', 'New project', 'Link a folder from the Inbox'] },
   { id: 'tasks', aura: ['flame', 'grain'], name: 'Tasks', kicker: 'Tasks', title: '3 things for today', line: 'Next: pick a navigation direction.', meta: '7 open', cta: ['plus', 'New task', '7 open · 3 today'] },
   { id: 'skills', aura: ['blob', 'lines'], name: 'Skills', kicker: 'Skills', title: '4 new this week', line: 'apple-design and improve-animations joined 20 others.', meta: '24 skills · 4 folders', cta: ['folder', 'Open the Design folder', '7 skills'] },
-  { id: 'memory', aura: ['ribbon', 'grain', true], name: 'Memory', kicker: 'Memory', title: '“Show 2–3 directions first.”', line: 'The latest note Claude keeps for My Studio.', meta: '18 notes · 5 places', cta: ['search', 'Search notes', '18 notes in 5 places'] },
+  { id: 'memory', aura: ['ribbon', 'grain', true], name: 'Memory', kicker: 'Memory', title: '“Show 2–3 directions first.”', line: 'The latest note Claude keeps for Naveen Studio.', meta: '18 notes · 5 places', cta: ['search', 'Search notes', '18 notes in 5 places'] },
   { id: 'inbox', aura: ['dawn', 'dots'], name: 'Inbox', kicker: 'Inbox', title: '2 reports to file', line: 'landing-site and ops-scripts sent their first report.', meta: 'Today 8:40', cta: ['inbox', 'File both reports', 'landing-site · ops-scripts'] },
   { id: 'activity', aura: ['flame', 'lines', true], name: 'Activity', kicker: 'Activity', title: '11 things happened today', line: 'Meera pushed 2 changes to Billing API at 8:12.', who: ['Meera', 'Sana', 'Ravi'], meta: '5 pushes · 2 reports', cta: ['pulse', 'Only my projects', 'Hide teammates’ events'] }
 ];

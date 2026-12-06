@@ -148,7 +148,7 @@ test('pages recover by themselves when the local service is briefly unavailable'
     await page.unroute('**/api/**');
     await expect(page.getByRole('heading', { name: greeting })).toBeVisible({ timeout: 15000 });
     await go(page, 'Guide');
-    await expect(page.getByRole('heading', { name: 'My Studio guide' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Naveen Studio guide' })).toBeVisible();
 });
 
 test('light mode: the sun button switches to the sky look, it survives a reload, and Settings offers Auto', async ({ page }) => {

@@ -1,6 +1,6 @@
 # Automations
 
-**Built (Phase 3, 6 Dec):** the engine (`server/jobs.js`) and five jobs — Morning check, Evening update, Backup, Day summary, Session reports — shown in Studio → Automations. **Still planned:** GitHub checks (need the owner's read-only tokens), learning reviews and weekly summary (Phases 5 and 8). While Start at login is on, the Morning check runs inside My Studio and its separate LaunchAgent is removed; turning Start at login off reinstalls it, so the check never stops.
+**Built (Phase 3, 6 Dec):** the engine (`server/jobs.js`) and five jobs — Morning check, Evening update, Backup, Day summary, Session reports — shown in Studio → Automations. **Still planned:** GitHub checks (need the owner's read-only tokens), learning reviews and weekly summary (Phases 5 and 8). While Start at login is on, the Morning check runs inside Naveen Studio and its separate LaunchAgent is removed; turning Start at login off reinstalls it, so the check never stops.
 
 ## 1. Job engine
 
@@ -47,7 +47,7 @@ Times are defaults you can change. Each workflow runs separately for Personal an
 | Steps | Find the project from the working folder (linked folders only) → up to 2 KB: last report summary, unfinished items, open decisions, approved memories for that project → returned to the hook |
 | Needs | context |
 | Output | `session.context.provided` (what was given, not the session's content) |
-| On failure | Nothing is added if My Studio does not answer within 300 ms. Claude Code is never slowed or blocked |
+| On failure | Nothing is added if Naveen Studio does not answer within 300 ms. Claude Code is never slowed or blocked |
 
 ### Session reports, on Claude Code session end, plus the existing close-session step
 | | |

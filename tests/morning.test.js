@@ -184,7 +184,7 @@ test('the text gives counts only, never project names or people', () => {
         { status: 'no-access', projectName: 'Locked' },
         { status: 'offline', projectName: 'Away' }] };
     const text = messageText(check);
-    assert.equal(text, '☀️ Morning Pull: 2 projects have new changes (1 needs you). Open My Studio to decide. 1 could not be checked.');
+    assert.equal(text, '☀️ Morning Pull: 2 projects have new changes (1 needs you). Open Naveen Studio to decide. 1 could not be checked.');
     for (const word of ['Secret', 'Hidden', 'Ravi', 'Locked', 'Away']) assert.ok(!text.includes(word));
     assert.equal(messageText({ folders: [{ status: 'ok', behind: 0 }] }), '☀️ Morning Pull: nothing new on GitHub today.');
     assert.match(messageText({ folders: [{ status: 'offline' }] }), /could not reach GitHub/);
@@ -253,7 +253,7 @@ test('settings: switching on installs the timer, a past time counts today as don
 });
 
 test('the morning timer file is valid and texts are sent as arguments, not inside the script', async () => {
-    const plist = agentPlist({ node: '/Users/a b/node', script: '/Users/a b/My Studio/bin/studio-morning.mjs', root: '/Users/a b/My Studio', hour: 9, minute: 0, log: '/tmp/x.log' });
+    const plist = agentPlist({ node: '/Users/a b/node', script: '/Users/a b/Naveen Studio/bin/studio-morning.mjs', root: '/Users/a b/Naveen Studio', hour: 9, minute: 0, log: '/tmp/x.log' });
     assert.match(plist, /<key>Hour<\/key><integer>9<\/integer>/);
     assert.match(plist, /<key>RunAtLoad<\/key><true\/>/);
     if (process.platform === 'darwin') {

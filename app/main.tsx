@@ -61,7 +61,7 @@ class PageBoundary extends Component<{ resetKey: string; children: ReactNode }, 
     render() {
         if (!this.state.error) return this.props.children;
         return <div className="page-error" role="alert"><h2>This page couldn’t be shown</h2><p className="muted">{this.state.error.message}</p>
-            <div className="button-row"><button className="button dark" onClick={() => this.setState({ error: null })}>Try again</button><button className="button" onClick={() => location.reload()}>Reload My Studio</button></div></div>;
+            <div className="button-row"><button className="button dark" onClick={() => this.setState({ error: null })}>Try again</button><button className="button" onClick={() => location.reload()}>Reload Naveen Studio</button></div></div>;
     }
 }
 
@@ -209,7 +209,7 @@ function App() {
         setData(prev => ({ ...prev, links: linked ? [...prev.links.filter(l => !(l.project === projectId && l.document === id)), { project: projectId, document: id }] : prev.links.filter(l => !(l.project === projectId && l.document === id)) }));
         try { await api(`${wpath}/projects/${projectId}/documents/${id}`, { linked }); } finally { await refresh(); }
     });
-    const status = offline ? { cls: 'error', short: 'Not connected', text: 'My Studio’s local service is not answering' } : sync.error ? { cls: 'error', short: 'Needs attention', text: 'Indexing needs attention: ' + sync.error } : sync.outbox ? { cls: 'error', short: 'Report problem', text: sync.outbox } : sync.paused ? { cls: 'paused', short: 'Paused', text: 'Indexing paused' } : { cls: '', short: 'Up to date', text: 'Local and up to date' };
+    const status = offline ? { cls: 'error', short: 'Not connected', text: 'Naveen Studio’s local service is not answering' } : sync.error ? { cls: 'error', short: 'Needs attention', text: 'Indexing needs attention: ' + sync.error } : sync.outbox ? { cls: 'error', short: 'Report problem', text: sync.outbox } : sync.paused ? { cls: 'paused', short: 'Paused', text: 'Indexing paused' } : { cls: '', short: 'Up to date', text: 'Local and up to date' };
     const summary = new Map(data.drawer.map(s => [s.project, s]));
     const recency = (p: Project) => summary.get(p.id)?.lastCommit || summary.get(p.id)?.reported || p.updated || p.created;
     const recentProjects = [...data.projects].sort((a, b) => recency(b).localeCompare(recency(a)));
@@ -223,15 +223,15 @@ function App() {
                 spaces={() => setSpacesOpen(true)} lock={lockable ? lockNow : undefined} badge={morning.pending + data.inbox.length} overGlow={glow} />
             <main key={page} className={'canvas' + (glow ? ' bleed' : '')}>
                 {notice && <div className="notice" role="status"><span>{notice}</span><button className="icon" onClick={() => setNotice('')} aria-label="Dismiss notice"><X size={16} /></button></div>}
-                {offline && !loading && <div className="notice offline" role="status"><span>Lost the connection to My Studio’s local service. Showing the last loaded data and retrying every few seconds.</span><button className="button" onClick={retryNow}>Retry now</button></div>}
+                {offline && !loading && <div className="notice offline" role="status"><span>Lost the connection to Naveen Studio’s local service. Showing the last loaded data and retrying every few seconds.</span><button className="button" onClick={retryNow}>Retry now</button></div>}
                 {loading ? (offline
-                    ? <div className="page-error" role="alert"><h2>My Studio’s local service isn’t answering</h2><p className="muted">It may be starting or restarting. Retrying every few seconds. If this stays, open <b>Start My Studio.command</b> and keep its Terminal window open.</p><p className="muted fine">{offline}</p><div className="button-row"><button className="button dark" onClick={retryNow}>Retry now</button></div></div>
+                    ? <div className="page-error" role="alert"><h2>Naveen Studio’s local service isn’t answering</h2><p className="muted">It may be starting or restarting. Retrying every few seconds. If this stays, open <b>Start Naveen Studio.command</b> and keep its Terminal window open.</p><p className="muted fine">{offline}</p><div className="button-row"><button className="button dark" onClick={retryNow}>Retry now</button></div></div>
                     : <div className="loading"><RefreshCw size={20} /> Opening your workspace…</div>) : <PageBoundary resetKey={`${workspace}|${page}|${selectedId}|${selectedDoc?.id || ''}`}>
                     {page === 'Morning' && <MorningPage onPending={pending => setMorning(x => ({ ...x, pending }))} openSettings={() => { go('Settings'); setTimeout(() => document.getElementById('morning-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} />}
                     {page === 'Memory' && <MemoriesPage workspace={workspace} workspaceName={workspaceName} start={memoryStart} notify={setNotice} />}
                     {page === 'Today' && <Home workspace={workspace} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')}
                         openMorning={() => go('Morning')} openGuide={() => go('Guide')} openReplay={() => go('Replay')} openAutomations={() => go('Automations')} openMemory={() => { setMemoryStart('waiting'); go('Memory'); }} openSkills={() => go('Skills')} />}
-                    {page === 'Automations' && <><PageHead title="Automations" description="What My Studio does by itself, and how each run went." /><AutomationsPage notify={setNotice} /></>}
+                    {page === 'Automations' && <><PageHead title="Automations" description="What Naveen Studio does by itself, and how each run went." /><AutomationsPage notify={setNotice} /></>}
                     {page === 'Replay' && <><PageHead title="Replay" description={`What happened in ${workspaceName}, day by day.`} />
                         <ReplayDay workspace={workspace} data={data} />
                         <Overview embedded workspace={workspace} workspaceName={workspaceName} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')} notify={setNotice} /></>}
@@ -258,10 +258,10 @@ function App() {
                         </li>)}</ul>
                         {hidden.length > 0 && <section className="card wide ws-hidden"><h3>Hidden</h3><p className="muted">Hidden workspaces keep everything. They are left out of the switcher and All Projects until you show them again.</p>
                             <div className="hidden-workspaces">{hidden.map(w => <div className="button-row" key={w.id}><b>{w.name}</b><button className="button sm" onClick={() => setHidden(w.id, false)} aria-label={`Show ${w.name} again`}>Show again</button></div>)}</div></section>}</>}
-                    {page === 'AI Agents' && <><PageHead title="AI Agents" description="What is connected to My Studio. It never starts an AI tool by itself." /><AgentsPage openSettings={() => go('Settings')} /></>}
+                    {page === 'AI Agents' && <><PageHead title="AI Agents" description="What is connected to Naveen Studio. It never starts an AI tool by itself." /><AgentsPage openSettings={() => go('Settings')} /></>}
                     {page === 'Settings' && <Settings sync={sync} setSync={setSync} data={data} workspace={workspace} run={run} notify={setNotice} refresh={refresh} />}
                     {page === 'Guide' && <article className="card guide"><SafeMarkdown>{guide}</SafeMarkdown></article>}
-                    {page === 'Developer Tools' && <><PageHead title="Developer tools" description="Where My Studio keeps its files, and the commands that run it." /><section className="card"><h3>Managed files</h3><p>Markdown lives in <code>workspaces/{workspace}/</code>; report screenshots in <code>workspaces/{workspace}/assets/</code>. Outside folders are only read: reports read linked project folders, the Skills page reads their <code>.claude/skills</code> and <code>.agents/skills</code> plus <code>~/.claude</code>, and Memory reads <code>~/.claude/projects/*/memory</code>. The one exception is Morning Pull: a folder changes only when you press Pull or Merge for it.</p><div className="command-list"><code>npm run dev</code><code>npm run build</code><code>npm test</code></div></section></>}
+                    {page === 'Developer Tools' && <><PageHead title="Developer tools" description="Where Naveen Studio keeps its files, and the commands that run it." /><section className="card"><h3>Managed files</h3><p>Markdown lives in <code>workspaces/{workspace}/</code>; report screenshots in <code>workspaces/{workspace}/assets/</code>. Outside folders are only read: reports read linked project folders, the Skills page reads their <code>.claude/skills</code> and <code>.agents/skills</code> plus <code>~/.claude</code>, and Memory reads <code>~/.claude/projects/*/memory</code>. The one exception is Morning Pull: a folder changes only when you press Pull or Merge for it.</p><div className="command-list"><code>npm run dev</code><code>npm run build</code><code>npm test</code></div></section></>}
                 </PageBoundary>}
             </main>
         </div>
@@ -320,7 +320,7 @@ function Settings({ sync, setSync, data, workspace, run, notify, refresh }: {
                 <label className="setting-select">Scan every<select value={sync.interval} onChange={e => run(async () => setSync(await api('/sync', { interval: Number(e.target.value) })))}>{[10, 30, 60, 300].map(n => <option key={n} value={n}>{n} seconds</option>)}</select></label>
                 <div className="button-row"><button className="button" onClick={() => run(async () => setSync(await api('/sync', { paused: !sync.paused })))}>{sync.paused ? <Play size={15} /> : <Pause size={15} />} {sync.paused ? 'Resume' : 'Pause'}</button><button className="button" onClick={() => run(async () => { setSync(await api('/sync', { refresh: true })); notify('Scan finished.'); })}><RefreshCw size={15} /> Scan now</button></div></section>
             <section className="card wide"><h3>Evening auto-update</h3>
-                <p className="muted">Each day after the chosen time, My Studio refreshes every linked folder that has not reported that day: git status, version, docs and Cloudflare links, plus a screenshot if the last one is more than a week old. It only runs while My Studio is open.</p>
+                <p className="muted">Each day after the chosen time, Naveen Studio refreshes every linked folder that has not reported that day: git status, version, docs and Cloudflare links, plus a screenshot if the last one is more than a week old. It only runs while Naveen Studio is open.</p>
                 <div className="button-row">
                     <label className="switch"><input type="checkbox" checked={sync.autoUpdate.enabled} onChange={e => run(async () => setSync(await api('/sync', { autoUpdate: { enabled: e.target.checked } })))} /><span />{sync.autoUpdate.enabled ? 'On' : 'Off'}</label>
                     <label className="setting-select">at<select value={sync.autoUpdate.time} disabled={!sync.autoUpdate.enabled} onChange={e => run(async () => setSync(await api('/sync', { autoUpdate: { time: e.target.value } })))}>{times.map(t => <option key={t} value={t}>{fmtTime(t)}</option>)}</select></label>
@@ -410,16 +410,16 @@ function Backups({ run, notify }: { run: (fn: () => Promise<void>) => Promise<vo
     const restore = async (name: string) => {
         if (confirm !== name) return setConfirm(name);
         setConfirm('');
-        try { await api(`/backups/${encodeURIComponent(name)}/restore`, {}); notify('Restoring. My Studio restarts and opens again in a few seconds; then enter your PIN.'); }
+        try { await api(`/backups/${encodeURIComponent(name)}/restore`, {}); notify('Restoring. Naveen Studio restarts and opens again in a few seconds; then enter your PIN.'); }
         catch (e) { notify(message(e)); }
     };
     const list = b?.backups || [];
     return <section className="card"><h3>Backups</h3>
-        <p className="muted">Copies the database, Markdown and screenshots into <code>backups/</code>. Nothing leaves this Mac. My Studio also keeps a copy by itself before every upgrade{b?.canRestore ? ', and before every restore.' : '.'}</p>
+        <p className="muted">Copies the database, Markdown and screenshots into <code>backups/</code>. Nothing leaves this Mac. Naveen Studio also keeps a copy by itself before every upgrade{b?.canRestore ? ', and before every restore.' : '.'}</p>
         <div><button className="button" onClick={() => run(async () => { const r = await api('/backup', {}); notify('Backup created: ' + r.path); load(); })}><Shield size={15} /> Create backup</button></div>
         {b?.last && <p className={b.last.ok ? 'muted fine' : 'warn'}>{b.last.ok ? `Restored ${b.last.restored} ${ago(b.last.at)}. What was there before is kept as ${b.last.safety}.` : `The last restore did not happen: ${b.last.error}`}</p>}
         {list.length > 0 && <ul className="backup-list">{list.slice(0, 5).map(x => <li key={x.name}><div><b>{new Date(x.created).toLocaleString()}</b><small>{x.kind}{x.withDocuments ? ' · with documents' : ''} · {x.name}</small></div>
             {b?.canRestore && <button className="button" onClick={() => restore(x.name)}>{confirm === x.name ? 'Restore this copy?' : 'Restore'}</button>}</li>)}</ul>}
-        {list.length > 0 && !b?.canRestore && <p className="muted">To put one back: stop My Studio, then run <code>node bin/studio-restore.mjs {list[0].name}</code> in this folder. With Start at login on, a Restore button appears here instead.</p>}
+        {list.length > 0 && !b?.canRestore && <p className="muted">To put one back: stop Naveen Studio, then run <code>node bin/studio-restore.mjs {list[0].name}</code> in this folder. With Start at login on, a Restore button appears here instead.</p>}
     </section>;
 }

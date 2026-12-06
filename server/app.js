@@ -55,14 +55,14 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const all = everywhere({ db, drawer });
     // Numbered schema steps (server/migrate.js); a checked copy is taken first when the database holds data.
     const schema = migrate(db, { backupDir: path.join(root, 'backups') });
-    // Phase 1: the event log. My Studio's own activity, reports, Morning decisions and connected agents write here.
+    // Phase 1: the event log. Naveen Studio's own activity, reports, Morning decisions and connected agents write here.
     const events = eventLog({ db });
     // A report already becomes its own event (with its summary), so its activity line is not logged twice.
     store.onLog((w, message) => { if (!message.startsWith('End-of-day report received')) events.record({ source: 'studio', kind: 'activity', workspace: w, subject: message }); });
     sources = sourcesManagement({ db, root, codeRoot, port, home, events });
     const core = service || coreService({ root, codeRoot, port });
     const quit = exit || (() => { stop(); process.exit(0); });
-    // Phase 3: every action outside My Studio's own data is written down; things waiting for the owner go to Needs you.
+    // Phase 3: every action outside Naveen Studio's own data is written down; things waiting for the owner go to Needs you.
     const audit = auditLog(db);
     const asks = approvals(db);
     const engine = jobEngine({ db, audit, asks, settingsFile: path.join(root, 'system/configurations/automations.json') });
@@ -174,7 +174,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
             fs.createReadStream(null, { fd, autoClose: true }).on('error', next).pipe(res);
         } catch (e) { next(e); }
     });
-    app.use('/api', (req, res, next) => lock.allowed(req) ? next() : res.status(401).json({ error: 'My Studio is locked', locked: true }));
+    app.use('/api', (req, res, next) => lock.allowed(req) ? next() : res.status(401).json({ error: 'Naveen Studio is locked', locked: true }));
     app.post('/api/lock/change', (req, res) => { sessionCookie(res, lock.cookie(lock.change(req, req.body?.current, req.body?.pin))); res.json({ ok: true }); });
     app.post('/api/lock/auto', (req, res) => { lock.setAutoLock(req, Number(req.body?.minutes)); res.json(lock.status(req)); });
 
@@ -308,7 +308,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const stopEvents = events.onAny(e => engine.onEvent(e));
     const engineTimer = watch ? setInterval(() => engine.check(), 15000) : null;
     // The background copy took over the morning check: the separate timer is no longer needed.
-    if (watch && byEngine()) morning.dropTimer().then(done => done && audit('studio', 'removed the separate Morning Pull timer', 'local.mystudio.morning-pull', 'the morning check now runs inside My Studio')).catch(() => { });
+    if (watch && byEngine()) morning.dropTimer().then(done => done && audit('studio', 'removed the separate Morning Pull timer', 'local.mystudio.morning-pull', 'the morning check now runs inside Naveen Studio')).catch(() => { });
     scan();
 
     const workspaceList = () => db.prepare('SELECT id, name, archived FROM workspaces').all().map(w => ({ id: w.id, name: w.name, archived: !!w.archived }));
@@ -467,7 +467,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     function localOnly(req, res, next) { return res.locals.remote ? res.status(403).json({ error: 'Only on the Mac itself' }) : next(); }
     // One-click restore: check the backup, leave a request, restart; the new process restores before opening the database.
     app.post('/api/backups/:name/restore', localOnly, (req, res, next) => {
-        if (!core.managed) return res.status(409).json({ error: 'Restoring from here needs Start at login, so My Studio can restart itself. Or stop My Studio and run node bin/studio-restore.mjs.' });
+        if (!core.managed) return res.status(409).json({ error: 'Restoring from here needs Start at login, so Naveen Studio can restart itself. Or stop Naveen Studio and run node bin/studio-restore.mjs.' });
         try { requestRestore(root, req.params.name); audit('you', 'asked to restore a backup', req.params.name); } catch (e) { return next(e); }
         res.json({ ok: true, restarting: true });
         setTimeout(quit, 300);
@@ -490,11 +490,11 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         } catch (e) { next(e); }
     });
     app.post('/api/service/restart', localOnly, (req, res) => {
-        if (!core.managed) return res.status(409).json({ error: 'My Studio is not running from Start at login' });
+        if (!core.managed) return res.status(409).json({ error: 'Naveen Studio is not running from Start at login' });
         res.json({ ok: true, restarting: true });
         setTimeout(() => core.restart().catch(quit), 300);
     });
-    // Claude Code and Codex: which are on this Mac, which are connected; connecting adds My Studio's hook entries.
+    // Claude Code and Codex: which are on this Mac, which are connected; connecting adds Naveen Studio's hook entries.
     app.get('/api/sources', (req, res) => res.json(sources.overview()));
     app.post('/api/sources/:id/connect', localOnly, (req, res, next) => { try { const o = sources.connect(req.params.id); audit('you', 'connected a source', o.sources.find(s => s.id === req.params.id)?.label || req.params.id, 'hook entry added to its settings'); res.json(o); } catch (e) { next(e); } });
     app.post('/api/sources/:id/disconnect', localOnly, (req, res, next) => { try { const o = sources.disconnect(req.params.id); audit('you', 'disconnected a source', req.params.id, 'hook entry removed'); res.json(o); } catch (e) { next(e); } });
@@ -525,7 +525,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.use(express.static(dist, { index: false, maxAge: '1h', setHeaders: res => res.set('X-Content-Type-Options', 'nosniff') }));
     app.get('*', (req, res) => {
         const index = path.join(dist, 'index.html');
-        if (!fs.existsSync(index)) return res.status(503).type('text').send('My Studio has not been built yet. Run "npm run build", or use Start My Studio.command.');
+        if (!fs.existsSync(index)) return res.status(503).type('text').send('Naveen Studio has not been built yet. Run "npm run build", or use Start Naveen Studio.command.');
         res.set({ 'Cache-Control': 'no-cache', 'Content-Security-Policy': pagePolicy(index), 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' }).sendFile(index);
     });
     app.use((err, req, res, next) => res.status(err.status || 400).json({ error: err.message, ...(err.wait !== undefined ? { wait: err.wait } : {}), ...(err.locked ? { locked: true } : {}) }));

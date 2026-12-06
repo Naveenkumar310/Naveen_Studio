@@ -103,20 +103,20 @@ test('under memory pressure the question still finds its sources, and says why t
 });
 
 test('the morning sentence: written once per set of facts, checked, and left out when the workspace has the model off', async t => {
-    let reply = 'One thing needs you: Your Studio has 5 commits not pushed to GitHub. Push them soon.';
+    let reply = 'One thing needs you: Your Notes has 5 commits not pushed to GitHub. Push them soon.';
     const llm = fakeModel(() => reply);
     const { request, db } = await server(t, { llm });
     const at = new Date().toISOString();
-    db.prepare("INSERT INTO projects(id,workspace,name,description,status,created) VALUES('p','personal','My Studio','','Planned',?)").run(at);
+    db.prepare("INSERT INTO projects(id,workspace,name,description,status,created) VALUES('p','personal','My Notes','','Planned',?)").run(at);
     db.prepare("INSERT INTO snapshots(id,workspace,project,created,source,summary,unpushed,dirty) VALUES('s1','personal','p',?,'report','Built the Sky look.',5,0)").run(at);
     const first = (await request('GET', '/api/w/personal/briefing')).body;
     assert.equal(first.pending, true);
     await new Promise(r => setTimeout(r, 30));
     const done = (await request('GET', '/api/w/personal/briefing')).body;
-    assert.equal(done.text, 'One thing needs you: My Studio has 5 commits not pushed to GitHub.', 'one sentence, and the project keeps its name');
+    assert.equal(done.text, 'One thing needs you: My Notes has 5 commits not pushed to GitHub.', 'one sentence, and the project keeps its name');
     assert.equal(llm.calls.length, 1);
-    assert.match(llm.calls[0].user, /My Studio has 5 commits not pushed/);
-    assert.match(llm.calls[0].user, /Begin with exactly "One thing needs you"/, 'the count comes from My Studio, not the model');
+    assert.match(llm.calls[0].user, /My Notes has 5 commits not pushed/);
+    assert.match(llm.calls[0].user, /Begin with exactly "One thing needs you"/, 'the count comes from Naveen Studio, not the model');
     await request('GET', '/api/w/personal/briefing');
     assert.equal(llm.calls.length, 1, 'the same facts are not written twice');
     db.prepare("UPDATE snapshots SET unpushed=0, dirty=3 WHERE id='s1'").run();
@@ -178,10 +178,10 @@ test('the Ollama adapter asks without “thinking”, lets go after 2 minutes, a
 });
 
 test('the weekly summary is a Library draft with the numbers, and a short opening when the model may run', async t => {
-    const llm = fakeModel('A steady week: two reports on My Studio.');
+    const llm = fakeModel('A steady week: two reports on Naveen Studio.');
     const { request, db, studio } = await server(t, { llm });
     const at = new Date().toISOString();
-    db.prepare("INSERT INTO projects(id,workspace,name,description,status,created) VALUES('p','personal','My Studio','','Planned',?)").run(at);
+    db.prepare("INSERT INTO projects(id,workspace,name,description,status,created) VALUES('p','personal','Naveen Studio','','Planned',?)").run(at);
     db.prepare("INSERT INTO repo_links(id,workspace,project,path,name,created) VALUES('l','personal','p','/tmp/p','p',?)").run(at);
     db.prepare("INSERT INTO events(uid,workspace,project,source,kind,at,subject,payload) VALUES('e1','personal','p','reporter','report.received',?,'Built the Sky look.','{}')").run(at);
     await request('POST', '/api/automations/weekly-summary/run');

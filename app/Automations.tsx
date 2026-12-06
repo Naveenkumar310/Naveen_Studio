@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Play, Pause, RotateCw, ChevronDown } from 'lucide-react';
 import { api, message } from './model';
 
-// Automations (studio-os Phase 3): what My Studio does by itself, and how each run went. Every job can be run now
+// Automations (studio-os Phase 3): what Naveen Studio does by itself, and how each run went. Every job can be run now
 // or paused; Quiet mode pauses everything at once. Three failures in a row pause a job and put it in Needs you.
 
 type Run = { id: number; status: string; started: string; finished: string; summary: string; error: string; trigger: string; attempt: number };

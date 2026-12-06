@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>My Studio · Morning Pull, iOS feel</title>
+<title>Naveen Studio · Morning Pull, iOS feel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;475;500;600&display=swap">
 <style>
-/* Morning Pull with an iOS-app feel, keeping My Studio's font, greys and glossy tiles. Four screens:
+/* Morning Pull with an iOS-app feel, keeping Naveen Studio's font, greys and glossy tiles. Four screens:
    A Deck (fanned cards, one decision at a time), B Feed (avatar row + one big card), C Sheet (a sheet over the app),
    PIN (iPhone-style passcode). Switch with the pill at the bottom left or keys 1 2 3 4; T switches light/dark.
    Sample data: every project and person here is made up. */
@@ -314,7 +314,7 @@ svg.i { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentCo
       <span class="glass"><i data-i="lock"></i></span>
       <h1>Enter your PIN</h1>
       <div class="pindots" id="pinDots"></div>
-      <p class="pin-msg" id="pinMsg">My Studio is locked</p>
+      <p class="pin-msg" id="pinMsg">Naveen Studio is locked</p>
       <div class="keypad" id="keypad"></div>
     </div>
   </div>
@@ -528,7 +528,7 @@ function pinKey(k) {
   else if (k === 'ok') {
     if (pin.length < 4) return;
     if (pin === '0000') { const d = $('#pinDots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); pin = ''; renderPin('Wrong PIN. 4 tries left.', true); return; }
-    pin = ''; renderPin('Unlocked', false); setTimeout(() => { show(1); renderPin('My Studio is locked'); }, 500); return;
+    pin = ''; renderPin('Unlocked', false); setTimeout(() => { show(1); renderPin('Naveen Studio is locked'); }, 500); return;
   } else if (pin.length < 8) pin += k;
   renderPin();
 }

@@ -28,7 +28,7 @@ export function MemoryPage({ embedded = false }: { embedded?: boolean } = {}) {
         : <div className="loading"><RefreshCw size={20} /> Reading Claude’s notes…</div>;
     const total = folders.reduce((n, f) => n + f.files.length, 0);
     return <div className="mem">
-        {embedded ? <p className="muted">What Claude Code remembers on this Mac: {total} notes from {folders.length} places. Read-only — they stay where Claude keeps them; My Studio suggests memories from them.</p>
+        {embedded ? <p className="muted">What Claude Code remembers on this Mac: {total} notes from {folders.length} places. Read-only — they stay where Claude keeps them; Naveen Studio suggests memories from them.</p>
             : <section className="hero compact"><h1>Memory</h1><p>What Claude Code remembers on this Mac: {total} notes from {folders.length} places. Read-only — they stay where Claude keeps them.</p></section>}
         {!folders.length ? <div className="empty-state large"><Brain size={28} /><h2>No notes yet</h2><p>Claude Code writes notes here as you work with it.</p></div> : <div className="mem-layout">
             <aside className="mem-folders" aria-label="Places">

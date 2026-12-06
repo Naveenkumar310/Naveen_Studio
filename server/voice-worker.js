@@ -1,5 +1,5 @@
 // The voice child process (server/voice.js starts it to speak and ends it when idle). It loads Kokoro-82M only from
-// the files My Studio downloaded into system/models/kokoro; remote downloads are switched off, so it never goes online.
+// the files Naveen Studio downloaded into system/models/kokoro; remote downloads are switched off, so it never goes online.
 // Sentences are made one at a time, in the order they arrive.
 import { env } from '@huggingface/transformers';
 

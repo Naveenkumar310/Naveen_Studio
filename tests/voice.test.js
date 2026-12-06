@@ -181,7 +181,7 @@ test('saved sound older than 7 days is deleted', async t => {
     assert.ok(fs.existsSync(path.join(root, 'system/voice-cache/personal')));
 });
 
-// ---- the routes, on a throwaway My Studio ----
+// ---- the routes, on a throwaway Naveen Studio ----
 
 async function app(t, engine = fakeEngine()) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-voice-app-'));

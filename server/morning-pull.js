@@ -93,20 +93,20 @@ export async function runCheck({ root, folders, now = new Date(), concurrency = 
 }
 
 const changedFolders = check => (check?.folders || []).filter(f => f.status === 'ok' && f.behind > 0);
-/** The short text: counts only — project names and people stay inside My Studio behind the PIN. */
+/** The short text: counts only — project names and people stay inside Naveen Studio behind the PIN. */
 export function messageText(check) {
     const changed = changedFolders(check);
     const need = changed.filter(f => f.state !== 'safe').length;
     const trouble = check.folders.filter(f => ['offline', 'slow', 'fetch-failed'].includes(f.status)).length;
     const reached = check.folders.some(f => f.status === 'ok' || f.status === 'no-access');
-    if (!reached && trouble) return '☀️ Morning Pull could not reach GitHub this morning. Open My Studio and press Check now.';
+    if (!reached && trouble) return '☀️ Morning Pull could not reach GitHub this morning. Open Naveen Studio and press Check now.';
     let text = changed.length
-        ? `☀️ Morning Pull: ${changed.length} project${changed.length === 1 ? ' has' : 's have'} new changes${need ? ` (${need} need${need === 1 ? 's' : ''} you)` : ''}. Open My Studio to decide.`
+        ? `☀️ Morning Pull: ${changed.length} project${changed.length === 1 ? ' has' : 's have'} new changes${need ? ` (${need} need${need === 1 ? 's' : ''} you)` : ''}. Open Naveen Studio to decide.`
         : '☀️ Morning Pull: nothing new on GitHub today.';
     if (trouble) text += ` ${trouble} could not be checked.`;
     return text;
 }
-export const TEST_TEXT = '✅ My Studio: this is a test. Morning Pull will text you here every morning.';
+export const TEST_TEXT = '✅ Naveen Studio: this is a test. Morning Pull will text you here every morning.';
 const decided = (f, decisions) => { const d = decisions[f.id]; return !!d && d.upstreamHead === f.upstreamHead; };
 export const pendingCount = (check, decisions) => changedFolders(check).filter(f => !decided(f, decisions)).length;
 
@@ -122,7 +122,7 @@ export function tidy(root, now = new Date()) {
 
 /** What the app uses: today's check and decisions, actions per folder, and the settings (which install or remove the timer). */
 /**
- * The daily morning check as a job of the engine (server/jobs.js), used while My Studio runs by itself (Start at
+ * The daily morning check as a job of the engine (server/jobs.js), used while Naveen Studio runs by itself (Start at
  * login). Same steps as bin/studio-morning.mjs --scheduled, which the LaunchAgent runs otherwise: mark the day
  * first (so a second wake-up never sends a second text), check with retries, send the counts-only text, tidy up.
  */
@@ -215,7 +215,7 @@ export function morningPull({ root, db, codeRoot, agent = launchAgent({ root, co
         if (patch.time !== undefined) { if (!validTime(patch.time)) throw Object.assign(Error('Invalid time'), { status: 400 }); s.time = patch.time; }
         if (patch.enabled !== undefined) s.enabled = patch.enabled === true;
         if (engine()) {
-            // My Studio runs by itself, so its job engine does the morning check; the separate timer is not needed.
+            // Naveen Studio runs by itself, so its job engine does the morning check; the separate timer is not needed.
             const a = readJSON(p.agent, {});
             if (s.enabled && (patch.enabled !== undefined || patch.time !== undefined) && pastTime(s.time, now()) && a.lastScheduledDay !== dayKey(now())) writeJSON(p.agent, { ...a, lastScheduledDay: dayKey(now()) });
             if (agent.installed()) await agent.uninstall();

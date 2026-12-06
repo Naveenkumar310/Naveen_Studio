@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { RotateCw, Bot } from 'lucide-react';
 import { api, message, ago, type Project } from './model';
 
-// Settings cards for Phase 1 of the studio-os plan: Start at login (My Studio as a LaunchAgent) and connecting
+// Settings cards for Phase 1 of the studio-os plan: Start at login (Naveen Studio as a LaunchAgent) and connecting
 // Claude Code profiles and Codex, with the latest session events of this workspace as they arrive.
 
 export function StartAtLogin({ notify }: { notify: (s: string) => void }) {
@@ -17,18 +17,18 @@ export function StartAtLogin({ notify }: { notify: (s: string) => void }) {
         try {
             const r = await api('/service', { enabled });
             setS(r);
-            notify(enabled ? 'Start at login is on. My Studio now runs by itself.' : r.stopping ? 'Start at login is off. My Studio stops now; open it again with Start My Studio.command.' : 'Start at login is off.');
+            notify(enabled ? 'Start at login is on. Naveen Studio now runs by itself.' : r.stopping ? 'Start at login is off. Naveen Studio stops now; open it again with Start Naveen Studio.command.' : 'Start at login is off.');
         } catch (e) { notify(message(e)); } finally { setBusy(false); }
     };
-    const restart = async () => { try { await api('/service/restart', {}); notify('Restarting. My Studio opens again in a few seconds.'); } catch (e) { notify(message(e)); } };
+    const restart = async () => { try { await api('/service/restart', {}); notify('Restarting. Naveen Studio opens again in a few seconds.'); } catch (e) { notify(message(e)); } };
     return <section className="card"><h3>Start at login</h3>
-        <p className="muted">My Studio runs by itself from the moment you log in and starts again if it stops, so the morning check and the evening update happen without a Terminal window.</p>
+        <p className="muted">Naveen Studio runs by itself from the moment you log in and starts again if it stops, so the morning check and the evening update happen without a Terminal window.</p>
         <div className="button-row">
             <label className="switch"><input type="checkbox" checked={s.installed} disabled={busy} onChange={e => set(e.target.checked)} /><span />{s.installed ? 'On' : 'Off'}</label>
             {s.managed && s.installed && <button className="button" onClick={restart}><RotateCw size={15} /> Restart</button>}
         </div>
-        <p className="muted fine">{s.installed ? s.managed ? 'Running by itself now.' : 'On. It takes over a few seconds after the copy in your Terminal window stops.' : 'Off. My Studio runs only while its Terminal window is open.'}</p>
-        {confirmOff && <p className="warn">Turning this off stops My Studio now. <button className="link-button" onClick={() => set(false)}>Turn off and stop</button> · <button className="link-button" onClick={() => setConfirmOff(false)}>Keep it on</button></p>}
+        <p className="muted fine">{s.installed ? s.managed ? 'Running by itself now.' : 'On. It takes over a few seconds after the copy in your Terminal window stops.' : 'Off. Naveen Studio runs only while its Terminal window is open.'}</p>
+        {confirmOff && <p className="warn">Turning this off stops Naveen Studio now. <button className="link-button" onClick={() => set(false)}>Turn off and stop</button> · <button className="link-button" onClick={() => setConfirmOff(false)}>Keep it on</button></p>}
     </section>;
 }
 
@@ -68,7 +68,7 @@ export function AgentSources({ workspace, projects, notify }: { workspace: strin
     };
     const name = (id: string) => projects.find(p => p.id === id)?.name || '';
     return <section className="card wide"><h3>Claude Code and Codex</h3>
-        <p className="muted">Connect one and My Studio notes its sessions by itself: when a session starts and ends, which project folder, and which tools and skills were used. Never your prompts, code or answers. Connecting adds a small entry to that tool’s own settings; disconnecting puts them back.</p>
+        <p className="muted">Connect one and Naveen Studio notes its sessions by itself: when a session starts and ends, which project folder, and which tools and skills were used. Never your prompts, code or answers. Connecting adds a small entry to that tool’s own settings; disconnecting puts them back.</p>
         <div className="source-list">{o.sources.map(s => <div className="source-row" key={s.id}>
             <div><b>{s.kind === 'codex' ? 'Codex' : 'Claude Code'}</b><small>{s.label}{s.connected ? s.lastEvent ? ` · last session event ${ago(s.lastEvent)}` : ' · connected, waiting for a new session' : ''}</small></div>
             <button className={'button' + (s.connected ? '' : ' dark')} disabled={!!busy} onClick={() => act(s)} aria-label={`${s.connected ? 'Disconnect' : 'Connect'} ${s.label}`}>{busy === s.id ? '…' : s.connected ? 'Disconnect' : 'Connect'}</button>
@@ -114,9 +114,9 @@ export function AgentsPage({ openSettings }: { openSettings: () => void }) {
     const on = (list: Source[]) => list.filter(s => s.connected).length;
     const cards: { name: string; state: string; live: boolean; text: string }[] = [
         { name: 'Claude Code', live: on(claude) > 0, state: on(claude) ? `${on(claude)} connected` : 'Not connected',
-            text: on(claude) ? 'Sends session details (start, end, tools and skills used) and end-of-day reports. My Studio never starts Claude Code.' : 'Close-session sends end-of-day reports. Connect a profile in Settings to see sessions as they happen. My Studio never starts Claude Code.' },
+            text: on(claude) ? 'Sends session details (start, end, tools and skills used) and end-of-day reports. Naveen Studio never starts Claude Code.' : 'Close-session sends end-of-day reports. Connect a profile in Settings to see sessions as they happen. Naveen Studio never starts Claude Code.' },
         { name: 'OpenAI Codex', live: on(codex) > 0, state: on(codex) ? 'Connected' : codex.length ? 'Not connected' : 'Not on this Mac',
-            text: on(codex) ? 'Sends the end of each turn (session details only). My Studio never starts Codex.' : codex.length ? 'Found on this Mac. Connect it in Settings to see its sessions.' : 'Not installed on this Mac.' },
+            text: on(codex) ? 'Sends the end of each turn (session details only). Naveen Studio never starts Codex.' : codex.length ? 'Found on this Mac. Connect it in Settings to see its sessions.' : 'Not installed on this Mac.' },
         { name: 'Ollama', live: !!ai?.health.ok, state: ai?.health.ok ? 'Ready' : 'Not ready',
             text: ai?.health.ok ? `The local model ${ai.model} answers questions and writes the morning sentence, on this Mac only.` : ai?.health.detail || 'Checking…' },
         { name: 'Google Antigravity', live: false, state: 'Not set up', text: 'No supported connection yet.' },

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Studio · Morning Pull</title>
+<title>Naveen Studio · Morning Pull</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap">
 <style>
-/* Morning Pull: every morning My Studio checks GitHub, texts you what changed, then asks per project what to do.
+/* Morning Pull: every morning Naveen Studio checks GitHub, texts you what changed, then asks per project what to do.
    Three screens: 1 the message, 2 A · List, 3 B · One by one. Switch with the pill at the bottom left, or keys 1 2 3.
-   Look: My Studio's own. Sample data — every project and person here is made up. */
+   Look: Naveen Studio's own. Sample data — every project and person here is made up. */
 :root {
   --text: #141414; --muted: #6b6b6b; --faint: #a3a3a3; --bg: #f3f3f4; --card: #ffffff;
   --fill: rgba(64,64,64,.06); --fill-2: rgba(64,64,64,.1); --line: rgba(20,20,20,.08);
@@ -284,7 +284,7 @@ kbd { font: 500 11px/1 var(--font); padding: 3px 6px; border-radius: 6px; backgr
 <section class="screen" id="s2" aria-label="Idea A: List" hidden>
   <header class="topbar">
     <span class="logo">✳</span>
-    <nav class="crumbs"><span class="muted">My Studio</span><span class="sep">/</span><span>Morning</span></nav>
+    <nav class="crumbs"><span class="muted">Naveen Studio</span><span class="sep">/</span><span>Morning</span></nav>
     <div class="tools"><span class="pill"><span class="dot"></span>Checked at 9:00<span class="long"> · your files unchanged</span></span></div>
   </header>
   <main class="page">
@@ -317,7 +317,7 @@ kbd { font: 500 11px/1 var(--font); padding: 3px 6px; border-radius: 6px; backgr
 <section class="screen" id="s3" aria-label="Idea B: One by one" hidden>
   <header class="topbar">
     <span class="logo">✳</span>
-    <nav class="crumbs"><span class="muted">My Studio</span><span class="sep">/</span><span>Morning</span></nav>
+    <nav class="crumbs"><span class="muted">Naveen Studio</span><span class="sep">/</span><span>Morning</span></nav>
     <div class="tools"><span class="pill" id="bCount"></span></div>
   </header>
   <main class="b-stage">
@@ -403,7 +403,7 @@ function messageText() {
   const out = ['☀️ Morning Pull · Thu 3 Dec', '', `${P.length} projects have new changes`, ''];
   for (const p of P) out.push(`${p.state === 'safe' ? '✅' : '⚠️'} ${p.name} — ${p.count} new (${p.people.join(', ')})`, `   ${p.short}`);
   out.push('', 'New branches: ' + BRANCHES.filter(b => b.isNew).map(b => `${b.name.split('/').pop()} (${b.who})`).join(', '),
-    'No changes: ' + QUIET.join(', '), '', 'Decide in My Studio → Morning');
+    'No changes: ' + QUIET.join(', '), '', 'Decide in Naveen Studio → Morning');
   return out.join('\n');
 }
 document.querySelectorAll('[data-msg]').forEach(el => { el.textContent = messageText(); });

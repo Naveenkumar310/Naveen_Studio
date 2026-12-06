@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — My Studio is now Naveen Studio (2026-12-06, branch `studio-os`)
+
+**One name.** Every screen, message, notification, Morning Pull text, report line, the guide and the docs now say Naveen Studio. The launchers are now `Start Naveen Studio.command` and `Share Naveen Studio.command`. Older entries in this changelog keep the old name, because that is what it was called then. Names you never see stay as they were so nothing already installed breaks: the Start at login label `local.mystudio.core`, the backup files ending in `.before-my-studio`, and the package name. Codex's settings now get a "# Added by Naveen Studio" line, and the old "# Added by My Studio" line is still recognised when you disconnect. A project you named "My Studio" yourself keeps its name until you change it in the app.
+
 ## Unreleased — Naveen Studio logo and entrance (2026-12-06, branch `studio-os`)
 
 **A logo.** The "Bite" logo: a soft N whose right stem is bitten round, with the dot sitting in the bite. Flat and one colour: a blue tile with a white N in dark mode, a white tile with a navy N and a blue dot over the light sky. It is the top bar's Home button (next to "naveen studio."), the browser tab icon and the name on the PIN screen. On a phone the top bar shows the logo only.

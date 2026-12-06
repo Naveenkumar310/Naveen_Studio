@@ -347,7 +347,7 @@ function Builds({ drawer, add, remove }: { drawer: ProjectDrawer; add: () => voi
                 <span className="link-cell"><a href={d.url} {...external}>{d.label ? <b>{d.label}</b> : null}{host(d.url)} <ArrowUpRight size={13} /></a></span>
                 <span>{versionOf(d) ? version(versionOf(d)) : '—'}</span>
                 <span>{d.ref ? <code>{d.ref.slice(0, 12)}</code> : '—'}</span>
-                <span className="source">{d.provider === 'manual' ? <>Added in My Studio <button className="icon" aria-label={`Remove link ${host(d.url)}`} onClick={() => remove(d)}><Trash2 size={14} /></button></> : d.provider === 'cloudflare' ? 'Cloudflare' : 'Report'}</span>
+                <span className="source">{d.provider === 'manual' ? <>Added in Naveen Studio <button className="icon" aria-label={`Remove link ${host(d.url)}`} onClick={() => remove(d)}><Trash2 size={14} /></button></> : d.provider === 'cloudflare' ? 'Cloudflare' : 'Report'}</span>
             </div>)}
         </div></div> : <div className="empty-state"><h2>No builds yet</h2><p>Deploy with <code>WRANGLER_OUTPUT_FILE_DIRECTORY=.wrangler/output</code> so reports can pick up Cloudflare links, or add a link here.</p></div>}
     </>;

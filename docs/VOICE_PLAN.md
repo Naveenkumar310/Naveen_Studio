@@ -43,10 +43,10 @@ Mock-up: `docs/concepts/assistants.html`.
 
 ## 3. How it works
 
-**My Studio's background service makes the sound, not the browser.** [Observed, measured on this Mac on 6 Dec]
+**Naveen Studio's background service makes the sound, not the browser.** [Observed, measured on this Mac on 6 Dec]
 
 - **Why not in the browser, like the mock-up:**
-  - The app's browser security rules (Phase 9) allow only My Studio's own code and connections. Running Kokoro in the page would need those rules loosened.
+  - The app's browser security rules (Phase 9) allow only Naveen Studio's own code and connections. Running Kokoro in the page would need those rules loosened.
   - Every browser and the phone would also download the model, up to 330 MB each.
 - **The service is fast enough** (Node, processor only, measured on this Mac):
 
@@ -57,7 +57,7 @@ Mock-up: `docs/concepts/assistants.html`.
 
 **What happens when you press play:**
 
-1. The app sends the text and the name (for example, KAIRO and the briefing) to My Studio on the Mac.
+1. The app sends the text and the name (for example, KAIRO and the briefing) to Naveen Studio on the Mac.
 2. The service splits the text into sentences and makes them one at a time, in order.
 3. Each sentence is saved as a short sound file in `system/voice-cache/<workspace>/`. A line you heard before plays at once.
 4. The page plays sentence 1 while sentence 2 is being made, so the speech has no gaps.
@@ -95,7 +95,7 @@ It uses the kinds of sources the answer already lists. When it is unclear, KAIRO
 - A spoken "yes" never approves anything. Pulls, folder changes and anything that leaves the Mac still need a tap.
 - The event log records only that something was spoken: who, how many characters, how long it took. It never records the words.
 - Saved sound files are deleted after 7 days, and when their workspace is deleted.
-- The page security rules stay as they are. Sound comes from My Studio itself, so no rule needs loosening.
+- The page security rules stay as they are. Sound comes from Naveen Studio itself, so no rule needs loosening.
 
 ## 4. Build steps
 

@@ -1,4 +1,4 @@
-# My Studio design system
+# Naveen Studio design system
 
 ## Direction
 

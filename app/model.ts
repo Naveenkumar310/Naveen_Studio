@@ -31,7 +31,7 @@ export async function api(url: string, body?: unknown, method = 'POST') {
     });
     const text = await r.text();
     let result: any = null;
-    try { result = text ? JSON.parse(text) : null; } catch { result = { error: r.ok ? 'Unexpected response' : `The local service answered ${r.status}. Is My Studio running?` }; }
+    try { result = text ? JSON.parse(text) : null; } catch { result = { error: r.ok ? 'Unexpected response' : `The local service answered ${r.status}. Is Naveen Studio running?` }; }
     if (r.status === 401 && result?.locked) window.dispatchEvent(new Event('studio-locked'));
     if (!r.ok) throw new ApiError(result?.error || 'Request failed', r.status);
     return result;

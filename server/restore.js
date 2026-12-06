@@ -3,7 +3,7 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { checkFile } from './migrate.js';
 
-// Backups and putting one back (bin/studio-restore.mjs). Restoring runs only while My Studio is stopped:
+// Backups and putting one back (bin/studio-restore.mjs). Restoring runs only while Naveen Studio is stopped:
 // it first keeps what is there now in backups/before-restore-<time>/, then puts the backup's database (and its
 // workspaces/ folder, when the backup has one) in place, and checks the result.
 
@@ -35,7 +35,7 @@ export function validateBackup(root, name) {
     const probe = new Database(file, { readonly: true });
     const usable = !!probe.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='workspaces'").get();
     probe.close();
-    if (!usable) throw Error('That file is not a My Studio database; nothing was changed');
+    if (!usable) throw Error('That file is not a Naveen Studio database; nothing was changed');
     return { dir, src, file };
 }
 

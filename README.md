@@ -1,10 +1,10 @@
-# My Studio
+# Naveen Studio
 
 A local-first personal drawer for your projects: every project's git state, versions, Cloudflare deploy links, docs, screenshots, tasks and notes in one place on this Mac. Later capabilities are tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Start
 
-Clone the repository anywhere on your Mac. Double-click **Start My Studio.command** in Finder. It installs dependencies on first run, builds the app, starts it and opens **http://127.0.0.1:4310** once it answers. Keep the Terminal window open while using the app; Control-C stops it.
+Clone the repository anywhere on your Mac. Double-click **Start Naveen Studio.command** in Finder. It installs dependencies on first run, builds the app, starts it and opens **http://127.0.0.1:4310** once it answers. Keep the Terminal window open while using the app; Control-C stops it.
 
 New here? Read the **[guide](docs/GUIDE.md)** — the same guide is in the app under *Guide*.
 
@@ -43,10 +43,10 @@ server/              local API (Express + SQLite)
 reporter/collect.js  reads one project folder (git, docs, tech, deploy links)
 bin/studio-report.mjs  end-of-day report command
 bin/studio-morning.mjs Morning Pull job (run by the LaunchAgent; --check to check by hand)
-bin/studio-restore.mjs puts a backup back (My Studio stopped)
+bin/studio-restore.mjs puts a backup back (Naveen Studio stopped)
 tests/               Node unit and HTTP tests; tests/browser/ Playwright tests
 docs/                architecture, data model, design system, integrations, roadmap, progress
-Start My Studio.command  Finder launcher
+Start Naveen Studio.command  Finder launcher
 ```
 
 Created at runtime and never committed: `system/` (database, settings, report key, inbox, outbox), `workspaces/` (Markdown and screenshots), `backups/`.
@@ -60,13 +60,13 @@ npm install
 npm run dev
 ```
 
-With **Start at login** on (Settings, or `node bin/studio-service.mjs on`), My Studio always answers at **http://127.0.0.1:4310** without a Terminal window; after pulling new code, run `npm run build` and `node bin/studio-service.mjs restart`. `npm run dev` is for development: open **http://127.0.0.1:5173** (Vite, with live reload); it starts the service on **127.0.0.1:4310** only when the background copy is not running. `npm run build` then `npm start` runs the built app at **http://127.0.0.1:4310** only (this is what the launcher does). Both bind to loopback only. Run the unit and HTTP tests with `npm test`.
+With **Start at login** on (Settings, or `node bin/studio-service.mjs on`), Naveen Studio always answers at **http://127.0.0.1:4310** without a Terminal window; after pulling new code, run `npm run build` and `node bin/studio-service.mjs restart`. `npm run dev` is for development: open **http://127.0.0.1:5173** (Vite, with live reload); it starts the service on **127.0.0.1:4310** only when the background copy is not running. `npm run build` then `npm start` runs the built app at **http://127.0.0.1:4310** only (this is what the launcher does). Both bind to loopback only. Run the unit and HTTP tests with `npm test`.
 
 If the service stops or restarts, open pages show a notice and reconnect by themselves; a page that fails to render shows *Try again* instead of a blank screen.
 
 ## Use
 
-- **Morning**: every morning My Studio checks GitHub for every linked folder and asks, one project at a time, whether to pull what teammates pushed (Pull, Merge for me, Check again, Skip). A short iMessage tells you how many projects changed. See the Guide.
+- **Morning**: every morning Naveen Studio checks GitHub for every linked folder and asks, one project at a time, whether to pull what teammates pushed (Pull, Merge for me, Check again, Skip). A short iMessage tells you how many projects changed. See the Guide.
 - **PIN lock**: set on first open, asked on every open.
 - **Memory** (under More): Claude Code's memory notes on this Mac, read-only.
 - **Overview**: greeting, stat tiles for commits, reports, deploys and open tasks with seven-day trends and "vs last week", an activity chart (commits, reports, deploys or tasks; 7, 30 or 90 days; hover for each day, or open the table view), a Needs attention list (unpushed commits, uncommitted files, overdue tasks, Inbox reports), the latest screens and recent reports.
@@ -81,14 +81,14 @@ If the service stops or restarts, open pages show a notice and reconnect by them
 At the end of a session, the `close-session` skill runs the reporter in the project folder:
 
 ```sh
-node "<My Studio folder>/bin/studio-report.mjs" --summary "What changed today" --link "Production=https://…"
+node "<Naveen Studio folder>/bin/studio-report.mjs" --summary "What changed today" --link "Production=https://…"
 ```
 
-It reads only that folder: git branch, commit, today's commits, unpushed and uncommitted counts, remote URL (credentials removed), version from package.json or the latest tag, tech from package.json and config files, the docs listed above, and Cloudflare deploy links from Wrangler's output. It takes a full-page screenshot of the newest production link (or `--screenshot <url>`) with the installed Chrome, then sends everything to My Studio on this Mac.
+It reads only that folder: git branch, commit, today's commits, unpushed and uncommitted counts, remote URL (credentials removed), version from package.json or the latest tag, tech from package.json and config files, the docs listed above, and Cloudflare deploy links from Wrangler's output. It takes a full-page screenshot of the newest production link (or `--screenshot <url>`) with the installed Chrome, then sends everything to Naveen Studio on this Mac.
 
 - A folder's first report waits in the **Inbox**. Choosing a project there links the folder; later reports from it go straight to that project. Unlink it from the project page or Settings.
-- If My Studio is not running, the report is saved to `system/outbox/` and imported at the next start.
-- **Evening auto-update** (Settings, on by default at 7 pm): once a day My Studio runs the same reporter for every linked folder that has not reported that day, taking a screenshot of the project's live link at most once a week. It runs only while My Studio is open; "Run now" starts it immediately.
+- If Naveen Studio is not running, the report is saved to `system/outbox/` and imported at the next start.
+- **Evening auto-update** (Settings, on by default at 7 pm): once a day Naveen Studio runs the same reporter for every linked folder that has not reported that day, taking a screenshot of the project's live link at most once a week. It runs only while Naveen Studio is open; "Run now" starts it immediately.
 - Remotes that use SSH shortcuts such as `github-work` are resolved to their real host (read from `~/.ssh/config` with `ssh -G`; nothing connects).
 - Cloudflare links need Wrangler's output file: deploy with `WRANGLER_OUTPUT_FILE_DIRECTORY=.wrangler/output` (for example in the deploy script). Links can also be added by hand on a project's Builds tab.
 - Run with `--help` for all options, or `--dry-run` to see what would be sent.
@@ -106,7 +106,7 @@ The starter has no fabricated projects, documents, reports or connected agents. 
 
 ## Backup recovery
 
-Create a backup in Settings; My Studio also keeps a checked copy by itself before every schema upgrade (`backups/pre-v…`). To put one back, stop My Studio, then:
+Create a backup in Settings; Naveen Studio also keeps a checked copy by itself before every schema upgrade (`backups/pre-v…`). To put one back, stop Naveen Studio, then:
 
 ```sh
 node bin/studio-restore.mjs            # lists the backups, newest first

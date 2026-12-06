@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>My Studio · One home</title>
+<title>Naveen Studio · One home</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wdth,wght,ROND@6..144,25..151,1..1000,0..100&display=swap">
 <style>
-/* My Studio: the combined home page (studio-os plan, 6 Dec 2026). Today stories + Showcase + Command center
+/* Naveen Studio: the combined home page (studio-os plan, 6 Dec 2026). Today stories + Showcase + Command center
    in one home, three variations with the same data. Personal projects only; Work projects are never named here.
    Keys: 1 2 3 variation · D phone/Mac · S busy/quiet/first day · V voice. Dark only: the Sky version follows
    the same structure. */
@@ -381,12 +381,12 @@ const DATA = {
   when: 'Mon 7 Dec · 8:45',
   needs: [
     { ini: 'U', t: 'Pull 3 new commits', s: 'USkulpt Design · safe, nothing you are editing', a: 'Pull', primary: true },
-    { ini: 'M', t: 'Push 5 commits', s: 'My Studio · reviewed 4 Dec, safe to push', a: 'Open' },
+    { ini: 'M', t: 'Push 5 commits', s: 'Naveen Studio · reviewed 4 Dec, safe to push', a: 'Open' },
     { ini: '4', t: 'Approve 4 memories and 1 skill change', s: 'From yesterday’s sessions · the one-colour rule', a: 'Review' },
   ],
   conts: [
     { ini: 'U', name: 'USkulpt Design', p: '5 files not committed', s: 'Session ended 9:53 yesterday', go: 'Resume' },
-    { ini: 'M', name: 'My Studio', p: '0.4.0 and Sky not committed', s: 'Last session 14:05 yesterday', go: 'Resume' },
+    { ini: 'M', name: 'Naveen Studio', p: '0.4.0 and Sky not committed', s: 'Last session 14:05 yesterday', go: 'Resume' },
     { ini: 'K', name: 'KAIRO', p: 'Not run on this Mac yet', s: 'Mac checklist 0 of 6', go: 'Start' },
   ],
   show: { kick: 'USkulpt Design · yesterday 9:53', title: 'The Play Store icon.', line: 'Six rounds of concepts; one finished.' },
@@ -394,10 +394,10 @@ const DATA = {
     { at: 8.75, k: 'm', b: '8:45 · Morning check', s: '7 folders checked · 1 to pull' },
     { at: 9.1, to: 9.88, k: 's', b: '9:06 · Claude session', s: 'USkulpt Design · 47 minutes · 2 skills used' },
     { at: 9.88, k: 'r', b: '9:53 · Report', s: 'USkulpt Design · “The Play Store icon, finished”' },
-    { at: 11.3, to: 12.6, k: 's', b: '11:18 · Claude session', s: 'My Studio · Blue glow, Today home' },
-    { at: 12.4, k: 'c', b: '12:24 · Commit', s: 'My Studio · not pushed yet' },
-    { at: 13.4, to: 14.1, k: 's', b: '13:24 · Claude session', s: 'My Studio · Sky light mode' },
-    { at: 14.05, k: 'r', b: '14:02 · Report', s: 'My Studio · light mode built, 5 tests passing' },
+    { at: 11.3, to: 12.6, k: 's', b: '11:18 · Claude session', s: 'Naveen Studio · Blue glow, Today home' },
+    { at: 12.4, k: 'c', b: '12:24 · Commit', s: 'Naveen Studio · not pushed yet' },
+    { at: 13.4, to: 14.1, k: 's', b: '13:24 · Claude session', s: 'Naveen Studio · Sky light mode' },
+    { at: 14.05, k: 'r', b: '14:02 · Report', s: 'Naveen Studio · light mode built, 5 tests passing' },
     { at: 19, k: 'm', b: '19:00 · Daily replay', s: 'All 7 folders reported · 4 memories suggested' },
   ],
   week: [3, 5, 2, 6, 8, 1, 9],
@@ -456,7 +456,7 @@ function v2() {
   return `<div class="hero" data-part="showcase">${board()}<div class="ht"><small>${DATA.show.kick}</small>
       <h2>${DATA.show.title} <span>${DATA.show.line}</span></h2>
       <div class="dots"><i></i><i></i><i></i><i></i><i class="on"></i><small>report 5 of 5</small></div></div></div>
-    <div class="strip" data-part="briefing"><p>${st === 'busy' ? '<em>Three things</em> need you.' : 'Nothing needs you.'} ${st === 'busy' ? 'Pull 3 in USkulpt Design, push 5 in My Studio, approve 4 memories.' : 'Two reports came in yesterday.'}</p>
+    <div class="strip" data-part="briefing"><p>${st === 'busy' ? '<em>Three things</em> need you.' : 'Nothing needs you.'} ${st === 'busy' ? 'Pull 3 in USkulpt Design, push 5 in Naveen Studio, approve 4 memories.' : 'Two reports came in yesterday.'}</p>
       ${st === 'busy' ? `<div class="chips" data-part="needs"><button class="pill blue">Pull 3</button><button class="pill">Push 5</button><button class="pill">Review 5</button></div>` : ''}
       <button class="src">${s.src}</button></div>
     <div class="lower"><div>${conts()}</div><div>${replay()}</div><div><div class="cap">For you</div>${learn()}</div></div>`;
