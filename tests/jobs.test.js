@@ -167,7 +167,7 @@ test('the morning check as a job: one text with counts, the day marked first; th
     assert.equal(installed, true);
 });
 
-test('Automations over HTTP: five jobs, pause and resume, run the backup now, Quiet mode', async t => {
+test('Automations over HTTP: every job, pause and resume, run the backup now, Quiet mode', async t => {
     const root = tmp(t);
     const port = 41000 + Math.floor(Math.random() * 8000);
     const studio = createStudio({ root, port, watch: false });
@@ -181,7 +181,7 @@ test('Automations over HTTP: five jobs, pause and resume, run the backup now, Qu
         req.on('error', reject); if (data) req.write(data); req.end();
     });
     const list = (await request('GET', '/api/automations')).body;
-    assert.deepEqual(list.jobs.map(j => j.id), ['morning', 'evening-update', 'backup', 'day-summary', 'session-report']);
+    assert.deepEqual(list.jobs.map(j => j.id), ['morning', 'evening-update', 'backup', 'day-summary', 'session-report', 'memory-suggestions']);
     assert.equal(list.quiet, false);
     assert.equal((await request('POST', '/api/automations/session-report/run')).status, 400, 'event-only jobs have no Run now');
     await request('POST', '/api/automations/backup/run');

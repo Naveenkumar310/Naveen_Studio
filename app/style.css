@@ -889,3 +889,29 @@ kbd { font: 12px/1 var(--font); color: var(--muted); padding: 4px 6px; border-ra
 .run-list li span, .run-list li small { color: var(--muted); }
 .run-list li small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 600px) { .run-list li { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Memory (theme colours from the variables above) */
+.memories .hero-actions { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+.mem-tabs { margin: 0 0 16px; }
+.memory-new { display: flex; gap: 8px; align-items: center; padding: 10px; }
+.memory-new input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 0; border-radius: 12px; font: inherit; color: var(--text); background: var(--field); }
+.memory-new select { height: 40px; border: 0; border-radius: 12px; padding: 0 10px; font: inherit; color: var(--text); background: var(--field); }
+.memory-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 10px; }
+.memory-tools .mem-search { flex: 1; min-width: 200px; }
+.memory-tools .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+.memory-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.memory-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; }
+.memory-row > input[type=checkbox] { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--accent); }
+.memory-row.due { box-shadow: inset 0 0 0 1px var(--warn), var(--shadow-sm); }
+.memory-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.memory-body b { font-size: 15px; line-height: 21px; font-weight: 500; overflow-wrap: anywhere; }
+.memory-body small { font-size: 13px; line-height: 18px; color: var(--muted); overflow-wrap: anywhere; }
+.memory-body .memory-note { color: var(--faint); }
+.memory-body textarea { width: 100%; min-height: 64px; padding: 8px 10px; border: 0; border-radius: 10px; font: inherit; font-size: 15px; color: var(--text); background: var(--field); resize: vertical; }
+.memory-due { font-size: 13px; color: var(--warn); }
+.memory-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: none; max-width: 46%; }
+.button.sm { height: 32px; padding: 0 12px; font-size: 13px; }
+@media (max-width: 640px) { .memory-new { flex-wrap: wrap; } .memory-new input { flex-basis: 100%; } .memory-new select { flex: 1; } .memory-row { flex-wrap: wrap; } .memory-actions { max-width: none; width: 100%; justify-content: flex-start; } .memories .hero-actions { grid-column: 1; grid-row: auto; } }
+.memory-group { margin: 0 0 18px; }
+.memory-group-head { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; font-size: 14px; }
+.memory-group-head b { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }

@@ -54,6 +54,21 @@ export const MIGRATIONS = [
                 id INTEGER PRIMARY KEY, at TEXT NOT NULL, actor TEXT NOT NULL, workspace TEXT NOT NULL DEFAULT '',
                 action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', result TEXT NOT NULL DEFAULT '');`)
     },
+    {
+        // Phase 4: memory (server/memories.js). Suggestions wait for the owner's yes; every item keeps its sources.
+        version: 5, name: 'memory', up: db => db.exec(`
+            CREATE TABLE IF NOT EXISTS memory (
+                id TEXT PRIMARY KEY, workspace TEXT NOT NULL DEFAULT '', project TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, text TEXT NOT NULL,
+                text_hash TEXT NOT NULL DEFAULT '', status TEXT NOT NULL, confidence REAL NOT NULL DEFAULT 0, shared INTEGER NOT NULL DEFAULT 0,
+                created TEXT NOT NULL, approved_at TEXT NOT NULL DEFAULT '', last_used TEXT NOT NULL DEFAULT '', use_count INTEGER NOT NULL DEFAULT 0,
+                review_after TEXT NOT NULL DEFAULT '', expires_at TEXT NOT NULL DEFAULT '', supersedes TEXT NOT NULL DEFAULT '');
+            CREATE INDEX IF NOT EXISTS memory_workspace_status ON memory(workspace, status);
+            CREATE TABLE IF NOT EXISTS memory_sources (
+                memory TEXT NOT NULL, source_key TEXT NOT NULL, source_kind TEXT NOT NULL, ref TEXT NOT NULL, label TEXT NOT NULL DEFAULT '', at TEXT NOT NULL DEFAULT '');
+            CREATE INDEX IF NOT EXISTS memory_sources_key ON memory_sources(source_key);
+            CREATE INDEX IF NOT EXISTS memory_sources_memory ON memory_sources(memory);
+            CREATE VIRTUAL TABLE IF NOT EXISTS memory_search USING fts5(id UNINDEXED, workspace UNINDEXED, text);`)
+    },
 ];
 
 const OWNER_DATA = ['projects', 'tasks', 'documents', 'snapshots', 'repo_links'];

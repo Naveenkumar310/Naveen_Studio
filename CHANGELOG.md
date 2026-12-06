@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — studio-os Phase 4: memory (2026-12-06, branch `studio-os`)
+
+**Memory.** Knowledge → **Memory** now holds what My Studio may remember for each workspace. **Waiting** lists suggestions: things about you and about how you like to work, from Claude's notes on this Mac, and decisions written in projects' handoff notes. They are grouped by folder or project, so a whole group can be kept or dropped at once, and edited first. Nothing is kept without your yes; suggestions go after 30 days. **Kept** shows every memory with where it came from and when, with search, edit, archive and delete (gone from search too), and "still true?" after three months for preferences and decisions. **Remember…** keeps what you type at once. A preference about you can be kept for both workspaces; everything else stays in one. A suggestion from a folder that is not linked has no workspace until you keep it. **Export** gives everything as JSON. Claude's own notes stay read-only in the third tab. A daily **Memory suggestions** job (7:00) looks for new ones; Home shows how many are waiting.
+
+Eight new unit tests (104) and one browser test (8). Searching 10,000 memories takes about 2 ms.
+
 ## Unreleased — studio-os Phase 3: one scheduler (2026-12-06, branch `studio-os`)
 
 **Automations.** One scheduler inside My Studio runs everything that happens by itself, with a history of every run. New page Studio → **Automations**: each job with its schedule, what happened last time, **Run now**, **Pause** and its history, and **Quiet mode**, which stops everything at once. A failed run is tried again after 1, 5 and 30 minutes; after three failures in a row the job pauses and shows in Home's **Needs you**. A run missed while the Mac slept runs once when it wakes, if it is less than 12 hours late; a run cut off by a restart counts as failed and is tried again.

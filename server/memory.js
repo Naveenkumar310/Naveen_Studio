@@ -77,6 +77,24 @@ export function memoryNotes({ claudeDir = path.join(os.homedir(), '.claude'), cl
             }
             return { folders: folders.sort((a, b) => b.updated.localeCompare(a.updated)) };
         },
+        /** Every note with its text and the real folder it belongs to (for memory suggestions, server/memories.js). */
+        allNotes() {
+            const out = [];
+            for (const profile of profiles()) for (const p of entries(path.join(profile.dir, 'projects'))) {
+                if (!p.isDirectory() || !SAFE_DIR.test(p.name)) continue;
+                const dir = path.join(profile.dir, 'projects', p.name, 'memory');
+                if (!isDir(dir) || fs.lstatSync(dir).isSymbolicLink()) continue;
+                const real = decodeProjectDir(p.name), folderId = profile.key ? `${profile.key}.${p.name}` : p.name;
+                for (const f of entries(dir)) {
+                    if (!f.isFile() || !SAFE_FILE.test(f.name)) continue;
+                    const full = path.join(dir, f.name), st = fs.statSync(full);
+                    if (st.size > LIMIT) continue;
+                    const fm = frontMatter(fs.readFileSync(full, 'utf8'));
+                    out.push({ key: `${folderId}/${f.name}`, file: f.name, realPath: real || '', folderLabel: label(p.name, real), title: fm.title || f.name.replace(/\.md$/, ''), description: fm.description, type: fm.type, body: fm.body, updated: st.mtime.toISOString() });
+                }
+            }
+            return out;
+        },
         read(id, name) {
             const dir = memoryDir(id);
             if (!SAFE_FILE.test(name)) throw Object.assign(Error('Not found'), { status: 404 });

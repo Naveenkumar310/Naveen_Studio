@@ -4,6 +4,10 @@
 
 
 
+
+## 2026-12-06 — Phase 4: memory
+
+Owner: "start Phase 4". Built `server/memories.js` (schema 5), `allNotes()` in `server/memory.js`, memory routes and the Memory suggestions job in `server/app.js`, `app/Memories.tsx` (Kept, Waiting, Claude's notes) and a Needs you row on Home. Fixed on the way: the Markdown cleaner removed `#` and `_` inside words. On the owner's data the first pass gave 375 suggestions, half of them project status notes; those are no longer suggested, leaving 180 grouped by folder or project. Verified: `npm test` 104/104, build, browser tests 8/8; the page checked on a throwaway copy with sample notes at 1440 dark and 390 light.
 ## 2026-12-06 — Phase 3: the job engine
 
 Owner: "start Phase 3". Built `server/jobs.js` (engine, audit log, approvals; schema 4), five jobs in `server/app.js`, `morningJob` and engine mode in `server/morning-pull.js`, `runReporter` in `server/auto-update.js`, `autoBackup` in `server/restore.js`, the git guard in `server/morning.js`, `app/Automations.tsx`, and stopped jobs in Home's Needs you. Found and fixed on the way: a stuck run could not be stopped (now let go of on Quiet mode, timeout or shutdown). Verified: `npm test` 96/96, build, browser tests 7/7; Automations and Home checked on a throwaway copy at 1440 dark and 390 light. On the owner's Mac: schema 4, first backup done and checked, the separate morning timer removed (audited), today's text not repeated. Not done (owner steps first): GitHub checks with read-only tokens; Tailscale plus passkey for the phone.

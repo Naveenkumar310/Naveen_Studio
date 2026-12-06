@@ -10,7 +10,7 @@ type Folder = { id: string; label: string; exists: boolean; files: Note[]; updat
 type Open = Note & { folder: string; content: string };
 const typeLabel: Record<string, string> = { index: 'Index', user: 'About you', feedback: 'How to work', project: 'Project', reference: 'Reference' };
 
-export function MemoryPage() {
+export function MemoryPage({ embedded = false }: { embedded?: boolean } = {}) {
     const [folders, setFolders] = useState<Folder[] | null>(null);
     const [error, setError] = useState('');
     const [folder, setFolder] = useState('');
@@ -28,7 +28,8 @@ export function MemoryPage() {
         : <div className="loading"><RefreshCw size={20} /> Reading Claude’s notes…</div>;
     const total = folders.reduce((n, f) => n + f.files.length, 0);
     return <div className="mem">
-        <section className="hero compact"><h1>Memory</h1><p>What Claude Code remembers on this Mac: {total} notes from {folders.length} places. Read-only — they stay where Claude keeps them.</p></section>
+        {embedded ? <p className="muted">What Claude Code remembers on this Mac: {total} notes from {folders.length} places. Read-only — they stay where Claude keeps them; My Studio suggests memories from them.</p>
+            : <section className="hero compact"><h1>Memory</h1><p>What Claude Code remembers on this Mac: {total} notes from {folders.length} places. Read-only — they stay where Claude keeps them.</p></section>}
         {!folders.length ? <div className="empty-state large"><Brain size={28} /><h2>No notes yet</h2><p>Claude Code writes notes here as you work with it.</p></div> : <div className="mem-layout">
             <aside className="mem-folders" aria-label="Places">
                 <label className="mem-search"><Search size={16} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search all notes" aria-label="Search all notes" />{query && <button className="icon" onClick={() => setQuery('')} aria-label="Clear search"><X size={15} /></button>}</label>

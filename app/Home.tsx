@@ -107,8 +107,8 @@ function WeekBars({ events, end }: { events: StudioEvent[]; end: Date }) {
         <i style={{ height: 6 + n[i] / max * 52 }} /><span>{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>)}</div>;
 }
 
-export function Home({ workspace, data, openProject, openInbox, openTasks, openMorning, openGuide, openReplay, openAutomations }: {
-    workspace: string; data: StudioState; openAutomations: () => void;
+export function Home({ workspace, data, openProject, openInbox, openTasks, openMorning, openGuide, openReplay, openAutomations, openMemory }: {
+    workspace: string; data: StudioState; openAutomations: () => void; openMemory: () => void;
     openProject: (id: string) => void; openInbox: () => void; openTasks: () => void; openMorning: () => void; openGuide: () => void; openReplay: () => void;
 }) {
     const [activity, setActivity] = useState<Activity | null>(null);
@@ -130,6 +130,9 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     // Things the engine is waiting on you for (a job that stopped after three failures).
     const [asks, setAsks] = useState<{ id: string; subject: string; payload: { error?: string } }[]>([]);
     useEffect(() => { let alive = true; api(`/approvals?workspace=${workspace}`).then(a => alive && setAsks(a)).catch(() => { }); return () => { alive = false; }; }, [workspace, stamp]);
+    // Memory suggestions waiting for your yes (Phase 4).
+    const [waiting, setWaiting] = useState(0);
+    useEffect(() => { let alive = true; api(`/w/${workspace}/memory/summary`).then(s => alive && setWaiting(s.waiting)).catch(() => { }); return () => { alive = false; }; }, [workspace, stamp]);
     const name = useMemo(() => { const m = new Map(data.projects.map(p => [p.id, p.name])); return (id: string) => m.get(id) || ''; }, [data.projects]);
 
     // Needs you: things only the owner can do, most time-sensitive first; each row has one action.
@@ -143,10 +146,11 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
             else if (s.dirty > 0) rows.push({ key: 'dirty' + s.project, ini: n[0], title: `Commit ${count(s.dirty, 'file')}`, line: `${n} · changed but not committed`, action: 'Open', run: () => openProject(s.project) });
         }
         if (data.inbox.length) rows.push({ key: 'inbox', ini: data.inbox.length > 9 ? '9+' : String(data.inbox.length), title: data.inbox.length === 1 ? 'File a new folder' : `File ${data.inbox.length} new folders`, line: data.inbox.slice(0, 3).map(i => i.name).join(', ') + ' · waiting in the Inbox', action: 'Inbox', run: openInbox });
+        if (waiting > 0) rows.push({ key: 'memory', ini: waiting > 9 ? '9+' : String(waiting), title: `Review ${count(waiting, 'memory suggestion')}`, line: 'From Claude’s notes and handoff notes · nothing is kept without your yes', action: 'Review', run: openMemory });
         const late = data.tasks.filter(t => overdue(t.due, t.status));
         if (late.length) rows.push({ key: 'late', ini: '!', title: late.length === 1 ? 'One task is overdue' : `${late.length} tasks are overdue`, line: late.slice(0, 2).map(t => t.title).join(' · '), action: 'Tasks', run: openTasks });
         return rows;
-    }, [data, morning, name, asks]);
+    }, [data, morning, name, asks, waiting]);
 
     // The project that moved last, with its real screenshot when it has one.
     const latest = useMemo(() => {

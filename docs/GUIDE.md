@@ -82,6 +82,10 @@ A report contains: branch, latest commit, commits since the last report, unpushe
 
 Studio → **Automations** lists what My Studio does by itself: the Morning check, the Evening update, a daily Backup, the Day summary and a report after each agent session. Each shows when it runs and how the last run went; **Run now** starts it, **Pause** stops it until you resume, and **History** lists the last runs. **Quiet mode** stops everything at once. If a job fails three times in a row it pauses and appears under **Needs you** on Home. My Studio never pushes, commits or merges by itself.
 
+## 8c. Memory
+
+Knowledge → **Memory** is what My Studio may remember for this workspace. **Waiting** has suggestions from Claude's notes (about you and how you like to work) and from decisions in projects' handoff notes, grouped by where they came from: tick a group or single items, edit if needed, then **Keep** or **Drop**. Nothing is kept without your yes, and suggestions go after 30 days. **Kept** shows each memory with its source and date; you can search, edit, archive or delete it. **Remember…** keeps what you type straight away. **Export** downloads everything as a file. Claude's own notes are in the third tab, read-only.
+
 ## 9. Tasks and Library
 
 - **Tasks:** every task in the workspace with Open, Due today, Overdue, Done and All filters.

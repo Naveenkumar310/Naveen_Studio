@@ -211,3 +211,25 @@ test('Home leads with one sentence; Replay shows the day and steps through it wi
     await expect(page.locator('.kpi-row')).toBeVisible();
     expect(errors).toEqual([]);
 });
+
+test('Memory: what you write is kept at once, found by search, and gone from search when deleted', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: greeting })).toBeVisible();
+    await go(page, 'Memory');
+    await expect(page.getByRole('heading', { name: 'Memory', level: 1 })).toBeVisible();
+    await page.getByRole('textbox', { name: 'Remember something' }).fill('Reply in plain words');
+    await page.getByRole('button', { name: 'Keep', exact: true }).click();
+    const kept = page.getByRole('list', { name: 'Kept' });
+    await expect(kept).toContainText('Reply in plain words');
+    await expect(kept).toContainText('You · kept');
+    await page.getByRole('textbox', { name: 'Search memory' }).fill('plain');
+    await expect(kept.getByRole('listitem')).toHaveCount(1);
+    await kept.getByRole('button', { name: 'Delete' }).click();
+    await kept.getByRole('button', { name: 'Delete for good?' }).click();
+    await expect(page.getByRole('heading', { name: 'Nothing matches' })).toBeVisible();
+    await page.getByRole('tab', { name: /^Claude’s notes/ }).click();
+    await expect(page.locator('.memories')).toContainText('Read-only');
+    expect(errors).toEqual([]);
+});

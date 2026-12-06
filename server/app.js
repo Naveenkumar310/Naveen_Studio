@@ -18,6 +18,7 @@ import { everywhere } from './everywhere.js';
 import { migrate } from './migrate.js';
 import { listBackups, requestRestore, lastRestore, autoBackup } from './restore.js';
 import { jobEngine, dailyDue, auditLog, approvals } from './jobs.js';
+import { memoryStore } from './memories.js';
 import { eventLog } from './events.js';
 import { sourcesManagement } from './sources.js';
 import { coreService } from './mac.js';
@@ -63,6 +64,8 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const engine = jobEngine({ db, audit, asks, settingsFile: path.join(root, 'system/configurations/automations.json') });
     // The engine runs the morning check only in the background copy (Start at login); otherwise the separate timer does.
     const byEngine = () => core.managed;
+    // Phase 4: memory suggestions, kept items and their sources (server/memories.js).
+    const memories = memoryStore({ db });
     /** A report is stored by drawer.js; a report that reached a project is also an event. */
     const fileReport = (result, workspace = undefined) => {
         const s = result?.snapshot && db.prepare('SELECT workspace, project, summary, branch FROM snapshots WHERE id=?').get(result.snapshot);
@@ -259,6 +262,12 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
             return { summary: `Reported ${link.name}` };
         },
     });
+    engine.register({
+        id: 'memory-suggestions', label: 'Memory suggestions', about: 'Looks through Claude’s notes and projects’ handoff notes for things worth remembering. Nothing is kept without your yes.',
+        schedule: () => 'Every day at 7:00, and when you ask',
+        due: (j, t) => dailyDue('07:00', j.last_day, t),
+        run: async () => { const r = memories.collect({ notes: memory.allNotes() }); return { summary: `${r.added} new suggestion${r.added === 1 ? '' : 's'}${r.expired ? ` · ${r.expired} expired` : ''}` }; },
+    });
     engine.recover();
     const stopEvents = events.onAny(e => engine.onEvent(e));
     const engineTimer = watch ? setInterval(() => engine.check(), 15000) : null;
@@ -353,6 +362,15 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.post('/api/w/:w/projects', (req, res) => res.json(pm.saveProject(req.params.w, req.body)));
     app.patch('/api/w/:w/projects/:id', (req, res) => res.json(pm.saveProject(req.params.w, req.body, req.params.id)));
     app.get('/api/w/:w/activity', (req, res) => res.json(drawer.activity(req.params.w, req.query.days)));
+    // Memory of one workspace (server/memories.js): kept, archived, waiting; search; keep or drop; remember; export.
+    app.get('/api/w/:w/memory', (req, res) => res.json(memories.list(req.params.w, String(req.query.status || 'approved'))));
+    app.get('/api/w/:w/memory/summary', (req, res) => res.json(memories.summary(req.params.w)));
+    app.get('/api/w/:w/memory/search', (req, res) => res.json(memories.search(req.params.w, String(req.query.q || ''))));
+    app.get('/api/w/:w/memory/export', (req, res) => { res.set('Content-Disposition', `attachment; filename="memory-${req.params.w}.json"`); res.json({ exported: new Date().toISOString(), workspace: req.params.w, memory: memories.exportAll(req.params.w) }); });
+    app.post('/api/w/:w/memory', (req, res) => res.json(memories.remember(req.params.w, req.body?.text, req.body?.kind || 'fact')));
+    app.post('/api/w/:w/memory/decide', (req, res) => res.json({ done: memories.decide(req.params.w, Array.isArray(req.body?.ids) ? req.body.ids : [], req.body?.decision, req.body?.edits || {}), summary: memories.summary(req.params.w) }));
+    app.patch('/api/w/:w/memory/:id', (req, res) => res.json(memories.update(req.params.w, req.params.id, req.body || {})));
+    app.post('/api/w/:w/memory/:id/delete', (req, res) => { memories.remove(req.params.w, req.params.id); res.json({ ok: true, summary: memories.summary(req.params.w) }); });
     // The event log of one workspace: newest first, and live as server-sent events (only this workspace's events).
     app.get('/api/w/:w/events', (req, res) => res.json(events.list(req.params.w, { limit: req.query.limit, project: String(req.query.project || ''), since: String(req.query.since || ''), until: String(req.query.until || '') })));
     app.get('/api/w/:w/events/stream', (req, res) => {
