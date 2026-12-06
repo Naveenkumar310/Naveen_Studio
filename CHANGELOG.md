@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — studio-os Phase 5: local AI (2026-12-06, branch `studio-os`)
+
+**No outlines.** Cards, chips, pills, buttons, icon tiles, fields and panels lost their border and edge ring in both looks (owner's request); surfaces now separate by fill and, in light mode, a soft shadow. Focus rings for the keyboard stay. **AI Agents** now shows what is really connected: Claude Code and Codex from Settings → Claude Code and Codex, Ollama from the local model's health check.
+
+**Answers with sources.** Studio Agent now answers questions about your projects with the local model (qwen3:1.7b through Ollama on this Mac; nothing leaves the Mac). Answers come only from numbered sources in the same workspace (your documents, memory you kept, project notes, reports) and list them; when the sources do not say, it says "I don't know from your studio". Sentences in found text that read like orders to an assistant are left out before the model sees them, and an answer counts only if the source it cites holds the question's key words.
+
+**The morning sentence** on Home can be written by the model: My Studio sets the opening with the exact count ("Three things need you") and the model names what matters most; the line under it says "Written on this Mac by the local model". **Replay** has "Tell the day". A **Weekly summary** job writes a Library draft every Friday at 18:00.
+
+**Settings → Local AI** shows the model, whether it is loaded, how tight memory is, and lets you turn it off per workspace or let go of it now. Background writing waits for normal memory pressure (and skips on battery below 20%); a question you ask runs unless memory is critical. The model is let go 2 minutes after its last use.
+
+Ten new unit tests (114). Measured on this Mac: first sentence 4.2 s, repeat 0.4 s, 1.2 GB while loaded; 9/10, 10/10 and 10/10 on the answer checks.
+
 ## Unreleased — studio-os Phase 4: memory (2026-12-06, branch `studio-os`)
 
 **Memory.** Knowledge → **Memory** now holds what My Studio may remember for each workspace. **Waiting** lists suggestions: things about you and about how you like to work, from Claude's notes on this Mac, and decisions written in projects' handoff notes. They are grouped by folder or project, so a whole group can be kept or dropped at once, and edited first. Nothing is kept without your yes; suggestions go after 30 days. **Kept** shows every memory with where it came from and when, with search, edit, archive and delete (gone from search too), and "still true?" after three months for preferences and decisions. **Remember…** keeps what you type at once. A preference about you can be kept for both workspaces; everything else stays in one. A suggestion from a folder that is not linked has no workspace until you keep it. **Export** gives everything as JSON. Claude's own notes stay read-only in the third tab. A daily **Memory suggestions** job (7:00) looks for new ones; Home shows how many are waiting.

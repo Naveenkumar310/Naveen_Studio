@@ -155,3 +155,5 @@
 /* Spaces: the four places as small headings across the grid */
 .g-space-group { grid-column: 1 / -1; margin: 10px 2px 0; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--g-muted); }
 .g-space-group:first-child { margin-top: 0; }
+.h-story { margin: 12px 0 4px; }
+.h-story p { margin: 0; padding: 12px 14px; border-radius: 16px; font-size: 15px; line-height: 22px; background: var(--fill); }

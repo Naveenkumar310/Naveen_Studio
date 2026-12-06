@@ -121,7 +121,7 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
         const since = startOfDay(new Date(Date.now() - 6 * DAY)).toISOString();
         api(`/w/${workspace}/events?limit=1000&since=${encodeURIComponent(since)}`).then((list: StudioEvent[]) => alive && setEvents(list)).catch(() => { });
         const stream = typeof EventSource === 'function' ? new EventSource(`/api/w/${workspace}/events/stream`) : null;
-        stream?.addEventListener('studio', ev => { const e: StudioEvent = JSON.parse((ev as MessageEvent).data); setEvents(list => [e, ...list.filter(x => x.id !== e.id)]); });
+        stream?.addEventListener('studio', ev => { const e: StudioEvent = JSON.parse((ev as MessageEvent).data); if (e.kind === 'briefing.created') loadBrief(); setEvents(list => [e, ...list.filter(x => x.id !== e.id)]); });
         return () => { alive = false; stream?.close(); };
     }, [workspace]);
     const stamp = data.drawer.map(s => s.reported).sort().at(-1) || '';
@@ -130,10 +130,14 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     // Things the engine is waiting on you for (a job that stopped after three failures).
     const [asks, setAsks] = useState<{ id: string; subject: string; payload: { error?: string } }[]>([]);
     useEffect(() => { let alive = true; api(`/approvals?workspace=${workspace}`).then(a => alive && setAsks(a)).catch(() => { }); return () => { alive = false; }; }, [workspace, stamp]);
+    // The sentence written by the local model, when there is one for today's facts (Phase 5); otherwise the plain one.
+    const [brief, setBrief] = useState<{ text: string; pending: boolean; skipped: string } | null>(null);
+    const loadBrief = () => api(`/w/${workspace}/briefing`).then(setBrief).catch(() => { });
     // Memory suggestions waiting for your yes (Phase 4).
     const [waiting, setWaiting] = useState(0);
     useEffect(() => { let alive = true; api(`/w/${workspace}/memory/summary`).then(s => alive && setWaiting(s.waiting)).catch(() => { }); return () => { alive = false; }; }, [workspace, stamp]);
     const name = useMemo(() => { const m = new Map(data.projects.map(p => [p.id, p.name])); return (id: string) => m.get(id) || ''; }, [data.projects]);
+    useEffect(() => { loadBrief(); }, [workspace, stamp, waiting, morning?.pending, asks.length, data.inbox.length]);
 
     // Needs you: things only the owner can do, most time-sensitive first; each row has one action.
     const needs = useMemo(() => {
@@ -191,7 +195,9 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     const sessions24 = new Set(events.filter(e => e.actor in AGENT && Date.parse(e.at) >= since).map(e => e.actor + e.payload.session)).size;
     const checked = morning?.check && morning.check.day === morning.day;
     const sources = [reports24 ? count(reports24, 'report') : '', sessions24 ? count(sessions24, 'agent session') : '', checked ? 'this morning’s check' : ''].filter(Boolean);
-    const source = sources.length ? `From ${sources.length > 1 ? sources.slice(0, -1).join(', ') + ' and ' + sources.at(-1) : sources[0]}` : 'From your projects’ latest reports';
+    const list = sources.length > 1 ? sources.slice(0, -1).join(', ') + ' and ' + sources.at(-1) : sources[0];
+    const written = !!brief?.text;
+    const source = written ? `Written on this Mac by the local model${list ? ' from ' + list : ''}` : sources.length ? `From ${list}` : 'From your projects’ latest reports';
     const dateTag = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + clock(new Date());
 
     const contRow = continues.length > 0 && <section className="h-sec" aria-label="Continue">
@@ -219,7 +225,7 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
             <div className="h-grid">
                 <div className="h-left">
                     <span className="g-tag">{dateTag}</span>
-                    <h1 className="g-statement h-statement"><span className="l1">{greeting()}.</span><span className="l2">{first ? <>Link a project folder and your studio <em>fills itself</em>.</> : lead}</span></h1>
+                    <h1 className="g-statement h-statement"><span className="l1">{greeting()}.</span><span className="l2">{first ? <>Link a project folder and your studio <em>fills itself</em>.</> : written ? brief!.text : lead}</span></h1>
                     {!first && <p className="h-src">{source}</p>}
                     {first && <><div className="h-first"><button className="h-pill white" onClick={openGuide}>See how</button></div>
                         <p className="h-hint">Run the end-of-day report in a project folder, then choose its project in the Inbox. Reports, agent sessions and the morning check then appear here by themselves.</p></>}
@@ -259,6 +265,8 @@ export function ReplayDay({ workspace, data }: { workspace: string; data: Studio
     const isToday = day.getTime() === startOfDay(new Date()).getTime();
     const title = isToday ? 'Today' : day.getTime() === startOfDay(new Date()).getTime() - DAY ? 'Yesterday' : day.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     const list = events.filter(e => e.kind !== 'tool.used').slice().reverse();
+    const [story, setStory] = useState<{ text: string; day: number; busy?: boolean } | null>(null);
+    const tell = () => { setStory({ text: '', day: day.getTime(), busy: true }); api(`/w/${workspace}/replay/story`, { day: day.toISOString() }).then(r => setStory({ text: r.text, day: day.getTime() })).catch(e => setStory({ text: String(e.message || e), day: day.getTime() })); };
     const step = (d: number) => setDay(x => { const y = new Date(x); y.setDate(y.getDate() + d); return startOfDay(y); });
     return <section className="h-replay-page">
         <div className="h-day-nav">
@@ -267,6 +275,8 @@ export function ReplayDay({ workspace, data }: { workspace: string; data: Studio
             <button className="g-circle" onClick={() => step(1)} disabled={isToday} aria-label="Next day"><ChevronRight size={20} /></button>
         </div>
         <DayTrack day={day} events={events} name={name} title={title} />
+        {list.length > 0 && <div className="h-story">{story?.day === day.getTime() ? <p aria-live="polite">{story.busy ? 'Writing the day on this Mac…' : story.text}</p> : null}
+            {(!story || story.day !== day.getTime()) && <button className="h-link" onClick={tell}>Tell the day <ChevronRight size={15} /></button>}</div>}
         {list.length > 0 ? <ul className="h-day-list">{list.map(e => { const w = eventWords(e, name); return <li key={e.id}><span>{clock(e.at)}</span><b>{w.title}</b><small>{w.line}</small></li>; })}</ul>
             : <p className="muted">Nothing was recorded on this day.</p>}
     </section>;

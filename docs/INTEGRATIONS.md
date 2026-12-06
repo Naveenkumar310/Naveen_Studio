@@ -13,7 +13,8 @@
 | Messages | Morning Pull's text via `osascript` | Counts only, to your own number. |
 | Vercel, Figma, other links | `--link "Name=URL"` or added on the Builds tab | No API access. |
 | Claude Code (hooks) and Codex (notify) | Built; connect per profile in Settings | Session details only (§3). Nothing is connected until the owner presses Connect. |
-| Claude Code or Codex execution, Ollama, KAIRO, custom agents | Not connected | Shown as not connected. |
+| Ollama (local model) | Built (Phase 5) | qwen3:1.7b on this Mac; Settings → Local AI; on or off per workspace. |
+| Claude Code or Codex execution, KAIRO, custom agents | Not connected | Shown as not connected. |
 
 ## 2. Adapter contract
 

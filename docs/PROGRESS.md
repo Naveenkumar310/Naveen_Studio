@@ -5,6 +5,10 @@
 
 
 
+
+## 2026-12-06 — Phase 5: local AI
+
+Owner: "start Phase 5". Built `server/intelligence.js` (Ollama adapter, guard, answers, morning sentence, day story, weekly summary), routes and the Weekly summary job in `server/app.js`, the answer panel and Local AI card (`app/main.tsx`, `app/Sources.tsx`), the model's sentence on Home and "Tell the day" in Replay (`app/Home.tsx`), `bin/studio-bench.mjs` and `bin/studio-eval.mjs`. What the real model showed and what changed: it miscounted the things that need you (now My Studio writes the count), renamed "My Studio" to "Your Studio" and added advice (now one sentence, names restored), repeated a planted instruction and borrowed another project's fact (now found text is cleaned and answers must be backed by their source). Final: 9/10, 10/10, 10/10. The Mac sat at the macOS memory-pressure warning level before any model ran. `npm test` 114/114, browser tests 8/8.
 ## 2026-12-06 — Phase 4: memory
 
 Owner: "start Phase 4". Built `server/memories.js` (schema 5), `allNotes()` in `server/memory.js`, memory routes and the Memory suggestions job in `server/app.js`, `app/Memories.tsx` (Kept, Waiting, Claude's notes) and a Needs you row on Home. Fixed on the way: the Markdown cleaner removed `#` and `_` inside words. On the owner's data the first pass gave 375 suggestions, half of them project status notes; those are no longer suggested, leaving 180 grouped by folder or project. Verified: `npm test` 104/104, build, browser tests 8/8; the page checked on a throwaway copy with sample notes at 1440 dark and 390 light.

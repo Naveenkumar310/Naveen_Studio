@@ -19,6 +19,7 @@ import { migrate } from './migrate.js';
 import { listBackups, requestRestore, lastRestore, autoBackup } from './restore.js';
 import { jobEngine, dailyDue, auditLog, approvals } from './jobs.js';
 import { memoryStore } from './memories.js';
+import { intelligence, ollama, governor, machineState } from './intelligence.js';
 import { eventLog } from './events.js';
 import { sourcesManagement } from './sources.js';
 import { coreService } from './mac.js';
@@ -34,7 +35,7 @@ function reportKey(file) {
     return key;
 }
 
-export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, claudeDir = process.env.STUDIO_CLAUDE_DIR || path.join(os.homedir(), '.claude'), pin = true, morningAgent, morningActions, home = os.homedir(), service, exit }) {
+export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, claudeDir = process.env.STUDIO_CLAUDE_DIR || path.join(os.homedir(), '.claude'), pin = true, morningAgent, morningActions, home = os.homedir(), service, exit, llm: llmOverride, allow: allowOverride, machine = machineState }) {
     const codeRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     for (const dir of ['system/configurations', 'system/inbox', 'system/outbox', 'backups', 'workspaces']) {
         fs.mkdirSync(path.join(root, dir), { recursive: true });
@@ -66,6 +67,10 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const byEngine = () => core.managed;
     // Phase 4: memory suggestions, kept items and their sources (server/memories.js).
     const memories = memoryStore({ db });
+    // Phase 5: the local model (Ollama on this Mac), its resource guard, and what it is used for (server/intelligence.js).
+    const llm = llmOverride || ollama();
+    const allow = allowOverride || governor({ state: machine });
+    const ai = intelligence({ db, store, memories, events, llm, allow, settingsFile: path.join(root, 'system/configurations/ai.json') });
     /** A report is stored by drawer.js; a report that reached a project is also an event. */
     const fileReport = (result, workspace = undefined) => {
         const s = result?.snapshot && db.prepare('SELECT workspace, project, summary, branch FROM snapshots WHERE id=?').get(result.snapshot);
@@ -268,6 +273,16 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         due: (j, t) => dailyDue('07:00', j.last_day, t),
         run: async () => { const r = memories.collect({ notes: memory.allNotes() }); return { summary: `${r.added} new suggestion${r.added === 1 ? '' : 's'}${r.expired ? ` · ${r.expired} expired` : ''}` }; },
     });
+    engine.register({
+        id: 'weekly-summary', label: 'Weekly summary', about: 'Every Friday evening, a draft in the Library for each workspace: what moved, with a short opening by the local model when there is room.',
+        schedule: () => 'Every Friday at 18:00',
+        due: (j, t) => t.getDay() === 5 ? dailyDue('18:00', j.last_day, t) : null,
+        run: async () => {
+            const made = [];
+            for (const w of db.prepare("SELECT id FROM workspaces WHERE archived=''").all()) { const r = await ai.weekSummary(w.id); if (r) made.push(r); }
+            return { summary: made.length ? `${made.length} draft${made.length === 1 ? '' : 's'} in the Library${made.some(m => m.withModel) ? '' : ' (numbers only; no room for the model)'}` : 'Nothing happened this week' };
+        },
+    });
     engine.recover();
     const stopEvents = events.onAny(e => engine.onEvent(e));
     const engineTimer = watch ? setInterval(() => engine.check(), 15000) : null;
@@ -397,13 +412,17 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.get('/api/w/:w/search', (req, res) => res.json(store.search(req.params.w, String(req.query.q || ''))));
     app.get('/api/w/:w/documents/:id/versions', (req, res) => res.json(db.prepare('SELECT versions.* FROM versions JOIN documents ON documents.id=versions.document WHERE documents.workspace=? AND documents.id=? ORDER BY version DESC').all(req.params.w, req.params.id)));
     app.post('/api/w/:w/documents/:id/favorite', (req, res) => { db.prepare('UPDATE documents SET favorite=1-favorite WHERE id=? AND workspace=?').run(req.params.id, req.params.w); res.json({ ok: true }); });
-    app.post('/api/w/:w/ask', (req, res) => {
-        const sources = store.search(req.params.w, String(req.body.question || ''));
-        res.json({
-            answer: sources.length ? 'I found these passages in your workspace. This is local keyword retrieval; no AI provider is connected.' : 'No matching sources found. Try a specific project name or topic.',
-            sources: sources.slice(0, 4).map(d => ({ id: d.id, title: d.title, path: `workspaces/${d.workspace}/${db.prepare('SELECT filename FROM files WHERE id=? AND workspace=?').get(d.id, d.workspace)?.filename || d.id + '.md'}`, excerpt: d.content.slice(0, 400) }))
-        });
-    });
+    // Questions (Studio Agent): an answer from this workspace's sources only, or "I don't know from your studio".
+    app.post('/api/w/:w/ask', async (req, res, next) => { try { res.json(await ai.answer(req.params.w, String(req.body?.question || '').slice(0, 1000))); } catch (e) { next(e); } });
+    app.get('/api/w/:w/briefing', (req, res) => res.json(ai.briefing(req.params.w)));
+    app.post('/api/w/:w/replay/story', async (req, res, next) => { try { res.json(await ai.dayStory(req.params.w, String(req.body?.day || new Date().toISOString()))); } catch (e) { next(e); } });
+    // Settings → Local AI: is it there, what is loaded, how the Mac is doing, and on or off per workspace.
+    app.get('/api/ai', async (req, res) => res.json({
+        model: llm.model, health: await llm.health(), loaded: await llm.loaded(), machine: await machine(),
+        workspaces: db.prepare("SELECT id, name FROM workspaces WHERE archived=''").all().map(w => ({ ...w, enabled: ai.enabled(w.id) })),
+    }));
+    app.post('/api/ai', (req, res, next) => { try { store.workspace(String(req.body?.workspace || '')); ai.setEnabled(req.body.workspace, req.body?.enabled === true); audit('you', req.body?.enabled === true ? 'turned the local model on' : 'turned the local model off', req.body.workspace); res.json({ ok: true }); } catch (e) { next(e); } });
+    app.post('/api/ai/unload', async (req, res) => res.json({ ok: await llm.unload() }));
     app.get('/api/backups', (req, res) => res.json({ backups: listBackups(root), canRestore: core.managed, last: lastRestore(root) }));
     const localOnly = (req, res, next) => res.locals.remote ? res.status(403).json({ error: 'Only on the Mac itself' }) : next();
     // One-click restore: check the backup, leave a request, restart; the new process restores before opening the database.

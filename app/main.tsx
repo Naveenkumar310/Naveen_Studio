@@ -20,13 +20,14 @@ import { MorningPage } from './Morning';
 import { MorningSettings } from './MorningSettings';
 import { MemoriesPage, type MemoryTab } from './Memories';
 import { Gate, LockSettings, lockNow } from './Lock';
-import { StartAtLogin, AgentSources } from './Sources';
+import { StartAtLogin, AgentSources, LocalAI, AgentsPage } from './Sources';
 import { api, message, colors, kinds, priorities, projectStatuses, taskStatuses, emptyState, ago, type Project, type Task, type Doc, type StudioState } from './model';
 import { AppearanceSettings } from './theme';
 import './style.css';
 import './glow.css';
 import './sky.css';
 import './home.css';
+import './flat.css';
 
 type Page = 'Today' | 'Replay' | 'Automations' | 'Projects' | 'Morning' | 'Tasks' | 'Library' | 'Skills' | 'Memory' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
 type Form = { kind: 'project'; item?: Project } | { kind: 'task'; project: string; item?: Task; status?: string } | { kind: 'workspace' };
@@ -40,7 +41,7 @@ const SPACES: [Page, typeof LayoutDashboard, string, string][] = [
     ['Today', House, 'What needs you', 'Home'], ['Replay', History, 'Day by day, charts', 'Home'],
     ['Projects', Archive, 'All workspaces', 'Projects'], ['Morning', Sunrise, 'GitHub each morning', 'Projects'], ['Tasks', ListChecks, 'To do, all projects', 'Projects'],
     ['Library', BookOpen, 'Your documents', 'Knowledge'], ['Memory', Brain, 'Kept and waiting', 'Knowledge'], ['Skills', Wand2, 'Claude skills', 'Knowledge'],
-    ['Automations', CalendarClock, 'What runs by itself', 'Studio'], ['AI Agents', Bot, 'Not connected', 'Studio'], ['Workspaces', Layers, 'Switch or add', 'Studio'], ['Settings', SettingsIcon, 'PIN, sources, backups', 'Studio'],
+    ['Automations', CalendarClock, 'What runs by itself', 'Studio'], ['AI Agents', Bot, 'What is connected', 'Studio'], ['Workspaces', Layers, 'Switch or add', 'Studio'], ['Settings', SettingsIcon, 'PIN, sources, backups', 'Studio'],
     ['Guide', CircleHelp, 'How it works', 'Studio'], ['Developer Tools', Code, 'Files and commands', 'Studio'],
 ];
 const allPages: Page[] = SPACES.map(([p]) => p);
@@ -254,8 +255,7 @@ function App() {
                         </button>{w.id !== workspace && visible.length > 1 && <button className="button ws-hide" onClick={() => setHidden(w.id, true)} aria-label={`Hide ${w.name}`}>Hide</button>}</div>)}</div>
                         {hidden.length > 0 && <section className="card wide ws-hidden"><h3>Hidden</h3><p className="muted">Hidden workspaces keep everything. They are left out of the switcher and All Projects until you show them again.</p>
                             <div className="hidden-workspaces">{hidden.map(w => <div className="button-row" key={w.id}><b>{w.name}</b><button className="button" onClick={() => setHidden(w.id, false)} aria-label={`Show ${w.name} again`}>Show again</button></div>)}</div></section>}</>}
-                    {page === 'AI Agents' && <><PageHead title="AI Agents" description="None are connected. My Studio never runs an AI tool by itself; Claude only sends it reports." />
-                        <div className="note-grid">{['OpenAI Codex', 'Claude Code', 'Google Antigravity', 'Ollama', 'Custom agent'].map((name, i) => <article key={name} className="note-card"><div className="note-card-top"><span className={'app-icon large cover-' + colors[i]}><Bot size={22} /></span><span className="chip">Not connected</span></div><h3>{name}</h3><p>{name === 'Claude Code' ? 'Close-session can send end-of-day reports to the Drawer. That is a one-way report; My Studio never runs Claude Code.' : name === 'Ollama' ? 'Local inference on your Mac. A supported adapter and authorization are required.' : 'Not set up. It would need a supported connection and your permission for each workspace.'}</p></article>)}</div></>}
+                    {page === 'AI Agents' && <><PageHead title="AI Agents" description="What is connected to My Studio. It never starts an AI tool by itself." /><AgentsPage openSettings={() => go('Settings')} /></>}
                     {page === 'Settings' && <Settings sync={sync} setSync={setSync} data={data} workspace={workspace} run={run} notify={setNotice} refresh={refresh} />}
                     {page === 'Guide' && <article className="card guide"><SafeMarkdown>{guide}</SafeMarkdown></article>}
                     {page === 'Developer Tools' && <><PageHead title="Developer tools" description="Where My Studio keeps its files, and the commands that run it." /><section className="card"><h3>Managed files</h3><p>Markdown lives in <code>workspaces/{workspace}/</code>; report screenshots in <code>workspaces/{workspace}/assets/</code>. Outside folders are only read: reports read linked project folders, the Skills page reads their <code>.claude/skills</code> and <code>.agents/skills</code> plus <code>~/.claude</code>, and Memory reads <code>~/.claude/projects/*/memory</code>. The one exception is Morning Pull: a folder changes only when you press Pull or Merge for it.</p><div className="command-list"><code>npm run dev</code><code>npm run build</code><code>npm test</code></div></section></>}
@@ -282,11 +282,15 @@ function App() {
         </section></div>}
         {assistant && <div className="assistant-backdrop" onClick={() => setAssistant(false)}><section className="assistant-sheet" role="dialog" aria-modal="true" aria-label="Studio Agent" onClick={e => e.stopPropagation()}>
             <div className="assistant-title"><h2>Studio Agent</h2><button className="icon" aria-label="Close Studio Agent" onClick={() => setAssistant(false)}><X size={19} /></button></div>
-            <p className="muted">Finds source passages in this workspace with local keyword search. No AI provider is connected.</p>
-            {answer && <div className="answer"><p>{answer.answer}</p>{answer.sources.map((s: any) => <button key={s.id} onClick={() => { const d = data.documents.find(x => x.id === s.id); if (d) { openDoc(d); setAssistant(false); } }}><b>{s.title}</b><p>{s.excerpt}</p><small>{s.path}</small></button>)}</div>}
+            <p className="muted">Answers from {workspaceName} only, with the local model on this Mac. Every answer lists its sources; when they don’t say, it says so.</p>
+            {answer && <div className="answer"><p>{answer.answer}</p>{answer.sources.map((s: any) => <button key={s.kind + s.id} onClick={() => {
+                if (s.kind === 'document') { const d = data.documents.find(x => x.id === s.id); if (d) { openDoc(d); setAssistant(false); } }
+                else if (s.kind === 'memory') { setAssistant(false); go('Memory'); }
+                else if (s.project) { setAssistant(false); go('Projects', s.project); }
+            }}><b>{s.n ? `[${s.n}] ` : ''}{s.title}</b><p>{s.excerpt}</p><small>{({ document: 'Your document', memory: 'Kept memory', note: 'Project note', report: 'Report' } as Record<string, string>)[s.kind] || s.kind}{answer.cited?.includes(s.n) ? ' · cited' : ''}</small></button>)}</div>}
             <form className="ask-form" onSubmit={e => { e.preventDefault(); const w = workspace; setAsking(true); run(async () => { try { const r = await api(wpath + '/ask', { question }); if (active.current === w) setAnswer(r); } finally { setAsking(false); } }); }}>
-                <textarea aria-label="Ask Studio Agent" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask about your documents…" />
-                <button className="button dark" disabled={asking || !question.trim()}>{asking ? 'Finding sources…' : 'Find sources'}<ArrowRight size={15} /></button>
+                <textarea aria-label="Ask Studio Agent" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask about your projects…" />
+                <button className="button dark" disabled={asking || !question.trim()}>{asking ? 'Thinking…' : 'Ask'}<ArrowRight size={15} /></button>
             </form>
         </section></div>}
     </div>;
@@ -335,6 +339,7 @@ function Settings({ sync, setSync, data, workspace, run, notify, refresh }: {
                 }}>Unlink</button></span></div>)}</div> : <p className="muted">No folders linked yet.</p>}
             </section>
             <StartAtLogin notify={notify} />
+            <LocalAI notify={notify} />
             <Backups run={run} notify={notify} />
             <AgentSources workspace={workspace} projects={data.projects} notify={notify} />
         </div></>;

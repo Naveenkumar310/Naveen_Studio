@@ -2,6 +2,8 @@
 
 ## Direction
 
+**No outlines (owner, 6 Dec):** cards, chips, pills, round buttons, icon tiles, inputs, panels and screenshots have no border or edge ring in either look (`app/flat.css`, loaded last). Surfaces separate by fill: grey on black in dark; white on the pale page with a soft shadow in light. Kept: keyboard focus rings, dividers between rows in a list, table lines, and rings that are marks themselves (a hollow dot, an empty PIN digit, a picked colour).
+
 **Keep (owner, 6 Dec): the dot sphere with a dot-matrix number** (for example “1 project to decide” on Morning Pull, and the sphere at the top of a project page). No redesign removes it; new screens may reuse it where a single count is the point of the screen.
 
 Since 0.4.0 ("Blue glow", `docs/concepts/blue-glow.html`): black, iOS greys, white and **one** electric blue (#2f6dff, light #8fb0ff). Hero surfaces glow — Today (a moving blue light with film grain), Projects (glass cards with glossy blue shapes on LED-dot panels), a project's top and Morning Pull (a dot sphere with a dot-matrix number and a glowing blue sheet), the PIN screen (a glossy face) — and everything else stays grey. Big regular-weight statements with a grey full stop, small glass pills, white circle buttons and one pale-blue primary button per screen. Status is told by shape, fill and words, never by extra colours. Navigation: a top bar (wordmark, back, search, Spaces, lock) and a glass Spaces panel; no sidebar, no dock. Motion uses springs described by response and damping, momentum projection and rubber-banding (`app/glow/motion.ts`); every card, sheet, scrubber and slider can be dragged and interrupted. The older Mobbin-scale pages below keep their layout inside this palette.

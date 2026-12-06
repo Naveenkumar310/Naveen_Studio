@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RotateCw } from 'lucide-react';
+import { RotateCw, Bot } from 'lucide-react';
 import { api, message, ago, type Project } from './model';
 
 // Settings cards for Phase 1 of the studio-os plan: Start at login (My Studio as a LaunchAgent) and connecting
@@ -78,4 +78,53 @@ export function AgentSources({ workspace, projects, notify }: { workspace: strin
         {events.length > 0 && <ul className="event-list" aria-label="Latest session events in this workspace">{events.map(e => <li key={e.id}>
             <span>{new Date(e.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span><b>{describe(e)}</b><small>{[AGENT[e.actor], name(e.project)].filter(Boolean).join(' · ')}</small></li>)}</ul>}
     </section>;
+}
+
+type AI = { model: string; health: { ok: boolean; running: boolean; detail: string }; loaded: { name: string; sizeMB: number; until: string }[];
+    machine: { pressure: 'normal' | 'warn' | 'critical'; swapMB: number | null; onBattery: boolean; battery: number }; workspaces: { id: string; name: string; enabled: boolean }[] };
+const PRESSURE = { normal: 'normal', warn: 'tight (macOS warning level)', critical: 'very tight' };
+
+/** Settings → Local AI: the model on this Mac, how the Mac is doing, and on or off per workspace. */
+export function LocalAI({ notify }: { notify: (s: string) => void }) {
+    const [s, setS] = useState<AI | null>(null);
+    const load = () => fetch('/api/ai').then(r => r.ok ? r.json() : null).then(setS).catch(() => { });
+    useEffect(() => { load(); const t = setInterval(load, 10000); return () => clearInterval(t); }, []);
+    if (!s) return null;
+    const set = async (w: { id: string; name: string }, on: boolean) => { try { await api('/ai', { workspace: w.id, enabled: on }); notify(on ? `The local model is on for ${w.name}.` : `The local model is off for ${w.name}.`); load(); } catch (e) { notify(message(e)); } };
+    const loaded = s.loaded.find(m => m.name === s.model);
+    return <section className="card"><h3>Local AI</h3>
+        <p className="muted">Answers, the morning sentence, day stories and the weekly summary use {s.model} through Ollama on this Mac. Nothing leaves the Mac. Only memory you kept is used.</p>
+        <p className="fine">{!s.health.ok ? s.health.detail : loaded ? `Loaded now (${Math.round(loaded.sizeMB / 100) / 10} GB); it is let go 2 minutes after the last use.` : 'Ready, not loaded.'}</p>
+        <p className={'fine' + (s.machine.pressure !== 'normal' ? ' warn' : '')}>Memory is {PRESSURE[s.machine.pressure]}{s.machine.swapMB !== null ? `, ${Math.round(s.machine.swapMB / 100) / 10} GB in swap` : ''}. {s.machine.pressure === 'normal' ? 'Background writing can run.' : 'Background writing waits until there is room; questions you ask still run.'}</p>
+        <div className="source-list">{s.workspaces.map(w => <div className="source-row" key={w.id}><div><b>{w.name}</b></div>
+            <label className="switch"><input type="checkbox" checked={w.enabled} onChange={e => set(w, e.target.checked)} aria-label={`Local model for ${w.name}`} /><span />{w.enabled ? 'On' : 'Off'}</label></div>)}</div>
+        {loaded && <div className="button-row"><button className="button" onClick={async () => { await api('/ai/unload', {}); notify('Let go of the model.'); setTimeout(load, 800); }}>Let go now</button></div>}
+    </section>;
+}
+
+/** AI Agents: what is really connected, from the same checks Settings uses (sources and the local model). */
+export function AgentsPage({ openSettings }: { openSettings: () => void }) {
+    const [src, setSrc] = useState<{ sources: Source[] } | null>(null);
+    const [ai, setAi] = useState<AI | null>(null);
+    useEffect(() => {
+        fetch('/api/sources').then(r => r.ok ? r.json() : null).then(setSrc).catch(() => { });
+        fetch('/api/ai').then(r => r.ok ? r.json() : null).then(setAi).catch(() => { });
+    }, []);
+    const claude = (src?.sources || []).filter(s => s.kind === 'claude-profile'), codex = (src?.sources || []).filter(s => s.kind === 'codex');
+    const on = (list: Source[]) => list.filter(s => s.connected).length;
+    const cards: { name: string; state: string; live: boolean; text: string }[] = [
+        { name: 'Claude Code', live: on(claude) > 0, state: on(claude) ? `${on(claude)} connected` : 'Not connected',
+            text: on(claude) ? 'Sends session details (start, end, tools and skills used) and end-of-day reports. My Studio never starts Claude Code.' : 'Close-session sends end-of-day reports. Connect a profile in Settings to see sessions as they happen. My Studio never starts Claude Code.' },
+        { name: 'OpenAI Codex', live: on(codex) > 0, state: on(codex) ? 'Connected' : codex.length ? 'Not connected' : 'Not on this Mac',
+            text: on(codex) ? 'Sends the end of each turn (session details only). My Studio never starts Codex.' : codex.length ? 'Found on this Mac. Connect it in Settings to see its sessions.' : 'Not installed on this Mac.' },
+        { name: 'Ollama', live: !!ai?.health.ok, state: ai?.health.ok ? 'Ready' : 'Not ready',
+            text: ai?.health.ok ? `The local model ${ai.model} answers questions and writes the morning sentence, on this Mac only.` : ai?.health.detail || 'Checking…' },
+        { name: 'Google Antigravity', live: false, state: 'Not set up', text: 'No supported connection yet.' },
+        { name: 'Custom agent', live: false, state: 'Not set up', text: 'Needs a supported connection and your permission for each workspace.' },
+    ];
+    return <div className="note-grid">{cards.map(c => <article key={c.name} className="note-card">
+        <div className="note-card-top"><span className="app-icon large cover-blue"><Bot size={22} /></span><span className={'chip' + (c.live ? ' live' : '')}>{c.state}</span></div>
+        <h3>{c.name}</h3><p>{c.text}</p>
+        {!c.live && (c.name === 'Claude Code' || (c.name === 'OpenAI Codex' && codex.length > 0)) && <button className="link-button agent-link" onClick={openSettings}>Connect in Settings</button>}
+    </article>)}</div>;
 }

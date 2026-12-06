@@ -96,11 +96,11 @@ export function memoryStore({ db, now = () => new Date() }) {
         return rows.map(shape);
     }
     /** Full-text search over kept and archived memory of one workspace (and preferences kept for both). */
-    function search(w, q) {
+    function search(w, q, { any = false } = {}) {
         const tokens = String(q || '').match(/[\p{L}\p{N}]+/gu) || [];
         if (!tokens.length) return [];
         return db.prepare(`SELECT m.* FROM memory_search s JOIN memory m ON m.id=s.id WHERE memory_search MATCH ? AND s.workspace IN (?, '*') ORDER BY rank LIMIT 50`)
-            .all(tokens.slice(0, 12).map(t => `"${t}"*`).join(' AND '), w).map(shape);
+            .all(tokens.slice(0, 12).map(t => `"${t}"*`).join(any ? ' OR ' : ' AND '), w).map(shape);
     }
     /** "Remember…": typed by you, so kept at once. */
     function remember(w, text, kind = 'fact') {

@@ -86,6 +86,10 @@ Studio → **Automations** lists what My Studio does by itself: the Morning chec
 
 Knowledge → **Memory** is what My Studio may remember for this workspace. **Waiting** has suggestions from Claude's notes (about you and how you like to work) and from decisions in projects' handoff notes, grouped by where they came from: tick a group or single items, edit if needed, then **Keep** or **Drop**. Nothing is kept without your yes, and suggestions go after 30 days. **Kept** shows each memory with its source and date; you can search, edit, archive or delete it. **Remember…** keeps what you type straight away. **Export** downloads everything as a file. Claude's own notes are in the third tab, read-only.
 
+## 8d. Asking, and the local model
+
+**Studio Agent** (in Spaces) answers questions about your projects with a small AI model that runs on this Mac; nothing leaves the Mac. It answers only from your documents, the memory you kept, project notes and reports in the current workspace, and lists them; when they do not say, it says "I don't know from your studio". The same model can write Home's first sentence, tell a day on Replay ("Tell the day") and write a weekly summary draft on Fridays. **Settings → Local AI** shows whether it is ready, how tight memory is, and lets you switch it off per workspace or let go of it now. When memory is tight, background writing waits; questions you ask still run.
+
 ## 9. Tasks and Library
 
 - **Tasks:** every task in the workspace with Open, Due today, Overdue, Done and All filters.
