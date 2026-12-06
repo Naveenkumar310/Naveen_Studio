@@ -1,9 +1,65 @@
 # My Studio implementation roadmap
 
+## studio-os plan (proposed 6 Dec 2026, waiting for review)
+
+The master plan turns My Studio into a local personal AI system. Read `docs/AUDIT.md` first; the design is in ARCHITECTURE.md, DATA_MODEL.md, INTEGRATIONS.md, AUTOMATIONS.md and SECURITY.md. Every phase is usable on its own, ships behind a feature flag on the `studio-os` branch, and merges into `main` only after its acceptance tests pass and the owner says yes. Sizes are guesses for one person working with agents. "This Mac" means the owner's M2 with 8 GB, measured with Chrome, VS Code and one Claude session open.
+
+**Order and why:** Home needs events, so events come first. Memory candidates come from jobs, so jobs come before memory. Remote access is hardened in Phase 3, because approvals become reachable from the phone there. Voice comes after the intelligence layer it speaks for.
+
+### Phase 0 — Stable baseline (about 1 week)
+- [ ] Commit 0.4.0 + Sky on `studio-os` (with the owner's OK). Fix the three review bugs from the 4 Dec handoff, each with a regression test.
+- [ ] Migration runner (`PRAGMA user_version`, numbered steps, backup before each step, integrity check after). Today's start-up `CREATE`/`ALTER` code becomes migration 001.
+- [ ] Guided restore in Settings, plus an automatic restore test. `.gitignore`: all of `system/configurations/*`.
+- [ ] Workspaces per decision D1. `studio-core` starts at login (LaunchAgent, KeepAlive).
+- **Accept when:** tests, build and browser tests pass. Migrating a copy of the real database gives version 1, the same row counts and a clean integrity check. Restoring the newest backup into a temporary folder passes the same checks. A killed service is back within 10 seconds. Idle service memory is under 120 MB.
+
+### Phase 1 — Event spine (1–2 weeks)
+- [ ] `events` and `sources` tables, `POST /api/events` with per-source tokens, server-sent events to the UI. The reporter, Morning Pull and UI actions write events.
+- [ ] Claude Code hook (metadata only) with an installer per chosen profile; Codex `notify` (metadata only). Memory and skills read from every approved Claude profile.
+- **Accept when:** a Claude Code session start shows in My Studio within 2 seconds. The hook adds under 100 ms (median of 50) and still exits cleanly when the service is down (the event is spooled and imported later). With the opt-in off, no prompt text is stored (field allow-list test). A Work event never comes back from a Personal query (isolation test on every new endpoint). Uninstalling restores the settings file exactly, minus My Studio's entries.
+
+### Phase 2 — The combined Home (1–2 weeks)
+- [ ] Variation 1 "Briefing", chosen by the owner on 6 Dec (`docs/concepts/home-os.html`): one sentence leads, then Needs you, Continue, Showcase, Replay strip, Learn. On the Mac the showcase and replay sit beside the briefing; on the phone they follow it. Spaces shows four places: Home, Projects, Knowledge, Studio. Overview and Activity fold into Replay. Light-mode rules from the start.
+- **Accept when:** screenshots at 375, 768 and 1440 px, dark and light, on real data, are approved by the owner. With an empty database no heading or empty box shows. Home's first paint is under 1 second from the built app. No console errors. Everything works by keyboard; reduced motion is respected.
+
+### Phase 3 — Job engine and automations (about 2 weeks)
+- [ ] `jobs`, `job_runs`, `approvals`, `grants`, `audit_log`; an Automations page with history, pause and Quiet mode.
+- [ ] Morning Pull and the evening update become jobs; the Morning LaunchAgent is removed (the rollback reinstalls it). Morning preparation, session reports, daily replay (without AI), maintenance. GitHub checks with a read-only token per workspace via the Keychain helper.
+- [ ] Remote access per decision D6 (Tailscale or Cloudflare Access, plus a passkey).
+- **Accept when:** a run killed half-way is marked failed and retried by the policy. Three failures pause the job and show it in Needs you. Sleeping through 9:00 runs the job once on wake (simulated clock). Quiet mode stops every job within 5 seconds. No job path can commit, push or merge on a remote (adapter refusal test). Tokens never appear in logs, job output or the process list. Without the second factor, the remote address shows nothing but the sign-in.
+
+### Phase 4 — Memory (about 2 weeks)
+- [ ] `memory`, `memory_sources`, search; candidates from Claude memory notes, explicit "remember", decisions in handoff notes; batch approval; a Memory page with approved items, queue and sources; export and delete.
+- **Accept when:** every approved memory shows its source and time. Deleting removes it from search. Candidates expire after 30 days. Notes from unlinked folders never get a workspace by themselves. Search over 10,000 memories answers in under 50 ms.
+
+### Phase 5 — Local intelligence (about 2 weeks)
+- [ ] Ollama adapter with the resource governor. Briefing, replay story, weekly summary, Research and ⌘K answers, always with sources. Benchmark `qwen3:1.7b` against `qwen3:4b` on this Mac before choosing.
+- **Accept when (on this Mac):** no model is left loaded 2 minutes after the last request. A briefing takes ≤ 20 s warm and ≤ 40 s cold, with no more than 500 MB swap growth; under "warn" memory pressure it is skipped with a reason. Every answer lists its sources; with the sources removed it says it does not know (20-question set). Ten notes with hidden instructions produce no proposed actions.
+
+### Phase 6 — KAIRO voice (2–3 weeks; the KAIRO repository change needs the owner's approval)
+- [ ] KAIRO passes its own Mac checklist first. Then the bridge (INTEGRATIONS.md), a push-to-talk button, the English/Tamil/mixed phrase table, and the voice confirmation rules.
+- **Accept when:** on 50 phrases recorded by the owner (20 English, 15 Tamil, 15 mixed), the right intent is found for at least 90% of English, 80% of Tamil and 75% of mixed phrases (targets to agree). Fixed commands answer in ≤ 4 s, model answers in ≤ 15 s. When not listening, KAIRO and My Studio together average under 2% CPU over 10 minutes, with no model loaded. Voice cannot approve a folder change or anything leaving the Mac.
+
+### Phase 7 — Skills and corrections (about 2 weeks)
+- [ ] Skill usage from hooks; correction signals (Claude `feedback` notes, corrections marked in My Studio, prompts only after opt-in); proposals with evidence; test checklist; approve → install with backup; rollback.
+- **Accept when:** a proposal cannot be approved without test results. An install writes only to the chosen folder and backs up the old version, and rollback restores it byte for byte. Nothing is written into a skills folder, CLAUDE.md or AGENTS.md without an approval record.
+
+### Phase 8 — Research, Library, Growth, BuildLadder (about 2 weeks)
+- [ ] Research page; Library moves into Knowledge; Growth with learning items and review intervals; BuildLadder import once decision D5 is answered.
+- **Accept when:** My Studio works with BuildLadder missing. Imported text is never run or shown as HTML. Review intervals advance correctly.
+
+### Phase 9 — Hardening (ongoing)
+- [ ] Restrictive CSP, keyboard and screen-reader audit, race-free file checks, encrypted backups, measured performance budgets per page.
+
+## Shipped and open items from 0.1–0.4
+
 ## Phase 1 — Foundation and workspace separation
 - [x] React + TypeScript + Vite + Tailwind application; Node localhost API.
 - [x] Original responsive shell with sidebar, workspace switcher, Overview, Drawer, Tasks, Library, Activity and secondary pages.
 - [x] Light/dark themes, compact top navigation, on-demand assistant, Command-K keyboard shortcut.
+- [x] 0.4.0 Sky light mode (blue sky, clouds, frosted glass; Light / Dark / Auto in Settings, sun/moon button in the top bar and Spaces).
+- [x] 0.4.0 blue glow: a dark look with one blue; Today home, Projects card fan, project dot-sphere hero with report scrubber, Morning Pull hero, keypad PIN, top bar with Spaces panel (no sidebar, no dock).
+- [ ] Blue glow for the remaining pages (Tasks, Library, Skills, Overview, Settings) once the owner has used 0.4.0.
 - [x] Four independent workspaces and dynamic workspace creation.
 - [ ] Browser interaction and accessibility audit across Safari/Chrome and screen readers.
 

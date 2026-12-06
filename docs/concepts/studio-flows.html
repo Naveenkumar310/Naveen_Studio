@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>My Studio · How it works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wdth,wght,ROND@6..144,25..151,1..1000,0..100&display=swap">
+<style>
+/* My Studio: how the whole thing works, before more building (6 Dec 2026).
+   1 The system: where data comes from and where it goes. 2 Screen map: every screen and the ways between them
+   (click a screen). 3 Flows: the eight journeys, step by step. 4 Home page: three directions to choose from.
+   Same look as the app: black, greys, white and one blue; Google Sans Flex. Work projects are not named here. */
+:root {
+  --font: "Google Sans Flex", "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --blue: #2f6dff; --blue-l: #8fb0ff; --muted: rgba(235,235,245,.6); --faint: rgba(235,235,245,.32);
+  --card: #151517; --card-2: #1c1c1f; --line: rgba(255,255,255,.09);
+  --ease: cubic-bezier(.23,1,.32,1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; font: 16px/24px var(--font); color: #fff; background: #000; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+h1, h2, h3, h4, p { margin: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.dim { color: rgba(235,235,245,.4); }
+.muted { color: var(--muted); }
+
+/* top */
+.glow { position: absolute; left: 50%; top: -55vh; width: 150vw; height: 110vh; transform: translateX(-50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(47,109,255,.42), rgba(20,60,220,.14) 55%, transparent); filter: blur(10px); }
+header.top { position: relative; padding: 72px 0 28px; overflow: hidden; }
+.tag { display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18); }
+.statement { margin-top: 18px; font-size: clamp(40px, 6vw, 72px); line-height: 1.04; font-weight: 470; letter-spacing: -.035em; }
+.statement .l1 { display: block; color: rgba(235,235,245,.55); }
+.lede { margin-top: 16px; max-width: 640px; font-size: 18px; line-height: 27px; color: var(--muted); }
+nav.jump { position: sticky; top: 0; z-index: 20; padding: 12px 0; background: linear-gradient(#000 70%, rgba(0,0,0,0)); }
+nav.jump .wrap { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+nav.jump a { flex: none; height: 36px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: rgba(255,255,255,.75); text-decoration: none; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.1); }
+nav.jump a b { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: rgba(255,255,255,.12); }
+nav.jump a.on { background: #fff; color: #000; } nav.jump a.on b { background: var(--blue); color: #fff; }
+
+section.part { padding: 56px 0 24px; scroll-margin-top: 60px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--blue-l); }
+.part h2 { margin-top: 6px; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; font-weight: 600; letter-spacing: -.025em; }
+.part .sub { margin-top: 8px; max-width: 680px; font-size: 17px; line-height: 25px; color: var(--muted); }
+
+/* 1 system */
+.system { margin-top: 28px; display: grid; grid-template-columns: 1fr 56px 1fr 56px 1fr; align-items: stretch; }
+.col h3 { font-size: 13px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px 4px; }
+.col.core { padding: 14px; border-radius: 28px; background: radial-gradient(120% 80% at 50% 0%, rgba(47,109,255,.28), rgba(47,109,255,.06) 60%, rgba(255,255,255,.02)); box-shadow: inset 0 0 0 .5px rgba(120,160,255,.35); }
+.col.core h3 { color: var(--blue-l); margin-left: 4px; }
+.box { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 .5px var(--line); }
+.box + .box { margin-top: 8px; }
+.box .ic { width: 36px; height: 36px; flex: none; border-radius: 11px; display: grid; place-items: center; color: var(--blue-l); background: rgba(255,255,255,.07); }
+.box .ic svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.box b { display: block; font-size: 15px; font-weight: 600; line-height: 20px; }
+.box span { display: block; font-size: 13px; line-height: 18px; color: var(--muted); margin-top: 2px; }
+.core .box { background: rgba(0,0,0,.35); }
+.arrow { display: grid; place-items: center; color: var(--blue); }
+.arrow svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 8px rgba(47,109,255,.7)); }
+.rules { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.rule { padding: 14px 16px; border-radius: 18px; font-size: 14px; line-height: 20px; color: rgba(255,255,255,.85); background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 .5px var(--line); }
+.rule b { color: #fff; }
+
+/* 2 screen map */
+.mapwrap { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.map { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 34px; padding: 20px; border-radius: 28px; background: radial-gradient(rgba(255,255,255,.06) 1px, transparent 1.4px) 0 0 / 14px 14px, #0a0a0b; box-shadow: inset 0 0 0 .5px var(--line); overflow: hidden; }
+.map svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.map svg.edges path { fill: none; stroke: rgba(255,255,255,.14); stroke-width: 1.5; transition: stroke .2s, stroke-width .2s, opacity .2s; }
+.map svg.edges path.hot { stroke: var(--blue); stroke-width: 2.2; filter: drop-shadow(0 0 4px rgba(47,109,255,.8)); }
+.map.focus svg.edges path:not(.hot) { opacity: .25; }
+.mcol { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; }
+.mcol > small { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-left: 2px; }
+.node { position: relative; width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px; background: var(--card-2); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.1); transition: background .2s, box-shadow .2s, transform .15s var(--ease), opacity .2s; }
+.node:hover { background: #242428; }
+.node:active { transform: scale(.98); }
+.node b { display: block; font-size: 14px; font-weight: 600; line-height: 18px; }
+.node span { display: block; margin-top: 2px; font-size: 12px; line-height: 15px; color: var(--muted); }
+.node.home { background: linear-gradient(160deg, #2d5cf5, #1534b8); box-shadow: 0 10px 30px -10px rgba(47,109,255,.8), inset 0 1px 0 rgba(255,255,255,.3); }
+.node.home span { color: rgba(255,255,255,.75); }
+.node.sel { box-shadow: inset 0 0 0 1.5px var(--blue), 0 0 24px rgba(47,109,255,.35); }
+.map.focus .node:not(.sel):not(.near) { opacity: .45; }
+.node.mini { padding: 7px 10px; } .node.mini b { font-size: 13px; }
+.panel { position: sticky; top: 72px; padding: 20px; border-radius: 26px; background: var(--card); box-shadow: inset 0 0 0 .5px var(--line); min-height: 280px; }
+.panel .kicker { margin-bottom: 4px; }
+.panel h3 { font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.02em; }
+.panel p { margin-top: 8px; font-size: 15px; line-height: 22px; color: rgba(255,255,255,.85); }
+.panel h4 { margin-top: 16px; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.panel ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: rgba(255,255,255,.85); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { height: 28px; padding: 0 11px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 500; color: rgba(255,255,255,.85); background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.1); }
+button.chip:hover { background: rgba(255,255,255,.13); }
+
+/* 3 flows */
+.flows { margin-top: 28px; display: grid; gap: 14px; }
+.flow { padding: 18px; border-radius: 26px; background: var(--card); box-shadow: inset 0 0 0 .5px var(--line); }
+.flow-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.flow-head .num { width: 30px; height: 30px; flex: none; align-self: center; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 650; background: var(--blue); box-shadow: 0 0 16px rgba(47,109,255,.6); }
+.flow-head h3 { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -.01em; }
+.flow-head .when { font-size: 14px; color: var(--muted); }
+.steps { margin-top: 14px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.steps::-webkit-scrollbar { display: none; }
+.step { position: relative; padding: 12px; border-radius: 18px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.07); }
+.step:not(:last-child)::after { content: ""; position: absolute; right: -9px; top: 26px; width: 8px; height: 8px; border-top: 2px solid var(--blue); border-right: 2px solid var(--blue); transform: rotate(45deg); z-index: 2; }
+.step .where { display: inline-flex; height: 22px; padding: 0 8px; border-radius: 7px; align-items: center; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--blue-l); background: rgba(47,109,255,.14); }
+.step .where.mac { color: rgba(255,255,255,.75); background: rgba(255,255,255,.08); }
+.step b { display: block; margin-top: 8px; font-size: 15px; line-height: 20px; font-weight: 600; }
+.step span { display: block; margin-top: 3px; font-size: 13px; line-height: 18px; color: var(--muted); }
+
+/* 4 home page directions */
+.homes { margin-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.home-opt { padding: 16px 16px 20px; border-radius: 30px; background: var(--card); box-shadow: inset 0 0 0 .5px var(--line); display: flex; flex-direction: column; }
+.home-opt.rec { box-shadow: inset 0 0 0 1.5px var(--blue), 0 20px 50px -20px rgba(47,109,255,.5); }
+.opt-head { display: flex; align-items: center; gap: 10px; }
+.opt-head .letter { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-weight: 650; background: rgba(255,255,255,.1); }
+.home-opt.rec .letter { background: var(--blue); }
+.opt-head h3 { font-size: 19px; font-weight: 600; }
+.opt-head .badge { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--blue-l); }
+.opt-text { margin-top: 10px; font-size: 14px; line-height: 21px; color: rgba(255,255,255,.82); }
+.pros { margin-top: 10px; display: grid; gap: 4px; font-size: 13px; line-height: 18px; color: var(--muted); }
+.pros div::before { content: "+ "; color: var(--blue-l); font-weight: 700; }
+.pros div.con::before { content: "– "; color: var(--faint); }
+
+/* phone mock */
+.phone { margin: 16px auto 0; width: 270px; height: 560px; border-radius: 44px; padding: 8px; background: linear-gradient(145deg, #2c2d31, #111113); box-shadow: inset 0 0 0 1.2px #46474c, 0 40px 80px -30px rgba(0,0,0,.95); }
+.screen { position: relative; width: 100%; height: 100%; border-radius: 37px; overflow: hidden; background: #000; font-size: 11px; line-height: 15px; }
+.island { position: absolute; top: 8px; left: 50%; width: 80px; height: 22px; margin-left: -40px; border-radius: 12px; background: #000; z-index: 9; }
+.sbar { position: absolute; top: 9px; left: 26px; right: 22px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; z-index: 8; }
+.mtop { position: absolute; top: 38px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; z-index: 7; }
+.mtop .wm { font-size: 15px; font-weight: 650; letter-spacing: -.03em; font-variation-settings: "ROND" 100; } .mtop .wm i { color: var(--blue); font-style: normal; }
+.mtop .c { width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.1); display: inline-block; margin-left: 5px; }
+.mglow { position: absolute; left: 50%; top: -120px; width: 380px; height: 380px; margin-left: -190px; border-radius: 50%; background: radial-gradient(closest-side, #3a78ff, rgba(29,79,255,.6) 45%, transparent); filter: blur(14px); }
+.mfade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 20%, rgba(0,0,0,.7) 48%, #000 64%); }
+.mbody { position: absolute; left: 14px; right: 14px; }
+.mstate { font-size: 24px; line-height: 26px; font-weight: 470; letter-spacing: -.03em; }
+.mstate .l1 { display: block; color: rgba(235,235,245,.55); }
+.msub { margin-top: 6px; color: var(--muted); font-size: 10.5px; line-height: 14px; }
+.mtag { display: inline-block; height: 18px; line-height: 18px; padding: 0 8px; border-radius: 9px; font-size: 9px; font-weight: 600; background: rgba(255,255,255,.12); }
+.mctl { position: absolute; left: 12px; right: 12px; bottom: 22px; display: flex; gap: 6px; }
+.mctl .c { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.1); flex: none; }
+.mctl .t { flex: 1; height: 40px; border-radius: 20px; background: rgba(255,255,255,.08); position: relative; }
+.mctl .t i { position: absolute; left: 4px; top: 4px; width: 32px; height: 32px; border-radius: 50%; background: #fff; }
+.mctl .t span { position: absolute; right: 14px; top: 12px; font-size: 11px; font-weight: 500; }
+.mdots { position: absolute; bottom: 72px; left: 50%; transform: translateX(-50%); display: flex; gap: 3px; }
+.mdots i { width: 4px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.3); } .mdots i.on { width: 14px; background: #fff; }
+.site { border-radius: 10px; overflow: hidden; background: #f4f6fb; box-shadow: 0 0 0 .5px rgba(255,255,255,.25), 0 18px 40px -12px rgba(47,109,255,.6); }
+.site .bar { height: 12px; background: #1c1c1e; display: flex; align-items: center; gap: 3px; padding-left: 6px; } .site .bar i { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.3); }
+.site .pg { padding: 8px; display: grid; gap: 5px; }
+.site .pg .h { height: 8px; width: 55%; border-radius: 3px; background: #1c2440; } .site .pg .p { height: 4px; border-radius: 2px; background: #c9cfdd; }
+.site .pg .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; } .site .pg .row i { height: 26px; border-radius: 4px; background: linear-gradient(135deg, #b8c6ea, #8aa0d8); }
+.mcard { border-radius: 14px; padding: 9px 10px; background: #151517; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.08); }
+.mcard b { display: block; font-size: 11px; font-weight: 600; } .mcard span { display: block; color: var(--muted); font-size: 9.5px; line-height: 13px; }
+.mrow { display: flex; align-items: center; gap: 8px; padding: 7px 0; } .mrow + .mrow { border-top: .5px solid rgba(255,255,255,.08); }
+.mrow .o { width: 22px; height: 22px; flex: none; border-radius: 7px; background: radial-gradient(60% 50% at 32% 24%, rgba(255,255,255,.9), transparent 70%), radial-gradient(120% 120% at 35% 30%, #86acff, #2d64ff 40%, #0b2bd0); }
+.mrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 6px var(--blue); margin-left: auto; flex: none; }
+.mlabel { font-size: 9px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 10px 2px 5px; }
+.hscroll { display: flex; gap: 6px; overflow: hidden; }
+.hscroll .mcard { flex: none; width: 120px; padding: 6px; } .hscroll .site { box-shadow: none; } .hscroll b { margin-top: 5px; }
+.wgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.widget { border-radius: 16px; padding: 10px; background: #151517; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.08); min-height: 86px; position: relative; overflow: hidden; }
+.widget.big { grid-column: span 2; min-height: 96px; }
+.widget.blue { background: radial-gradient(130% 90% at 50% -10%, #4170ff, #1230b2 55%, #060c30); }
+.widget small { font-size: 8.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: rgba(255,255,255,.65); }
+.widget .n { font-size: 30px; line-height: 34px; font-weight: 500; margin-top: 4px; letter-spacing: -.02em; }
+.widget span { display: block; font-size: 9.5px; line-height: 13px; color: rgba(255,255,255,.7); }
+.dm { display: inline-grid; grid-template-columns: repeat(3, 4px); gap: 2px; margin-top: 6px; } .dm i { width: 4px; height: 4px; border-radius: 50%; } .dm i.on { background: #fff; box-shadow: 0 0 4px #fff; }
+
+.ask { margin: 44px 0 80px; padding: 24px; border-radius: 28px; text-align: center; background: radial-gradient(120% 120% at 50% 0%, rgba(47,109,255,.25), rgba(255,255,255,.02)); box-shadow: inset 0 0 0 .5px rgba(120,160,255,.3); }
+.ask h3 { font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
+.ask p { margin-top: 6px; color: var(--muted); }
+
+@media (max-width: 980px) {
+  .system { grid-template-columns: 1fr; gap: 8px; } .arrow { transform: rotate(90deg); height: 44px; }
+  .rules { grid-template-columns: 1fr; }
+  .mapwrap { grid-template-columns: 1fr; } .panel { position: static; }
+  .map { grid-template-columns: 1fr 1fr; gap: 14px; } .map svg.edges { display: none; }
+  .homes { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-claude" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+  <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 8v8M18 11c0 4-6 3-10 6"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="wrap" style="position:relative">
+    <span class="tag">Design first · 6 Dec</span>
+    <h1 class="statement"><span class="l1">How My Studio</span>works<span class="dim">.</span></h1>
+    <p class="lede">One map before more building: where the information comes from, every screen and the ways between them, the eight journeys you make, and three choices for the home page.</p>
+  </div>
+</header>
+
+<nav class="jump" aria-label="Parts"><div class="wrap">
+  <a href="#system"><b>1</b>The system</a><a href="#map"><b>2</b>Screen map</a><a href="#flows"><b>3</b>Flows</a><a href="#home"><b>4</b>Home page</a>
+</div></nav>
+
+<main class="wrap">
+  <!-- 1 -->
+  <section class="part" id="system">
+    <p class="kicker">1 · The system</p>
+    <h2>Where everything comes from<span class="dim">.</span></h2>
+    <p class="sub">My Studio lives on this Mac. It collects what happens in your projects by itself, so you never type it in.</p>
+    <div class="system">
+      <div class="col"><h3>It collects</h3>
+        <div class="box"><span class="ic"><svg><use href="#i-folder"/></svg></span><div><b>Project folders</b><span>Git state, version, notes, flowcharts, live links. Read only.</span></div></div>
+        <div class="box"><span class="ic"><svg><use href="#i-claude"/></svg></span><div><b>Claude Code</b><span>Close-session sends an end-of-day report with a summary.</span></div></div>
+        <div class="box"><span class="ic"><svg><use href="#i-clock"/></svg></span><div><b>Evening update, 19:00</b><span>Or “Update all”: every folder sends a fresh report.</span></div></div>
+        <div class="box"><span class="ic"><svg><use href="#i-git"/></svg></span><div><b>GitHub</b><span>Checked at 9:00 for what teammates pushed.</span></div></div>
+        <div class="box"><span class="ic"><svg><use href="#i-brain"/></svg></span><div><b>Claude’s notes and skills</b><span>Memory and skills on this Mac. Read only.</span></div></div>
+      </div>
+      <div class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></div>
+      <div class="col core"><h3>My Studio, on this Mac</h3>
+        <div class="box"><span class="ic"><svg><use href="#i-db"/></svg></span><div><b>Projects and reports</b><span>Every report kept, so you can go back in time. Grouped in workspaces.</span></div></div>
+        <div class="box"><span class="ic"><svg><use href="#i-sun"/></svg></span><div><b>Morning Pull</b><span>Finds what is new on GitHub and asks before changing anything.</span></div></div>
+        <div class="box"><span class="ic"><svg><use href="#i-lock"/></svg></span><div><b>PIN lock</b><span>Four digits open it; it locks itself when you leave.</span></div></div>
+        <div class="box"><span class="ic"><svg><use href="#i-phone"/></svg></span><div><b>Phone link (optional)</b><span>A temporary Cloudflare link you start and stop yourself.</span></div></div>
+      </div>
+      <div class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></div>
+      <div class="col"><h3>You see</h3>
+        <div class="box"><span class="ic"><svg><use href="#i-eye"/></svg></span><div><b>Today</b><span>What needs you, the latest update, the morning check.</span></div></div>
+        <div class="box"><span class="ic"><svg><use href="#i-eye"/></svg></span><div><b>All Projects</b><span>Every workspace; cards, updates, flowcharts, documents.</span></div></div>
+        <div class="box"><span class="ic"><svg><use href="#i-eye"/></svg></span><div><b>A project</b><span>The live site, every report, builds, tasks, docs.</span></div></div>
+        <div class="box"><span class="ic"><svg><use href="#i-eye"/></svg></span><div><b>Morning Pull</b><span>One project at a time: pull, merge or skip.</span></div></div>
+        <div class="box"><span class="ic"><svg><use href="#i-eye"/></svg></span><div><b>Tasks, Library, Skills, Memory</b><span>Your to-dos, documents, and what Claude can do and remembers.</span></div></div>
+      </div>
+    </div>
+    <div class="rules">
+      <div class="rule"><b>Nothing leaves this Mac</b>, except the morning text to your own phone and the phone link while you run it.</div>
+      <div class="rule"><b>Project folders are only read.</b> The one exception: Morning Pull changes a folder when you press Pull or Merge.</div>
+      <div class="rule"><b>Workspaces stay separate</b> (Personal, Work). All Projects shows them together; editing always happens inside one.</div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="part" id="map">
+    <p class="kicker">2 · Screen map</p>
+    <h2>Every screen, and the ways between them<span class="dim">.</span></h2>
+    <p class="sub">No sidebar and no dock. You land on Today; the top bar is always there (studio. for home, search, Spaces for every page, lock). Click any screen to see what it is for.</p>
+    <div class="mapwrap">
+      <div class="map" id="map-grid">
+        <svg class="edges" id="edges" aria-hidden="true"></svg>
+        <div class="mcol"><small>Open</small>
+          <button class="node" data-id="pin" data-to="today"><b>PIN</b><span>Mac or phone</span></button>
+          <button class="node" data-id="phone" data-to="pin"><b>Phone link</b><span>Share My Studio</span></button>
+        </div>
+        <div class="mcol"><small>Home</small>
+          <button class="node home" data-id="today" data-to="all,project,morning,spaces"><b>Today</b><span>Four stories</span></button>
+          <button class="node" data-id="spaces" data-to="all,morning,tasks,library,skills,memory,overview,settings"><b>Spaces</b><span>Every page · top bar</span></button>
+          <button class="node" data-id="search" data-to="project,library"><b>Search ⌘K</b><span>Projects, tasks, docs</span></button>
+        </div>
+        <div class="mcol"><small>Main</small>
+          <button class="node" data-id="all" data-to="project,flowview,docview,inbox"><b>All Projects</b><span>Cards · Grid · Updates · Flowcharts · Documents</span></button>
+          <button class="node" data-id="morning" data-to="settings"><b>Morning Pull</b><span>Pull, merge or skip</span></button>
+          <button class="node" data-id="tasks" data-to="project"><b>Tasks</b><span>All open to-dos</span></button>
+          <button class="node" data-id="library" data-to=""><b>Library</b><span>Your documents</span></button>
+        </div>
+        <div class="mcol"><small>More</small>
+          <button class="node mini" data-id="skills" data-to=""><b>Skills</b></button>
+          <button class="node mini" data-id="memory" data-to=""><b>Memory</b></button>
+          <button class="node mini" data-id="overview" data-to="project"><b>Overview</b></button>
+          <button class="node mini" data-id="activity" data-to=""><b>Activity</b></button>
+          <button class="node mini" data-id="workspaces" data-to=""><b>Workspaces</b></button>
+          <button class="node mini" data-id="settings" data-to="pin"><b>Settings</b></button>
+          <button class="node mini" data-id="guide" data-to=""><b>Guide</b></button>
+        </div>
+        <div class="mcol"><small>Inside</small>
+          <button class="node" data-id="project" data-to="flowview,docview"><b>A project</b><span>Live site · reports · tabs</span></button>
+          <button class="node" data-id="flowview" data-to=""><b>Flowchart viewer</b><span>Full screen, sandboxed</span></button>
+          <button class="node" data-id="docview" data-to=""><b>Document reader</b><span>Notes from the folder</span></button>
+          <button class="node" data-id="inbox" data-to="project"><b>Inbox</b><span>New folder → which project?</span></button>
+        </div>
+      </div>
+      <aside class="panel" id="panel" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="part" id="flows">
+    <p class="kicker">3 · Flows</p>
+    <h2>The eight journeys<span class="dim">.</span></h2>
+    <p class="sub">What you do, step by step, and which screen each step happens on. Swipe the steps sideways on a phone.</p>
+    <div class="flows" id="flow-list"></div>
+  </section>
+
+  <!-- 4 -->
+  <section class="part" id="home">
+    <p class="kicker">4 · Home page</p>
+    <h2>What you see when you land<span class="dim">.</span></h2>
+    <p class="sub">You asked for a proper showcase on landing. Three directions with the same look; the rest of the flows stay the same whichever you pick.</p>
+    <div class="homes">
+      <article class="home-opt">
+        <div class="opt-head"><span class="letter">A</span><h3>Today stories</h3><span class="badge">Now in the app</span></div>
+        <p class="opt-text">One statement at a time over the blue light: what needs you, the latest update, Morning Pull, the whole studio. Slide to open.</p>
+        <div class="pros"><div>Calm, one thing at a time</div><div>Strong first impression</div><div class="con">Shows little at once; no project pictures</div></div>
+        <div class="phone"><div class="screen"><div class="island"></div><div class="sbar"><span>9:41</span><span>●●●</span></div>
+          <div class="mglow"></div><div class="mfade"></div>
+          <div class="mtop"><span class="wm">studio<i>.</i></span><span><i class="c"></i><i class="c"></i></span></div>
+          <div class="mbody" style="bottom:110px;text-align:center"><span class="mtag">Today · Sun 6 Dec</span>
+            <div class="mstate" style="margin-top:8px"><span class="l1">Good morning.</span>Three need you<span class="dim">.</span></div>
+            <p class="msub">My Studio has 5 commits not on GitHub. USkulpt Design has 5 files not committed.</p></div>
+          <div class="mdots"><i class="on"></i><i></i><i></i><i></i></div>
+          <div class="mctl"><span class="c"></span><span class="t"><i></i><span>Review ››</span></span></div>
+        </div></div>
+      </article>
+
+      <article class="home-opt rec">
+        <div class="opt-head"><span class="letter">B</span><h3>Showcase</h3><span class="badge">Recommended</span></div>
+        <p class="opt-text">The project that moved last fills the top: its live site, its name, what changed. Below: the few things that need you, the latest updates as picture cards, and the morning check.</p>
+        <div class="pros"><div>A real showcase the moment you land</div><div>Needs-you and updates in one glance</div><div class="con">Busier than A; scrolls</div></div>
+        <div class="phone"><div class="screen"><div class="island"></div><div class="sbar"><span>9:41</span><span>●●●</span></div>
+          <div class="mglow" style="top:-150px"></div>
+          <div class="mtop"><span class="wm">studio<i>.</i></span><span><i class="c"></i><i class="c"></i></span></div>
+          <div class="mbody" style="top:74px">
+            <span class="mtag">Latest · USkulpt Design · 9:53</span>
+            <div class="site" style="margin-top:8px;transform:perspective(600px) rotateX(5deg)"><div class="bar"><i></i><i></i><i></i></div><div class="pg"><div class="h"></div><div class="p"></div><div class="p" style="width:70%"></div><div class="row"><i></i><i></i><i></i></div></div></div>
+            <div class="mstate" style="font-size:19px;line-height:22px;margin-top:10px">The Play Store icon<span class="dim">.</span></div>
+            <p class="msub" style="margin-top:3px">Six rounds of concepts; one finished.</p>
+            <div class="mlabel">Needs you · 3</div>
+            <div class="mcard" style="padding:2px 10px">
+              <div class="mrow"><i class="o"></i><div><b>My Studio</b><span>5 commits to push</span></div><i class="dot"></i></div>
+              <div class="mrow"><i class="o"></i><div><b>A work project</b><span>25 files not committed</span></div><i class="dot"></i></div>
+            </div>
+            <div class="mlabel">Latest updates</div>
+            <div class="hscroll"><div class="mcard"><div class="site"><div class="bar"><i></i><i></i><i></i></div><div class="pg"><div class="h"></div><div class="row"><i></i><i></i><i></i></div></div></div><b>My Studio</b><span>0.4.0 · 4 Dec</span></div><div class="mcard"><div class="site"><div class="bar"><i></i><i></i><i></i></div><div class="pg"><div class="h"></div><div class="row"><i></i><i></i><i></i></div></div></div><b>Work project</b><span>Today</span></div></div>
+          </div>
+        </div></div>
+      </article>
+
+      <article class="home-opt">
+        <div class="opt-head"><span class="letter">C</span><h3>Command center</h3></div>
+        <p class="opt-text">Widgets, like an iPhone home screen: needs you, Morning Pull, the latest update with its picture, flowcharts, tasks due. Each one opens its page.</p>
+        <div class="pros"><div>Everything at once, no scrolling</div><div>Each widget is a door to a page</div><div class="con">Less of a story; small pictures</div></div>
+        <div class="phone"><div class="screen"><div class="island"></div><div class="sbar"><span>9:41</span><span>●●●</span></div>
+          <div class="mtop"><span class="wm">studio<i>.</i></span><span><i class="c"></i><i class="c"></i></span></div>
+          <div class="mbody" style="top:76px">
+            <div class="mstate" style="font-size:20px;line-height:24px"><span class="l1">Good morning.</span>Here is your studio<span class="dim">.</span></div>
+            <div class="wgrid" style="margin-top:12px">
+              <div class="widget blue"><small>Needs you</small><div class="n">3</div><span>2 to push · 1 uncommitted</span></div>
+              <div class="widget"><small>Morning Pull</small><div class="dm"><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i></div><span style="margin-top:6px">1 to decide</span></div>
+              <div class="widget big"><small>Latest update</small><div style="display:flex;gap:8px;margin-top:6px;align-items:center"><div class="site" style="width:92px;flex:none;box-shadow:none"><div class="bar"><i></i><i></i><i></i></div><div class="pg"><div class="h"></div><div class="row"><i></i><i></i><i></i></div></div></div><div><b style="font-size:11px">USkulpt Design</b><span>The Play Store icon, finished.</span></div></div></div>
+              <div class="widget"><small>Flowcharts</small><div class="n">19</div><span>2 changed this week</span></div>
+              <div class="widget"><small>Tasks due</small><div class="n">4</div><span>1 overdue</span></div>
+            </div>
+          </div>
+        </div></div>
+      </article>
+    </div>
+    <div class="ask"><h3>Which home page: A, B or C?<span class="dim"></span></h3><p>And tell me any flow above that should work differently. I build only after you say yes.</p></div>
+  </section>
+</main>
+
+<script>
+(() => {
+// ---------- screen map: click a screen for what it is for; its ways in and out light up ----------
+const INFO = {
+  pin: ['Open', 'PIN', 'The door. Four digits open My Studio, on the Mac or the phone. It locks itself after 15 minutes without use, when the tab closes or the Mac sleeps.', ['Type your 4 digits; the last one opens it', 'A wrong PIN shakes; five tries, then a short wait'], 'Opens: Today'],
+  phone: ['Open', 'Phone link', 'Double-click Share My Studio on the Mac. It copies a temporary link; open it on your phone and enter your PIN. Close the window to switch it off.', ['Works while the Mac is awake', 'The link changes every time'], 'Opens: PIN'],
+  today: ['Home', 'Today', 'Where you land. One statement at a time: what needs you, the latest report, Morning Pull, the whole studio. (Section 4 offers two other home pages.)', ['Tap the white circle for the next story', 'Slide it to open that story', 'Swipe the words, or use ← →'], 'Goes to: a project, All Projects, Morning Pull; Spaces from the top bar'],
+  spaces: ['Always there', 'Spaces', 'The grid button in the top bar. Every page, the workspace switch, Studio Agent, New project and the Inbox, in one glass panel. Replaces the sidebar and the dock.', ['Pick any page', 'Switch workspace', 'A blue dot means something is waiting'], 'Goes to: every page'],
+  search: ['Always there', 'Search ⌘K', 'Finds projects, tasks and documents by name or text, in the current workspace.', ['⌘K anywhere', 'Recent searches are remembered'], 'Goes to: a project, a document'],
+  all: ['Main', 'All Projects', 'Every project from every workspace in one place, with filters you can change (workspace, status, type, search, sort).', ['Cards: the glass fan with live screenshots', 'Grid, Updates (every report), Flowcharts, Documents', 'Update all: fresh reports from every folder'], 'Goes to: a project, flowchart viewer, document reader, Inbox'],
+  morning: ['Main', 'Morning Pull', 'What teammates pushed to GitHub overnight, one project at a time. Nothing changes until you choose.', ['Pull (safe), Merge for me, Check again, Skip', 'Slide to check now', 'Summary: what to run next'], 'Goes to: Settings (time and phone number)'],
+  tasks: ['Main', 'Tasks', 'Every open to-do across the workspace’s projects, with due today, overdue and done.', ['Change status in place', 'New task'], 'Goes to: a project'],
+  library: ['Main', 'Library', 'Your own documents: research, briefs, prompts. Edited here, kept as Markdown on this Mac.', ['Write and save', 'Link a document to a project'], ''],
+  skills: ['More', 'Skills', 'What Claude can do, from your projects and this Mac, as folders and cards. Read only.', ['Group by where they live or what they do'], ''],
+  memory: ['More', 'Memory', 'What Claude Code remembers, grouped by folder, with search. Read only.', [], ''],
+  overview: ['More', 'Overview', 'Charts: commits, reports and deploys per day, and what needs attention.', [], 'Goes to: a project'],
+  activity: ['More', 'Activity', 'Everything that happened in the workspace, newest first.', [], ''],
+  workspaces: ['More', 'Workspaces', 'Personal, Work and others; each keeps its projects, tasks and documents apart.', ['Switch', 'New workspace'], ''],
+  settings: ['More', 'Settings', 'Morning Pull (time, number, test text), PIN lock, the evening update, linked folders, backups.', ['Lock now', 'Change PIN'], 'Goes to: PIN (lock now)'],
+  guide: ['More', 'Guide', 'How everything works, in plain words.', [], ''],
+  project: ['Inside', 'A project', 'The live site at the top, every report on a slider, and below it everything else.', ['Drag the moon to go back in time', 'Tabs: Overview, Tasks, Timeline, Builds, Visuals, Flowcharts, Docs, Notes', 'Edit, Live site, Repository'], 'Goes to: flowchart viewer, document reader'],
+  flowview: ['Inside', 'Flowchart viewer', 'A flowchart from the project folder, full screen. It runs in a sandbox and cannot touch My Studio.', ['Open in a new tab'], ''],
+  docview: ['Inside', 'Document reader', 'A note copied from the project folder, as it was at the last report. Read only.', [], ''],
+  inbox: ['Inside', 'Inbox', 'A folder that reported for the first time waits here until you say which project it belongs to. After that its reports go straight in.', ['Add to a project, or a new one', 'Dismiss'], 'Goes to: a project'],
+};
+const grid = document.getElementById('map-grid'), svg = document.getElementById('edges'), panel = document.getElementById('panel');
+const nodes = [...grid.querySelectorAll('.node')], byId = Object.fromEntries(nodes.map(n => [n.dataset.id, n]));
+const edges = nodes.flatMap(n => (n.dataset.to || '').split(',').filter(Boolean).map(t => [n.dataset.id, t]));
+function draw() {
+  if (getComputedStyle(svg).display === 'none') return;
+  const g = grid.getBoundingClientRect();
+  svg.setAttribute('viewBox', `0 0 ${g.width} ${g.height}`);
+  svg.innerHTML = edges.map(([a, b]) => {
+    const A = byId[a].getBoundingClientRect(), B = byId[b].getBoundingClientRect();
+    let sx, sy, ex, ey;
+    if (B.left > A.right - 4) { sx = A.right - g.left; sy = A.top + A.height / 2 - g.top; ex = B.left - g.left; ey = B.top + B.height / 2 - g.top; }
+    else if (B.right < A.left + 4) { sx = A.left - g.left; sy = A.top + A.height / 2 - g.top; ex = B.right - g.left; ey = B.top + B.height / 2 - g.top; }
+    else { sx = A.left + 14 - g.left; sy = A.top + A.height / 2 - g.top; ex = B.left + 14 - g.left; ey = B.top + B.height / 2 - g.top; const k = 26; return `<path data-a="${a}" data-b="${b}" d="M${sx} ${sy} C${sx - k} ${sy}, ${ex - k} ${ey}, ${ex} ${ey}"/>`; }
+    const dx = Math.max(24, Math.abs(ex - sx) / 2);
+    return `<path data-a="${a}" data-b="${b}" d="M${sx} ${sy} C${sx + Math.sign(ex - sx) * dx} ${sy}, ${ex - Math.sign(ex - sx) * dx} ${ey}, ${ex} ${ey}"/>`;
+  }).join('');
+  if (current) light(current);
+}
+let current = '';
+function light(id) {
+  current = id; grid.classList.toggle('focus', !!id);
+  const near = new Set(edges.filter(([a, b]) => a === id || b === id).flat());
+  nodes.forEach(n => { n.classList.toggle('sel', n.dataset.id === id); n.classList.toggle('near', near.has(n.dataset.id)); });
+  svg.querySelectorAll('path').forEach(p => p.classList.toggle('hot', p.dataset.a === id || p.dataset.b === id));
+}
+function show(id) {
+  const [where, title, text, does, goes] = INFO[id];
+  const from = edges.filter(([, b]) => b === id).map(([a]) => a);
+  panel.innerHTML = `<p class="kicker">${where}</p><h3>${title}</h3><p>${text}</p>`
+    + (does.length ? `<h4>You can</h4><ul>${does.map(d => `<li>${d}</li>`).join('')}</ul>` : '')
+    + (from.length ? `<h4>You get here from</h4><div class="chips">${from.map(f => `<button class="chip" data-go="${f}">${INFO[f][1]}</button>`).join('')}</div>` : '')
+    + (goes ? `<h4>From here</h4><p class="muted" style="margin-top:4px;font-size:14px">${goes.replace(/^Goes to: |^Opens: /, '')}</p>` : '');
+  light(id);
+}
+grid.addEventListener('click', e => { const n = e.target.closest('.node'); if (n) show(n.dataset.id); });
+panel.addEventListener('click', e => { const c = e.target.closest('[data-go]'); if (c) show(c.dataset.go); });
+new ResizeObserver(draw).observe(grid);
+document.fonts?.ready.then(draw);
+show('today');
+
+// ---------- flows ----------
+const FLOWS = [
+  ['Open My Studio', 'Every time', [['Mac', 'Start My Studio', 'Double-click it in the My Studio folder; the browser opens.', 1], ['App', 'PIN', 'Type 4 digits; the last one opens it.'], ['App', 'Today', 'You land on what needs you.'], ['App', 'Lock', 'The lock button, or 15 minutes away.']]],
+  ['The morning check', '9:00 every day', [['Mac', 'GitHub check', 'Your Mac looks at every linked folder, even with My Studio closed.', 1], ['Phone', 'One text', '“3 projects have new changes (1 needs you).” Counts only.', 1], ['App', 'Morning Pull', 'One project at a time, with who changed what.'], ['App', 'Decide', 'Pull, Merge for me, Check again or Skip.'], ['App', 'Done', 'What to run next, teammates’ branches, a WhatsApp summary.']]],
+  ['End of the day', 'When you close a session', [['Mac', 'Work in a project', 'With Claude Code, in any project folder.', 1], ['Mac', 'Close-session', 'It commits and sends the day’s report.', 1], ['App', 'Inbox (first time)', 'You choose which project the folder belongs to.'], ['App', 'Straight in', 'From then on reports go to that project.'], ['App', 'Everywhere', 'Today, Updates and the project’s slider show it.']]],
+  ['Check on a project', 'Any time', [['App', 'Today or All Projects', 'A story, or the project cards.'], ['App', 'Filter', 'Workspace, status, type, search.'], ['App', 'Open the card', 'Its live site fills the top.'], ['App', 'Slide through reports', 'See how it looked and what was said each day.'], ['App', 'Details', 'Tasks, timeline, builds, flowcharts, docs.']]],
+  ['Flowcharts and documents', 'When you need them', [['App', 'All Projects', 'Flowcharts or Documents view, all projects together.'], ['App', 'Preview', 'Each flowchart shows its real page, small.'], ['App', 'Full screen', 'Read it; open it in a new tab.'], ['App', 'Documents', 'Every note from the folders, in a reader.']]],
+  ['Keep everything fresh', 'Every evening, or now', [['Mac', '19:00', 'Every folder that has not reported today sends one.', 1], ['App', 'Update all', 'Ask every folder now, from All Projects.'], ['App', 'Updates', 'New reports appear at the top, newest first.']]],
+  ['From your phone', 'When you are away from the desk', [['Mac', 'Share My Studio', 'Double-click; the link is copied.', 1], ['Phone', 'Open the link', 'Cloudflare forwards to your Mac.', 1], ['App', 'PIN', 'Same 4 digits.'], ['Mac', 'Close the window', 'Phone access is off again.', 1]]],
+  ['Tasks', 'While you plan', [['App', 'A project', 'Tasks tab.'], ['App', 'Add task', 'Title, due date, priority.'], ['App', 'Board', 'Drag between To do, In progress, Done.'], ['App', 'Tasks page', 'Everything open, due today and overdue.']]],
+];
+document.getElementById('flow-list').innerHTML = FLOWS.map(([title, when, steps], i) => `<article class="flow"><div class="flow-head"><span class="num">${i + 1}</span><h3>${title}</h3><span class="when">${when}</span></div>
+  <div class="steps">${steps.map(([where, name, text, outside]) => `<div class="step"><span class="where${outside ? ' mac' : ''}">${where}</span><b>${name}</b><span>${text}</span></div>`).join('')}</div></article>`).join('');
+
+// ---------- jump bar highlights the part on screen ----------
+const links = [...document.querySelectorAll('nav.jump a')];
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });
+document.querySelectorAll('section.part').forEach(s => io.observe(s));
+})();
+</script>
+</body>
+</html>

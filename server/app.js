@@ -13,6 +13,8 @@ import { skillsManagement } from './skills.js';
 import { pinLock } from './lock.js';
 import { morningPull } from './morning-pull.js';
 import { memoryNotes } from './memory.js';
+import { flowcharts as flowchartFiles } from './flowcharts.js';
+import { everywhere } from './everywhere.js';
 
 /** Reads the local report key, creating it on first start. Only processes on this Mac can read it. */
 function reportKey(file) {
@@ -34,6 +36,8 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const pm = projectManagement(store);
     const drawer = drawerManagement(store, pm, { inboxDir: path.join(root, 'system/inbox') });
     const skills = skillsManagement(store, { claudeDir });
+    const flows = flowchartFiles({ db });
+    const all = everywhere({ db, drawer });
     const key = reportKey(path.join(root, 'system/configurations/ingest-token'));
     const outbox = path.join(root, 'system/outbox');
 
@@ -41,20 +45,45 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     // which reach 127.0.0.1 under their own hostname and send no Origin header on GET.
     const origins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`, 'http://127.0.0.1:5173', 'http://localhost:5173', ...uiOrigins]);
     const hosts = new Set([...origins].map(o => new URL(o).host));
+    // Phone access (bin/studio-share.mjs): while a Cloudflare tunnel is shared, its one https address is
+    // written to system/configurations/remote-origin and is accepted too, but only once a PIN is set.
+    // Requests through the tunnel carry Cloudflare headers; they never get report ingest.
+    const remoteFile = path.join(root, 'system/configurations/remote-origin');
+    let remoteCache = { at: -1, value: '' };
+    const remote = () => {
+        try {
+            const at = fs.statSync(remoteFile).mtimeMs;
+            if (at !== remoteCache.at) {
+                const value = fs.readFileSync(remoteFile, 'utf8').trim().toLowerCase();
+                remoteCache = { at, value: /^https:\/\/[a-z0-9.-]+$/.test(value) ? value : '' };
+            }
+            return remoteCache.value;
+        } catch { remoteCache = { at: -1, value: '' }; return ''; }
+    };
 
     const app = express();
     app.disable('x-powered-by');
     app.use((req, res, next) => {
-        if (!hosts.has(String(req.headers.host || '').toLowerCase())) return res.status(421).json({ error: 'Host denied' });
+        const host = String(req.headers.host || '').toLowerCase(), shared = remote();
+        const viaTunnel = (!!shared && host === new URL(shared).host) || !!req.headers['cf-ray'] || !!req.headers['cf-connecting-ip'];
+        if (viaTunnel) {
+            if (!shared) return res.status(403).json({ error: 'Phone access is off' });
+            const l = lock.status(req);
+            if (!l.required || !l.configured) return res.status(403).json({ error: 'Phone access needs a PIN. Set one on the Mac first.' });
+        } else if (!hosts.has(host)) return res.status(421).json({ error: 'Host denied' });
         const origin = req.headers.origin;
-        if (origin && !origins.has(origin)) return res.status(403).json({ error: 'Origin denied' });
+        const sandboxedFile = origin === 'null' && req.method === 'GET' && req.path.startsWith('/api/files/');
+        if (origin && !origins.has(origin) && !(viaTunnel && origin === shared) && !sandboxedFile) return res.status(403).json({ error: 'Origin denied' });
+        res.locals.remote = viaTunnel;
         next();
     });
+    const sessionCookie = (res, value) => res.setHeader('Set-Cookie', value + (res.locals.remote ? '; Secure' : ''));
 
     // End-of-day reports from bin/studio-report.mjs. Browsers always send Origin on POST, so any
     // request with one is refused; the key file must also match.
     app.post('/api/ingest', express.json({ limit: '64mb' }), (req, res, next) => {
         if (req.headers.origin) return res.status(403).json({ error: 'Reports cannot be sent from a browser' });
+        if (res.locals.remote) return res.status(403).json({ error: 'Reports are only taken on this Mac' });
         const given = Buffer.from(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
         const expected = Buffer.from(key);
         if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return res.status(401).json({ error: 'Invalid report key' });
@@ -68,11 +97,22 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const lock = pinLock({ file: path.join(root, 'system/configurations/lock.json'), disabled: !pin });
     app.get('/api/health', (req, res) => res.json({ ok: true }));
     app.get('/api/lock', (req, res) => res.json(lock.status(req)));
-    app.post('/api/lock/setup', (req, res) => { res.setHeader('Set-Cookie', lock.cookie(lock.setup(req.body?.pin))); res.json({ ok: true }); });
-    app.post('/api/lock/unlock', (req, res) => { res.setHeader('Set-Cookie', lock.cookie(lock.unlock(req.body?.pin))); res.json({ ok: true }); });
-    app.post('/api/lock/lock', (req, res) => { lock.lock(req); res.setHeader('Set-Cookie', lock.clearCookie); res.json({ ok: true }); });
+    app.post('/api/lock/setup', (req, res) => { sessionCookie(res, lock.cookie(lock.setup(req.body?.pin))); res.json({ ok: true }); });
+    app.post('/api/lock/unlock', (req, res) => { sessionCookie(res, lock.cookie(lock.unlock(req.body?.pin))); res.json({ ok: true }); });
+    app.post('/api/lock/lock', (req, res) => { lock.lock(req); sessionCookie(res, lock.clearCookie); res.json({ ok: true }); });
+    // Flowcharts from linked folders (server/flowcharts.js). The signed link replaces the session here, because
+    // the sandboxed page that loads them has no cookies; the sandbox policy keeps it away from the API.
+    app.get('/api/files/:w/:repo/:token/*', (req, res, next) => {
+        try {
+            const f = flows.file(req.params.w, req.params.repo, req.params.token, req.params[0]);
+            res.sendFile(f.full, { dotfiles: 'allow', headers: {
+                'Content-Type': f.type, 'Content-Security-Policy': 'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox',
+                'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'private, max-age=300',
+            } }, e => { if (e) next(e); });
+        } catch (e) { next(e); }
+    });
     app.use('/api', (req, res, next) => lock.allowed(req) ? next() : res.status(401).json({ error: 'My Studio is locked', locked: true }));
-    app.post('/api/lock/change', (req, res) => { res.setHeader('Set-Cookie', lock.cookie(lock.change(req, req.body?.current, req.body?.pin))); res.json({ ok: true }); });
+    app.post('/api/lock/change', (req, res) => { sessionCookie(res, lock.cookie(lock.change(req, req.body?.current, req.body?.pin))); res.json({ ok: true }); });
     app.post('/api/lock/auto', (req, res) => { lock.setAutoLock(req, Number(req.body?.minutes)); res.json(lock.status(req)); });
 
     const configPath = path.join(root, 'system/configurations/indexing.json');
@@ -142,8 +182,13 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         res.json({ ...sync, autoRunning: auto.isRunning() });
     });
     app.post('/api/auto-update/run', async (req, res, next) => {
-        try { res.json(await auto.runAll()); } catch (e) { next(e); }
+        try { res.json(await auto.runAll(new Date(), { force: req.body?.force === true })); } catch (e) { next(e); }
     });
+    // All Projects: every workspace at once, read-only.
+    app.get('/api/all', (req, res) => res.json(all.state(req.query.days)));
+    app.get('/api/all/docs', (req, res) => res.json(all.docs()));
+    app.get('/api/all/flowcharts', (req, res) => res.json(flows.listAll()));
+    app.get('/api/w/:w/projects/:id/flowcharts', (req, res) => res.json(flows.list(req.params.w, req.params.id)));
     // Morning Pull (server/morning-pull.js): today's check, per-folder decisions, and its settings.
     app.get('/api/morning', (req, res) => res.json(morning.status()));
     app.get('/api/morning/summary', (req, res) => res.json(morning.summary()));

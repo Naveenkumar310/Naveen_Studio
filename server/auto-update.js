@@ -27,14 +27,15 @@ export function autoUpdater({ db, root, port, settings, save, run }) {
         return now.getHours() > h || (now.getHours() === h && now.getMinutes() >= m);
     }
 
-    async function runAll(now = new Date()) {
+    /** force: report every linked folder now, even ones that already reported today ("Update all"). */
+    async function runAll(now = new Date(), { force = false } = {}) {
         if (running) return { ...settings.lastResult, busy: true };
         running = true;
         const result = { at: now.toISOString(), updated: 0, skipped: 0, failed: [] };
         try {
             const since = midnight(now), week = new Date(now.getTime() - 7 * 86400000).toISOString();
             for (const link of db.prepare('SELECT * FROM repo_links ORDER BY created').all()) {
-                if (db.prepare('SELECT 1 FROM snapshots WHERE repo=? AND created>=?').get(link.path, since)) { result.skipped++; continue; }
+                if (!force && db.prepare('SELECT 1 FROM snapshots WHERE repo=? AND created>=?').get(link.path, since)) { result.skipped++; continue; }
                 const recentShot = db.prepare("SELECT 1 FROM snapshots WHERE project=? AND screenshot!='' AND created>=?").get(link.project, week);
                 // Screenshot the project's live link (set on the project, or its newest production deploy) at most weekly.
                 const live = db.prepare("SELECT live_url FROM projects WHERE id=?").get(link.project)?.live_url

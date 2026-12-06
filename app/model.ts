@@ -1,5 +1,5 @@
 export type Doc = { id: string; title: string; category: string; content: string; tags: string; favorite: number; updated: string; version: number };
-export type Project = { id: string; name: string; description: string; status: string; priority: string; due: string; owner: string; color: string; created: string; updated: string; kind: string; live_url: string; repo_url: string };
+export type Project = { id: string; name: string; description: string; status: string; priority: string; due: string; owner: string; color: string; created: string; updated: string; kind: string; live_url: string; repo_url: string; workspace?: string };
 export type Task = { id: string; project: string; title: string; description: string; status: string; priority: string; due: string; owner: string; created: string };
 export type DrawerSummary = { project: string; reported: string; source: string; version: string; branch: string; head: string; kind: string; tech: string[]; screenshot: string; live: string; unpushed: number | null; dirty: number; lastCommit: string };
 export type InboxItem = { id: string; repo: string; name: string; branch: string; created: string };
@@ -80,4 +80,16 @@ export type MorningStatus = {
     checking: boolean; progress: { done: number; total: number } | null; checkError: string | null; busy: string[]; lastSend: { at: string; ok: boolean; kind: string; error?: string } | null;
     lastRunDay: string; pending: number; message: string; whatsappApp: boolean;
 };
-export type LockStatus = { required: boolean; configured: boolean; unlocked: boolean; wait: number; autoLock: number };
+export type LockStatus = { required: boolean; configured: boolean; unlocked: boolean; wait: number; autoLock: number; length: number };
+
+// All Projects (server/everywhere.js, server/flowcharts.js): every workspace at once, read-only.
+export type AllUpdate = {
+    id: string; workspace: string; project: string; created: string; source: string; version: string; branch: string; dirty: number; unpushed: number | null;
+    summary: string; screenshot: string; folder: string; commitCount: number; commits: { hash: string; subject: string; date: string }[];
+};
+export type AllState = {
+    workspaces: { id: string; name: string }[]; projects: Project[]; drawer: DrawerSummary[]; updates: AllUpdate[];
+    docs: Record<string, number>; tasks: Record<string, number>; folders: Record<string, number>; reports: Record<string, number>;
+};
+export type AllDoc = { id: string; workspace: string; project: string; name: string; created: string; size: number; folder: string; versions: number };
+export type Flowchart = { id: string; workspace: string; project: string; repo: string; folder: string; rel: string; name: string; ext: string; size: number; modified: string; url: string };

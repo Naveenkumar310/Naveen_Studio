@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="520" viewBox="0 0 1600 520">
+<!-- My Studio light mode: white cumulus. Soft white shapes, blurred, then pushed around by fractal noise; two offset blue-grey copies shade their undersides. -->
+<defs>
+<filter id="a" x="-8%" y="-30%" width="116%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b"/><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="5" seed="11" result="n"/><feDisplacementMap in="b" in2="n" scale="120" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="b" x="-8%" y="-30%" width="116%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="16" result="b"/><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="3" seed="11" result="n"/><feDisplacementMap in="b" in2="n" scale="110" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="c" x="-8%" y="-30%" width="116%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="22" result="b"/><feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="3" seed="11" result="n"/><feDisplacementMap in="b" in2="n" scale="80" xChannelSelector="R" yChannelSelector="G"/></filter>
+<g id="bank"><circle cx="60" cy="380" r="150"/><circle cx="250" cy="400" r="120"/><circle cx="420" cy="450" r="130"/><circle cx="590" cy="420" r="100"/><circle cx="720" cy="470" r="120"/><circle cx="860" cy="430" r="105"/><circle cx="1010" cy="465" r="125"/><circle cx="1180" cy="415" r="120"/><circle cx="1360" cy="440" r="135"/><circle cx="1540" cy="370" r="150"/><circle cx="1470" cy="250" r="90"/><circle cx="1580" cy="290" r="80"/><circle cx="130" cy="270" r="80"/><circle cx="40" cy="300" r="90"/><rect x="-60" y="460" width="1720" height="140"/></g>
+</defs>
+<g filter="url(#a)" fill="#fff"><use href="#bank"/></g>
+<g filter="url(#b)" fill="#829ed2" fill-opacity=".26" transform="translate(8 34)"><use href="#bank"/></g>
+<g filter="url(#c)" fill="#506eaf" fill-opacity=".16" transform="translate(14 80)"><use href="#bank"/></g>
+</svg>

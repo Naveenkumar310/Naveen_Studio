@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Lock, RefreshCw } from 'lucide-react';
+import { Delete, Lock, RefreshCw } from 'lucide-react';
+import { Face } from './glow/parts';
 import { message, type LockStatus } from './model';
 
 // The PIN gate around the whole app. Until a PIN is set it asks for one; after that it asks for it on
@@ -23,7 +24,7 @@ export function Gate({ children }: { children: ReactNode }) {
     useEffect(() => { load(); }, []);
     useEffect(() => { if (!offline) return; const t = setTimeout(load, 3000); return () => clearTimeout(t); }, [offline]);
     useEffect(() => {
-        const locked = () => setS(x => x ? { ...x, unlocked: false } : x);
+        const locked = () => setS(x => x && x.required && x.configured ? { ...x, unlocked: false } : x);
         window.addEventListener('studio-locked', locked);
         return () => window.removeEventListener('studio-locked', locked);
     }, []);
@@ -40,11 +41,11 @@ export function Gate({ children }: { children: ReactNode }) {
         return () => { events.forEach(e => window.removeEventListener(e, seen)); clearInterval(timer); };
     }, [s?.configured, s?.unlocked, s?.autoLock]);
 
-    if (!s) return <div className="lock-screen">{offline
-        ? <div className="lock-card"><h2>My Studio’s local service isn’t answering</h2><p className="muted">Open <b>Start My Studio.command</b> and keep its Terminal window open. Retrying every few seconds.</p></div>
-        : <div className="loading"><RefreshCw size={20} /> Opening My Studio…</div>}</div>;
+    if (!s) return offline
+        ? <LockStage mood="sad"><h1 className="g-statement sm"><span className="l2">Not answering<span className="dim">.</span></span></h1><p className="g-sub">My Studio’s local service isn’t answering. Open <b>Start My Studio.command</b> and keep its Terminal window open. Retrying every few seconds.</p></LockStage>
+        : <div className="lock-screen"><div className="loading"><RefreshCw size={20} /> Opening My Studio…</div></div>;
     if (s.required && !s.configured) return <SetPin done={() => setS({ ...s, configured: true, unlocked: true })} />;
-    if (!s.unlocked) return <Unlock wait={s.wait} done={() => load()} />;
+    if (!s.unlocked) return <Unlock wait={s.wait} length={s.length || 0} done={() => load()} />;
     return <>{children}</>;
 }
 
@@ -53,6 +54,22 @@ function PinInput({ label, value, set, autoFocus }: { label: string; value: stri
         <input type="password" inputMode="numeric" autoComplete="off" maxLength={8} value={value} autoFocus={autoFocus}
             onChange={e => set(e.target.value.replace(/\D/g, '').slice(0, 8))} aria-label={label} />
     </label>;
+}
+
+function LockStage({ mood = 'idle', look, children, side }: { mood?: 'idle' | 'happy' | 'sad'; look?: [number, number] | null; children: ReactNode; side?: ReactNode }) {
+    return <div className="g-lock">
+        <div className="g-lock-glow" aria-hidden="true" /><span className="g-grain" aria-hidden="true" />
+        <div className="g-lock-wrap">
+            <div className="g-lock-id">
+                <div className={'g-mcard' + (mood === 'happy' ? ' go' : mood === 'sad' ? ' shake' : '')}>
+                    <div className="g-mpanel"><Face mood={mood} look={look} /></div>
+                </div>
+                <span className="g-tag">My Studio</span>
+                {children}
+            </div>
+            {side}
+        </div>
+    </div>;
 }
 
 function SetPin({ done }: { done: () => void }) {
@@ -64,37 +81,70 @@ function SetPin({ done }: { done: () => void }) {
         setBusy(true);
         try { await post('/lock/setup', { pin }); done(); } catch (err) { setError(message(err)); setBusy(false); }
     };
-    return <div className="lock-screen"><form className="lock-card" onSubmit={submit}>
-        <span className="lock-mark"><Lock size={22} /></span>
-        <h1>Set a PIN for My Studio</h1>
-        <p className="muted">4 to 8 digits. My Studio will ask for it every time you open it. Only a scrambled copy is kept on this Mac — nobody, including Claude, can read the PIN back.</p>
-        <PinInput label="New PIN" value={pin} set={setPin} autoFocus />
-        <PinInput label="Type it again" value={again} set={setAgain} />
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="button dark" disabled={busy}>{busy ? 'Saving…' : 'Set PIN and open'}</button>
-        <p className="fine muted">Forgot it later? Delete <code>system/configurations/lock.json</code> in the My Studio folder and set a new one.</p>
-    </form></div>;
+    return <LockStage mood={error ? 'sad' : 'idle'}>
+        <h1 className="g-statement sm"><span className="l2">Set a PIN<span className="dim">.</span></span></h1>
+        <p className="g-sub">4 to 8 digits. My Studio asks for it every time you open it. Only a scrambled copy is kept on this Mac; nobody, including Claude, can read it back.</p>
+        <form className="g-pin-form" onSubmit={submit}>
+            <PinInput label="New PIN" value={pin} set={setPin} autoFocus />
+            <PinInput label="Type it again" value={again} set={setAgain} />
+            {error && <p className="g-pin-error" role="alert">{error}</p>}
+            <button className="g-cta" disabled={busy}>{busy ? 'Saving…' : 'Set PIN and open'}</button>
+            <p className="g-fine">Forgot it later? Delete <code>system/configurations/lock.json</code> in the My Studio folder and set a new one.</p>
+        </form>
+    </LockStage>;
 }
 
-function Unlock({ wait: initialWait, done }: { wait: number; done: () => void }) {
+const KEYS: [string, string][] = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ']];
+
+function Unlock({ wait: initialWait, length, done }: { wait: number; length: number; done: () => void }) {
     const [pin, setPin] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false), [wait, setWait] = useState(initialWait);
-    const input = useRef<HTMLDivElement>(null);
+    const [mood, setMood] = useState<'idle' | 'happy' | 'sad'>('idle');
+    // PIN length: known from the server, else assume 4 like a phone. Only if a 4-digit try fails while the length
+    // is unknown does the keypad allow up to 8 digits with an OK key (a PIN longer than 4, set before lengths were kept).
+    const [longer, setLonger] = useState(false);
+    const full = length || (longer ? 0 : 4);
+    const [pressed, setPressed] = useState('');
     useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(w => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
-    const submit = async (e: FormEvent) => {
-        e.preventDefault();
-        if (!pin || wait > 0) return;
+    const pinRef = useRef(pin); pinRef.current = pin;
+    const submit = async () => {
+        const value = pinRef.current;
+        if (value.length < 4 || wait > 0 || busy) return;
         setBusy(true); setError('');
-        try { await post('/lock/unlock', { pin }); done(); }
-        catch (err: any) { setError(message(err)); setWait(err.wait || 0); setPin(''); setBusy(false); input.current?.querySelector('input')?.focus(); }
+        try { await post('/lock/unlock', { pin: value }); setMood('happy'); setTimeout(done, 480); }
+        catch (err: any) { if (!length && value.length === 4) setLonger(true); setError(message(err)); setWait(err.wait || 0); setPin(''); setBusy(false); setMood('sad'); setTimeout(() => setMood('idle'), 650); }
     };
-    return <div className="lock-screen"><form className="lock-card" onSubmit={submit}>
-        <span className="lock-mark"><Lock size={22} /></span>
-        <h1>My Studio is locked</h1>
-        <p className="muted">Enter your PIN to open it.</p>
-        <div ref={input}><PinInput label="PIN" value={pin} set={setPin} autoFocus /></div>
-        {error && <p className="form-error" role="alert">{wait > 0 ? `Too many wrong tries. Try again in ${wait} s.` : error}</p>}
-        <button className="button dark" disabled={busy || wait > 0 || !pin}>{busy ? 'Checking…' : 'Unlock'}</button>
-    </form></div>;
+    const press = (k: string) => {
+        if (busy) return;
+        setPressed(k); setTimeout(() => setPressed(''), 110);
+        if (k === 'del') setPin(v => v.slice(0, -1));
+        else if (k === 'ok') submit();
+        else { setError(''); setPin(v => (v + k).slice(0, full || 8)); }
+    };
+    // Like a phone: once the PIN's length is known, the last digit opens the studio without OK.
+    useEffect(() => { if (full && pin.length === full && !busy && wait <= 0) submit(); }, [pin]);
+    useEffect(() => {
+        const key = (e: KeyboardEvent) => {
+            if (e.metaKey || e.ctrlKey || e.altKey) return;
+            if (/^\d$/.test(e.key)) press(e.key);
+            else if (e.key === 'Backspace') press('del');
+            else if (e.key === 'Enter') { e.preventDefault(); press('ok'); }
+        };
+        window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key);
+    });
+    const dots = full || Math.max(4, pin.length);
+    const look: [number, number] | null = pin.length ? [(pin.length - (dots + 1) / 2) * 2.5, 5] : null;
+    const keypad = <div className="g-keypad" role="group" aria-label="PIN keypad">
+        {KEYS.map(([d, l]) => <button key={d} type="button" className={'g-key' + (pressed === d ? ' press' : '')} onClick={() => press(d)} aria-label={d}><span className="d">{d}</span>{l && <small>{l}</small>}</button>)}
+        {full ? <span aria-hidden="true" /> : <button type="button" className={'g-key plain ok' + (pin.length >= 4 && !wait ? ' ready' : '')} onClick={() => press('ok')} disabled={pin.length < 4 || wait > 0 || busy} aria-label="Unlock">OK</button>}
+        <button type="button" className={'g-key' + (pressed === '0' ? ' press' : '')} onClick={() => press('0')} aria-label="0"><span className="d">0</span></button>
+        <button type="button" className="g-key plain" onClick={() => press('del')} aria-label="Delete"><Delete size={24} /></button>
+    </div>;
+    return <LockStage mood={mood} look={look} side={keypad}>
+        <h1 className="g-statement sm"><span className="l2">Welcome back<span className="dim">.</span></span></h1>
+        <p className="g-sub">{busy ? 'Checking…' : 'Enter your PIN to open the studio.'}</p>
+        <div className={'g-pdots' + (mood === 'sad' ? ' shake' : '')} aria-label={`${pin.length} digits entered`}>{Array.from({ length: dots }, (_, k) => <i key={k} className={k < pin.length ? 'on' : ''} />)}</div>
+        <p className="g-pin-error" role="alert">{wait > 0 ? `Too many wrong tries. Try again in ${wait} s.` : error || '\u00a0'}</p>
+    </LockStage>;
 }
 
 /** Settings card: auto-lock time, change PIN, lock now. */
@@ -126,3 +176,6 @@ export function LockSettings({ notify }: { notify: (s: string) => void }) {
         {error && <p className="form-error" role="alert">{error}</p>}
     </section>;
 }
+
+/** Lock right away (top bar button). */
+export function lockNow() { post('/lock/lock').catch(() => { }).finally(() => window.dispatchEvent(new Event('studio-locked'))); }

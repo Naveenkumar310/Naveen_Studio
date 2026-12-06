@@ -1,9 +1,9 @@
-import '@fontsource-variable/google-sans-flex/opsz.css';
+import '@fontsource-variable/google-sans-flex/full.css';
 import { Component, useState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-    Search, X, ArrowRight, Check, Circle, Clock, FileText, Folder, Sparkles, Sun, Moon, RefreshCw, Pause, Play, Shield, Bot, Layers, Copy,
-    LayoutDashboard, Archive, ListChecks, BookOpen, Activity as ActivityIcon, Settings as SettingsIcon, Code, ChevronsUpDown, Plus, CircleHelp, Wand2, Sunrise, Brain
+    Search, X, ArrowRight, Check, Circle, Clock, FileText, Folder, Sun, RefreshCw, Pause, Play, Shield, Bot, Layers, Copy,
+    LayoutDashboard, Archive, ListChecks, BookOpen, Activity as ActivityIcon, Settings as SettingsIcon, Code, Plus, CircleHelp, Wand2, Sunrise, Brain
 } from 'lucide-react';
 import guide from '../docs/GUIDE.md?raw';
 import SafeMarkdown from './SafeMarkdown';
@@ -12,26 +12,36 @@ import { DrawerHome, ProjectPage, InboxDialog } from './Drawer';
 import { Overview } from './Overview';
 import { TaskHome } from './Tasks';
 import { SkillsPage } from './Skills';
-import { Dock, type DockAction } from './Dock';
+import { Today } from './Today';
+import { AllProjects } from './AllProjects';
+import { TopBar, SpacesSheet, type Space } from './Spaces';
 import { MorningPage } from './Morning';
 import { MorningSettings } from './MorningSettings';
 import { MemoryPage } from './Memory';
-import { Gate, LockSettings } from './Lock';
+import { Gate, LockSettings, lockNow } from './Lock';
 import { api, message, colors, kinds, priorities, projectStatuses, taskStatuses, emptyState, ago, type Project, type Task, type Doc, type StudioState } from './model';
+import { AppearanceSettings } from './theme';
 import './style.css';
+import './glow.css';
+import './sky.css';
 
-type Page = 'Morning' | 'Overview' | 'Drawer' | 'Tasks' | 'Library' | 'Skills' | 'Activity' | 'Memory' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
+type Page = 'Today' | 'Projects' | 'Morning' | 'Overview' | 'Tasks' | 'Library' | 'Skills' | 'Activity' | 'Memory' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
 type Form = { kind: 'project'; item?: Project } | { kind: 'task'; project: string; item?: Task; status?: string } | { kind: 'workspace' };
 type AutoResult = { at: string; updated: number; skipped: number; failed: { name: string; error: string }[] };
 type Sync = {
     paused: boolean; interval: number; lastScan: string | null; error: string | null; outbox: string | null; reporter: string;
     autoUpdate: { enabled: boolean; time: string; lastRun: string | null; lastResult: AutoResult | null }; autoRunning?: boolean;
 };
-const mainPages: [Page, typeof LayoutDashboard][] = [['Morning', Sunrise], ['Overview', LayoutDashboard], ['Drawer', Archive], ['Tasks', ListChecks], ['Library', BookOpen], ['Skills', Wand2], ['Activity', ActivityIcon]];
-const morePages: [Page, typeof LayoutDashboard][] = [['Memory', Brain], ['Workspaces', Layers], ['AI Agents', Bot], ['Settings', SettingsIcon], ['Guide', CircleHelp], ['Developer Tools', Code]];
-const allPages: Page[] = [...mainPages, ...morePages].map(([p]) => p);
-const icons = new Map([...mainPages, ...morePages]);
-const readTheme = () => { try { const t = localStorage.getItem('theme'); return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; } catch { return false; } };
+const SPACES: [Page, typeof LayoutDashboard, string][] = [
+    ['Today', Sun, 'What needs you'], ['Projects', Archive, 'All workspaces'], ['Morning', Sunrise, 'GitHub each morning'], ['Tasks', ListChecks, 'To do, all projects'],
+    ['Library', BookOpen, 'Your documents'], ['Skills', Wand2, 'Claude skills'], ['Overview', LayoutDashboard, 'Charts and reports'], ['Activity', ActivityIcon, 'What changed'],
+    ['Memory', Brain, 'Claude’s notes'], ['Workspaces', Layers, 'Switch or add'], ['Settings', SettingsIcon, 'PIN, reports, backups'], ['Guide', CircleHelp, 'How it works'],
+    ['AI Agents', Bot, 'Not connected'], ['Developer Tools', Code, 'Files and commands'],
+];
+const allPages: Page[] = SPACES.map(([p]) => p);
+const icons = new Map(SPACES.map(([p, Icon]) => [p, Icon]));
+const label = (p: Page) => p === 'Morning' ? 'Morning Pull' : p;
+const glowPages: Page[] = ['Today', 'Projects', 'Morning'];
 const readRecent = (w: string): string[] => { try { return JSON.parse(localStorage.getItem('recent:' + w) || '[]'); } catch { return []; } };
 const store = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { } };
 
@@ -51,7 +61,7 @@ function App() {
     const [workspaces, setWorkspaces] = useState<{ id: string; name: string }[]>([]);
     const [workspace, setWorkspace] = useState('personal');
     const [data, setData] = useState<StudioState>(emptyState);
-    const [page, setPage] = useState<Page>('Overview');
+    const [page, setPage] = useState<Page>('Today');
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [selectedDoc, setSelectedDoc] = useState<Doc | null>(null);
     const [sync, setSync] = useState<Sync>({ paused: false, interval: 30, lastScan: null, error: null, outbox: null, reporter: '', autoUpdate: { enabled: true, time: '19:00', lastRun: null, lastResult: null } });
@@ -61,7 +71,8 @@ function App() {
     const [query, setQuery] = useState('');
     const [found, setFound] = useState<Doc[]>([]);
     const [notice, setNotice] = useState('');
-    const [dark, setDark] = useState(readTheme);
+    const [spacesOpen, setSpacesOpen] = useState(false);
+    const [lockable, setLockable] = useState(false);
     const [assistant, setAssistant] = useState(false);
     const [question, setQuestion] = useState('');
     const [answer, setAnswer] = useState<any>(null);
@@ -85,7 +96,7 @@ function App() {
         const [state, health, mp] = await Promise.all([api(wpath + '/state'), api('/sync'), api('/morning/summary')]);
         setMorning(mp);
         // Opening My Studio with Morning Pull decisions waiting goes straight to them.
-        if (!landed.current) { landed.current = true; if (mp.pending > 0) setPage(p => p === 'Overview' ? 'Morning' : p); }
+        if (!landed.current) { landed.current = true; if (mp.pending > 0) setPage(p => p === 'Today' ? 'Morning' : p); }
         if (active.current !== workspace || generation.current !== version) return;
         setData({ ...emptyState, ...state }); setSync(health); setLoading(false);
     };
@@ -117,11 +128,12 @@ function App() {
         return () => { alive = false; clearTimeout(timer); };
     }, [workspace]);
     const retryNow = () => run(async () => { if (!workspaces.length) setWorkspaces(await api('/workspaces')); await refresh(); offlineRef.current = ''; setOffline(''); });
-    useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; store('theme', dark ? 'dark' : 'light'); }, [dark]);
+    // Dark or Light (Sky) look: app/theme.tsx sets data-theme; see docs/concepts/blue-glow.html and app/sky.css.
+    useEffect(() => { fetch('/api/lock').then(r => r.json()).then(l => setLockable(!!l.required && !!l.configured)).catch(() => { }); }, []);
     useEffect(() => {
         const key = (e: KeyboardEvent) => {
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p); }
-            if (e.key === 'Escape') { setPalette(false); setAssistant(false); setInboxOpen(false); }
+            if (e.key === 'Escape') { setPalette(false); setAssistant(false); setInboxOpen(false); setSpacesOpen(false); }
         };
         const unload = (e: BeforeUnloadEvent) => { if (dirty.current) { e.preventDefault(); e.returnValue = ''; } };
         window.addEventListener('keydown', key); window.addEventListener('beforeunload', unload);
@@ -142,8 +154,15 @@ function App() {
         return true;
     }
     function go(p: Page, projectId: string | null = null) {
-        if (!leave()) return;
-        setPage(p); setSelectedId(projectId); setSelectedDoc(null); setPalette(false);
+        if (!leave()) { setSpacesOpen(false); return; }
+        setPage(p); setSelectedId(projectId); setSelectedDoc(null); setPalette(false); setSpacesOpen(false);
+        window.scrollTo({ top: 0 });
+    }
+    /** Open a project from All Projects, switching to its workspace first when needed. */
+    function openAny(ws: string, id: string) {
+        if (ws !== workspace) { if (!changeWorkspace(ws)) return; }
+        else if (!leave()) return;
+        setPage('Projects'); setSelectedId(id); setSelectedDoc(null); setPalette(false); setSpacesOpen(false);
         window.scrollTo({ top: 0 });
     }
     function openDoc(d: Doc) {
@@ -157,12 +176,12 @@ function App() {
             const w = await api('/workspaces', { name: value.name });
             setWorkspaces(await api('/workspaces'));
             setForm(null);
-            if (changeWorkspace(w.id)) setPage('Overview');
+            if (changeWorkspace(w.id)) setPage('Today');
             return;
         }
         if (form.kind === 'project') {
             const p = await api(wpath + '/projects' + (form.item ? '/' + form.item.id : ''), value, form.item ? 'PATCH' : 'POST');
-            await refresh(); setForm(null); go('Drawer', p.id);
+            await refresh(); setForm(null); go('Projects', p.id);
             return;
         }
         await api(wpath + '/projects/' + (value.project || form.project) + '/tasks' + (form.item ? '/' + form.item.id : ''), value, form.item ? 'PATCH' : 'POST');
@@ -180,27 +199,14 @@ function App() {
     const recency = (p: Project) => summary.get(p.id)?.lastCommit || summary.get(p.id)?.reported || p.updated || p.created;
     const recentProjects = [...data.projects].sort((a, b) => recency(b).localeCompare(recency(a)));
     const openTasks = data.tasks.filter(t => t.status !== 'Done').length;
-    const PageIcon = icons.get(page) || LayoutDashboard;
+    const glow = glowPages.includes(page);
+    const back = project && page === 'Projects' ? { label: 'Back to projects', run: () => go('Projects') } : selectedDoc && page === 'Library' ? { label: 'Back to Library', run: () => go('Library') } : undefined;
 
     return <div className="studio">
         <div className="main">
-            <header className="main-head">
-                <button className="brand-mark" aria-label="My Studio overview" title="Overview" onClick={() => go('Overview')}>✳</button>
-                <nav className="breadcrumb" aria-label="Breadcrumb">
-                    <PageIcon size={18} />
-                    {(project && page === 'Drawer') || (selectedDoc && page === 'Library') ? <button onClick={() => go(page)}>{page}</button> : <b>{page}</b>}
-                    {project && page === 'Drawer' && <><span className="crumb-sep">/</span><b>{project.name}</b></>}
-                    {selectedDoc && page === 'Library' && <><span className="crumb-sep">/</span><b>{selectedDoc.title}</b></>}
-                </nav>
-                <div className="head-tools">
-                    <label className="ws-pill" title={`${status.text}. Switch workspace`}>
-                        <span className={'status-dot ' + status.cls} /><span className="ws-pill-name">{workspaceName}</span><ChevronsUpDown size={14} />
-                        <select aria-label="Active workspace" value={workspace} onChange={e => changeWorkspace(e.target.value)}>{workspaces.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-                    </label>
-                    <button className="icon" onClick={() => setPalette(true)} aria-label="Search"><Search size={18} /></button>
-                </div>
-            </header>
-            <main className="canvas">
+            <TopBar title={glow ? undefined : selectedDoc && page === 'Library' ? selectedDoc.title : label(page)} back={back} home={() => go('Today')} search={() => setPalette(true)}
+                spaces={() => setSpacesOpen(true)} lock={lockable ? lockNow : undefined} badge={morning.pending + data.inbox.length} overGlow={glow} />
+            <main className={'canvas' + (glow ? ' bleed' : '')}>
                 {notice && <div className="notice" role="status"><span>{notice}</span><button className="icon" onClick={() => setNotice('')} aria-label="Dismiss notice"><X size={16} /></button></div>}
                 {offline && !loading && <div className="notice offline" role="status"><span>Lost the connection to My Studio’s local service. Showing the last loaded data and retrying every few seconds.</span><button className="button" onClick={retryNow}>Retry now</button></div>}
                 {loading ? (offline
@@ -208,55 +214,51 @@ function App() {
                     : <div className="loading"><RefreshCw size={20} /> Opening your workspace…</div>) : <PageBoundary resetKey={`${workspace}|${page}|${selectedId}|${selectedDoc?.id || ''}`}>
                     {page === 'Morning' && <MorningPage onPending={pending => setMorning(x => ({ ...x, pending }))} openSettings={() => { go('Settings'); setTimeout(() => document.getElementById('morning-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} />}
                     {page === 'Memory' && <MemoryPage />}
-                    {page === 'Overview' && <Overview workspace={workspace} workspaceName={workspaceName} data={data} openProject={id => go('Drawer', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')} notify={setNotice} />}
-                    {page === 'Drawer' && (project
-                        ? <ProjectPage key={project.id} workspace={workspace} project={project} summary={summary.get(project.id)} data={data} reporter={sync.reporter}
+                    {page === 'Today' && <Today workspace={workspace} workspaceName={workspaceName} data={data} autoUpdate={sync.autoUpdate} openProject={id => go('Projects', id)} openProjects={() => go('Projects')}
+                        openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')} openMorning={() => go('Morning')} />}
+                    {page === 'Overview' && <Overview workspace={workspace} workspaceName={workspaceName} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')} notify={setNotice} />}
+                    {page === 'Projects' && (project
+                        ? <ProjectPage key={project.id} workspace={workspace} project={project} summary={summary.get(project.id)} data={data} reporter={sync.reporter} back={() => go('Projects')}
                             edit={() => setForm({ kind: 'project', item: project })}
                             addTask={s => setForm({ kind: 'task', project: project.id, status: s })} editTask={t => setForm({ kind: 'task', project: project.id, item: t })}
                             updateTask={(t, s) => run(() => updateTask(t, s))} openDoc={openDoc} linkDoc={linkDoc(project.id)} notify={setNotice} refresh={refresh} />
-                        : <DrawerHome workspace={workspace} projects={data.projects} tasks={data.tasks} drawer={data.drawer} inbox={data.inbox}
-                            open={id => go('Drawer', id)} create={() => setForm({ kind: 'project' })} openInbox={() => setInboxOpen(true)} />)}
+                        : <AllProjects stamp={`${workspace}|${data.drawer.map(s => s.reported).sort().at(-1) || ''}|${data.projects.length}`} open={openAny} create={() => setForm({ kind: 'project' })}
+                            inbox={data.inbox.length} openInbox={() => setInboxOpen(true)} notify={setNotice} />)}
                     {page === 'Tasks' && <TaskHome tasks={data.tasks} projects={data.projects} edit={t => setForm({ kind: 'task', project: t.project, item: t })}
                         create={() => data.projects.length ? setForm({ kind: 'task', project: data.projects[0].id }) : setForm({ kind: 'project' })}
-                        update={(t, s) => run(() => updateTask(t, s))} openProject={id => go('Drawer', id)} />}
+                        update={(t, s) => run(() => updateTask(t, s))} openProject={id => go('Projects', id)} />}
                     {page === 'Library' && <Library key={workspace} workspace={workspace} documents={data.documents} selected={selectedDoc} onSelect={setSelectedDoc} refresh={refresh} notify={setNotice} onDirtyChange={d => { dirty.current = d; }} />}
-                    {page === 'Skills' && <SkillsPage key={workspace} workspace={workspace} workspaceName={workspaceName} openProject={id => go('Drawer', id)} notify={setNotice} />}
-                    {page === 'Activity' && <><PageHead title="Activity" description="What changed in this workspace." /><section className="card activity-feed">{data.activity.map(e => <div key={e.id}><span className="activity-icon"><Check size={14} /></span><div><b>{e.message}</b><small>{new Date(e.created).toLocaleString()}</small></div></div>)}{!data.activity.length && <div className="empty-state"><h2>Nothing yet</h2></div>}</section></>}
+                    {page === 'Skills' && <SkillsPage key={workspace} workspace={workspace} workspaceName={workspaceName} openProject={id => go('Projects', id)} notify={setNotice} />}
+                    {page === 'Activity' && <><PageHead title="Activity" description={`Everything that happened in ${workspaceName}, newest first.`} /><section className="card activity-feed">{data.activity.map(e => <div key={e.id}><span className="activity-icon"><Check size={14} /></span><div><b>{e.message}</b><small>{ago(e.created)}</small></div></div>)}{!data.activity.length && <div className="empty-state"><h2>Nothing yet</h2></div>}</section></>}
                     {page === 'Workspaces' && <><PageHead title="Workspaces" description="Each workspace keeps its projects, tasks, documents and reports separate." action={<button className="button dark" onClick={() => setForm({ kind: 'workspace' })}><Plus size={16} /> New workspace</button>} />
-                        <div className="feature-grid size-M">{workspaces.map((w, i) => <div className="feature" key={w.id}><button className="feature-card" onClick={() => { if (changeWorkspace(w.id) || w.id === workspace) go('Overview'); }}>
+                        <div className="feature-grid size-M">{workspaces.map((w, i) => <div className="feature" key={w.id}><button className="feature-card" onClick={() => { if (changeWorkspace(w.id) || w.id === workspace) go('Today'); }}>
                             <span className="feature-head"><b>{w.name}</b><small>{workspace === w.id ? 'Current workspace' : 'Open workspace'}</small></span>
                             <span className="feature-visual centered"><span className={`app-icon xl cover-${colors[i % colors.length]}`}><Layers size={30} /></span></span>
                         </button></div>)}</div></>}
-                    {page === 'AI Agents' && <><PageHead title="AI Agents" description="Every provider is disconnected. Nothing is executed from this app." />
-                        <div className="note-grid">{['OpenAI Codex', 'Claude Code', 'Google Antigravity', 'Ollama', 'Custom agent'].map((name, i) => <article key={name} className="note-card"><div className="note-card-top"><span className={'app-icon large cover-' + colors[i]}><Bot size={22} /></span><span className="chip">Not connected</span></div><h3>{name}</h3><p>{name === 'Claude Code' ? 'Close-session can send end-of-day reports to the Drawer. That is a one-way report; My Studio never runs Claude Code.' : name === 'Ollama' ? 'Local inference on your Mac. A supported adapter and authorization are required.' : 'A supported API or CLI integration, workspace permissions and execution history are pending.'}</p></article>)}</div></>}
-                    {page === 'Settings' && <Settings sync={sync} setSync={setSync} data={data} workspace={workspace} dark={dark} setDark={setDark} run={run} notify={setNotice} refresh={refresh} />}
+                    {page === 'AI Agents' && <><PageHead title="AI Agents" description="None are connected. My Studio never runs an AI tool by itself; Claude only sends it reports." />
+                        <div className="note-grid">{['OpenAI Codex', 'Claude Code', 'Google Antigravity', 'Ollama', 'Custom agent'].map((name, i) => <article key={name} className="note-card"><div className="note-card-top"><span className={'app-icon large cover-' + colors[i]}><Bot size={22} /></span><span className="chip">Not connected</span></div><h3>{name}</h3><p>{name === 'Claude Code' ? 'Close-session can send end-of-day reports to the Drawer. That is a one-way report; My Studio never runs Claude Code.' : name === 'Ollama' ? 'Local inference on your Mac. A supported adapter and authorization are required.' : 'Not set up. It would need a supported connection and your permission for each workspace.'}</p></article>)}</div></>}
+                    {page === 'Settings' && <Settings sync={sync} setSync={setSync} data={data} workspace={workspace} run={run} notify={setNotice} refresh={refresh} />}
                     {page === 'Guide' && <article className="card guide"><SafeMarkdown>{guide}</SafeMarkdown></article>}
-                    {page === 'Developer Tools' && <><PageHead title="Developer tools" description="React · TypeScript · Vite · Node.js · SQLite FTS5" /><section className="card"><h3>Managed files</h3><p>Markdown lives in <code>workspaces/{workspace}/</code>; report screenshots in <code>workspaces/{workspace}/assets/</code>. Outside folders are only read: reports read linked project folders, the Skills page reads their <code>.claude/skills</code> and <code>.agents/skills</code> plus <code>~/.claude</code>, and Memory reads <code>~/.claude/projects/*/memory</code>. The one exception is Morning Pull: a folder changes only when you press Pull or Merge for it.</p><div className="command-list"><code>npm run dev</code><code>npm run build</code><code>npm test</code></div></section></>}
+                    {page === 'Developer Tools' && <><PageHead title="Developer tools" description="Where My Studio keeps its files, and the commands that run it." /><section className="card"><h3>Managed files</h3><p>Markdown lives in <code>workspaces/{workspace}/</code>; report screenshots in <code>workspaces/{workspace}/assets/</code>. Outside folders are only read: reports read linked project folders, the Skills page reads their <code>.claude/skills</code> and <code>.agents/skills</code> plus <code>~/.claude</code>, and Memory reads <code>~/.claude/projects/*/memory</code>. The one exception is Morning Pull: a folder changes only when you press Pull or Merge for it.</p><div className="command-list"><code>npm run dev</code><code>npm run build</code><code>npm test</code></div></section></>}
                 </PageBoundary>}
             </main>
         </div>
-        <Dock
-            pages={mainPages.map(([p, Icon]) => ({ id: p, label: p, Icon, badge: p === 'Tasks' ? openTasks : p === 'Morning' ? morning.pending : 0, phone: p !== 'Library' && p !== 'Activity' }))}
-            active={mainPages.some(([p]) => p === page) ? page : null} go={id => go(id as Page)}
-            actions={[
-                ...(['Library', 'Activity'] as Page[]).map(p => ({ id: p, label: p, Icon: icons.get(p)!, run: () => go(p), active: page === p, phoneOnly: true })),
-                { id: 'agent', label: 'Studio Agent', Icon: Sparkles, run: () => setAssistant(true) },
-                ...morePages.map(([p, Icon]): DockAction => ({ id: p, label: p, Icon, run: () => go(p), active: page === p })),
-                { id: 'theme', label: dark ? 'Light mode' : 'Dark mode', Icon: dark ? Sun : Moon, run: () => setDark(!dark) }
-            ]}
-            projects={recentProjects} summary={summary} workspace={workspace}
-            openProject={id => go('Drawer', id)} newProject={() => setForm({ kind: 'project' })} allProjects={() => go('Drawer')}
-            search={() => setPalette(true)} inbox={data.inbox.length} openInbox={() => setInboxOpen(true)} />
+        {spacesOpen && <SpacesSheet current={page} go={id => go(id as Page)} close={() => setSpacesOpen(false)}
+            spaces={SPACES.map(([p, Icon, hint]): Space => ({ id: p, label: label(p), hint, Icon, badge: p === 'Tasks' ? openTasks : p === 'Morning' ? morning.pending : 0 }))}
+            workspaces={workspaces} workspace={workspace} changeWorkspace={id => { if (changeWorkspace(id)) setSpacesOpen(false); }}
+            agent={() => { setSpacesOpen(false); setAssistant(true); }} newProject={() => { setSpacesOpen(false); setForm({ kind: 'project' }); }}
+            inbox={data.inbox.length} openInbox={() => { setSpacesOpen(false); setInboxOpen(true); }}
+            status={<><span className={'status-dot ' + status.cls} /> {status.text} · {workspaceName}</>} />}
         {form && <ItemForm key={form.kind + ('item' in form ? form.item?.id || 'new' : 'new')} form={form} projects={data.projects} close={() => setForm(null)} save={saveForm} />}
         {inboxOpen && <InboxDialog workspace={workspace} workspaceName={workspaceName} inbox={data.inbox} projects={data.projects} close={() => setInboxOpen(false)} notify={setNotice}
-            filed={async id => { await refresh(); if (id) { setInboxOpen(false); go('Drawer', id); } }} />}
+            filed={async id => { await refresh(); if (id) { setInboxOpen(false); go('Projects', id); } }} />}
         {palette && <div className="overlay" onClick={() => setPalette(false)}><section className="command-palette" role="dialog" aria-label="Search workspace" aria-modal="true" onClick={e => e.stopPropagation()}>
             <div className="command-input"><Search size={19} /><input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Projects, tasks, documents…" /><button className="icon" onClick={() => setPalette(false)} aria-label="Close search"><X size={17} /></button></div>
             <div className="command-results">{query.trim() ? <>
-                <small>Projects</small>{data.projects.filter(p => (p.name + p.description).toLowerCase().includes(query.toLowerCase())).map(p => <button key={p.id} onClick={() => go('Drawer', p.id)}><Folder size={16} />{p.name}</button>)}
+                <small>Projects</small>{data.projects.filter(p => (p.name + p.description).toLowerCase().includes(query.toLowerCase())).map(p => <button key={p.id} onClick={() => go('Projects', p.id)}><Folder size={16} />{p.name}</button>)}
                 <small>Tasks</small>{data.tasks.filter(t => (t.title + t.description).toLowerCase().includes(query.toLowerCase())).slice(0, 10).map(t => <button key={t.id} onClick={() => { setForm({ kind: 'task', project: t.project, item: t }); setPalette(false); }}><Circle size={16} />{t.title}</button>)}
                 <small>Documents · full text</small>{found.map(d => <button key={d.id} onClick={() => openDoc(d)}><FileText size={16} /><div><b>{d.title}</b><p>{d.content.slice(0, 90)}</p></div></button>)}{!found.length && <p className="search-empty">No document matches.</p>}
-            </> : <><small>Go to</small>{allPages.map(p => { const Icon = icons.get(p)!; return <button key={p} onClick={() => go(p)}><Icon size={16} />{p}</button>; })}{!!recent.length && <small>Recent searches</small>}{recent.map(q => <button key={q} onClick={() => setQuery(q)}><Clock size={15} />{q}</button>)}</>}</div>
+            </> : <><small>Go to</small>{allPages.map(p => { const Icon = icons.get(p)!; return <button key={p} onClick={() => go(p)}><Icon size={16} />{label(p)}</button>; })}{!!recent.length && <small>Recent searches</small>}{recent.map(q => <button key={q} onClick={() => setQuery(q)}><Clock size={15} />{q}</button>)}</>}</div>
             <div className="command-footer">Searching {workspaceName} only<span>esc to close</span></div>
         </section></div>}
         {assistant && <div className="assistant-backdrop" onClick={() => setAssistant(false)}><section className="assistant-sheet" role="dialog" aria-modal="true" aria-label="Studio Agent" onClick={e => e.stopPropagation()}>
@@ -271,23 +273,23 @@ function App() {
     </div>;
 }
 
-function PageHead({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
+function PageHead({ title, description, action }: { title: string; description: ReactNode; action?: ReactNode }) {
     return <section className="hero compact"><h1>{title}</h1><p>{description}</p>{action}</section>;
 }
 
-function Settings({ sync, setSync, data, workspace, dark, setDark, run, notify, refresh }: {
-    sync: Sync; setSync: (s: Sync) => void; data: StudioState; workspace: string; dark: boolean; setDark: (d: boolean) => void;
+function Settings({ sync, setSync, data, workspace, run, notify, refresh }: {
+    sync: Sync; setSync: (s: Sync) => void; data: StudioState; workspace: string;
     run: (fn: () => Promise<void>) => Promise<void>; notify: (s: string) => void; refresh: () => Promise<void>;
 }) {
     const [autoBusy, setAutoBusy] = useState(false);
     const last = sync.autoUpdate.lastResult;
     const times = [...new Set(['17:00', '18:00', '19:00', '20:00', '21:00', '22:00', sync.autoUpdate.time])].sort();
     const fmtTime = (t: string) => new Date(`2000-01-01T${t}:00`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    return <><PageHead title="Settings" description="Morning Pull, PIN lock, appearance, indexing, end-of-day reports and backups." />
+    return <><PageHead title="Settings" description="Appearance, Morning Pull, PIN lock, indexing, end-of-day reports and backups." />
         <div className="settings-grid">
+            <AppearanceSettings />
             <MorningSettings notify={notify} />
             <LockSettings notify={notify} />
-            <section className="card"><h3>Appearance</h3><p className="muted">Light or dark.</p><div><button className="button" onClick={() => setDark(!dark)}>{dark ? <Sun size={15} /> : <Moon size={15} />} Switch to {dark ? 'light' : 'dark'}</button></div></section>
             <section className="card"><h3>Indexing</h3><p className="muted">{sync.error ? 'Scan failed: ' + sync.error : sync.lastScan ? 'Last successful scan ' + ago(sync.lastScan) : 'No successful scan yet'}</p>
                 <label className="setting-select">Scan every<select value={sync.interval} onChange={e => run(async () => setSync(await api('/sync', { interval: Number(e.target.value) })))}>{[10, 30, 60, 300].map(n => <option key={n} value={n}>{n} seconds</option>)}</select></label>
                 <div className="button-row"><button className="button" onClick={() => run(async () => setSync(await api('/sync', { paused: !sync.paused })))}>{sync.paused ? <Play size={15} /> : <Pause size={15} />} {sync.paused ? 'Resume' : 'Pause'}</button><button className="button" onClick={() => run(async () => { setSync(await api('/sync', { refresh: true })); notify('Scan finished.'); })}><RefreshCw size={15} /> Scan now</button></div></section>

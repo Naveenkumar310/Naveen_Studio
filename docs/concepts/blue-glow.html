@@ -1,0 +1,1200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>My Studio · Blue glow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wdth,wght,ROND@6..144,25..151,1..1000,0..100&display=swap">
+<style>
+/* My Studio, "Blue glow" mock-up (6 Dec 2026), from the owner's three references:
+   a paywall with fanned glass cards and glossy characters, a breathing test with dot-matrix numbers and a
+   glowing bottom sheet, and a running app with one blue light out of black, grain and a slide control.
+   One colour: black, greys, white and one electric blue. Font: Google Sans Flex only.
+   Screens: Today, Projects, Project page, Morning Pull, PIN. Same design on iPhone and in the Mac browser.
+   Data: the owner's personal projects as My Studio stored them on 6 Dec; work projects appear only as counts.
+   Keys: 1-5 screens, D iPhone/Mac, arrows move, Esc back. Every card, sheet and slider can be dragged. */
+:root {
+  --font: "Google Sans Flex", "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --blue: #2f6dff;
+  --ice: #dfe9ff;
+  --text: #ffffff;
+  --muted: rgba(235, 235, 245, 0.6);
+  --faint: rgba(235, 235, 245, 0.3);
+  --noise: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; font-variation-settings: "wdth" var(--wdth, 100), "ROND" var(--rond, 0); }
+html, body { margin: 0; height: 100%; }
+html { -webkit-tap-highlight-color: transparent; }
+body {
+  font: 17px/22px var(--font); color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased;
+  background: radial-gradient(1100px 760px at 50% 46%, #1d1e22 0%, #0b0b0d 72%);
+}
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+h1, h2, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.ic { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ic.sm { width: 16px; height: 16px; }
+button { transition: transform 120ms var(--ease-out), background-color .2s, opacity .2s; }
+button:active { transform: scale(.96); }
+
+/* ---------- presentation shell (outside the device) ---------- */
+.shell-head { position: fixed; top: 20px; left: 28px; z-index: 100; }
+.shell-head b { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.shell-head span { display: block; margin-top: 3px; font-size: 13px; line-height: 18px; color: var(--muted); }
+.stage { position: fixed; inset: 64px 0 92px; display: grid; place-items: center; }
+.fit { position: relative; }
+.shell-nav {
+  position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 100;
+  display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 999px;
+  background: rgba(38, 38, 42, .62); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .12), 0 20px 40px -12px rgba(0, 0, 0, .7);
+}
+.shell-nav button { height: 38px; padding: 0 15px; border-radius: 999px; font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, .72); white-space: nowrap; }
+.shell-nav button.on { background: #fff; color: #000; }
+.shell-nav .sep { width: 1px; height: 20px; margin: 0 6px; background: rgba(255, 255, 255, .16); }
+
+/* ---------- device frames ---------- */
+.device { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.device.phone {
+  width: 417px; height: 876px; padding: 12px; border-radius: 68px;
+  background: linear-gradient(145deg, #2c2d31, #111113);
+  box-shadow: inset 0 0 0 1.5px #46474c, inset 0 0 0 5px #0b0b0c, 0 0 0 1px rgba(0, 0, 0, .7), 0 70px 120px -40px rgba(0, 0, 0, .95);
+}
+.device.phone .viewport { width: 393px; height: 852px; border-radius: 56px; }
+.device.mac {
+  width: 1280px; height: 800px; border-radius: 14px; background: #161618;
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 0 0 1px rgba(0, 0, 0, .7), 0 70px 120px -40px rgba(0, 0, 0, .95);
+}
+.device.mac .viewport { width: 1280px; height: 756px; border-radius: 0 0 14px 14px; }
+.mac-bar { display: none; }
+.device.mac .mac-bar { display: flex; align-items: center; height: 44px; padding: 0 16px; border-bottom: .5px solid rgba(255, 255, 255, .08); position: relative; }
+.mac-bar .lights { display: flex; gap: 8px; }
+.mac-bar .lights i { width: 12px; height: 12px; border-radius: 50%; background: #3a3a3e; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .1); }
+.mac-bar .url { position: absolute; left: 50%; transform: translateX(-50%); height: 28px; padding: 0 70px; border-radius: 8px; display: flex; align-items: center; font-size: 13px; color: var(--muted); background: rgba(255, 255, 255, .06); }
+.viewport { position: relative; overflow: hidden; background: #000; container: app / size; isolation: isolate; }
+.status {
+  position: absolute; top: 0; left: 0; right: 0; height: 54px; z-index: 60; pointer-events: none;
+  display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 52px; font-size: 17px; font-weight: 600;
+}
+.status .sys { display: flex; align-items: center; gap: 6px; }
+.island {
+  position: absolute; top: 11px; left: 50%; width: 126px; height: 37px; margin-left: -63px; border-radius: 20px; background: #000; z-index: 70;
+  display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 14px; font-weight: 500; white-space: nowrap;
+  transition: width .5s var(--ease-drawer), height .5s var(--ease-drawer), margin-left .5s var(--ease-drawer), border-radius .5s var(--ease-drawer);
+}
+.island span { opacity: 0; transition: opacity .15s; display: flex; align-items: center; gap: 8px; }
+.island span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 10px var(--blue); }
+.island.open { width: 330px; margin-left: -165px; height: 50px; border-radius: 26px; }
+.island.open span { opacity: 1; transition-delay: .18s; }
+.home-ind { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #fff; z-index: 60; pointer-events: none; }
+.device.mac .status, .device.mac .home-ind { display: none; }
+.device.mac .island { top: 16px; width: auto; height: 40px; margin: 0; transform: translateX(-50%) translateY(-70px); padding: 0 18px; background: rgba(30, 30, 32, .9); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14); transition: transform .5s var(--ease-drawer); }
+.device.mac .island.open { transform: translateX(-50%); width: auto; height: 40px; margin: 0; }
+
+/* ---------- screens and the way they move ---------- */
+.screen {
+  position: absolute; inset: 0; overflow: hidden; background: #000; visibility: hidden; transform: translateX(100%);
+  transition: transform .56s var(--ease-drawer), opacity .45s ease, visibility 0s linear .56s;
+}
+.screen.is-active { visibility: visible; transform: none; opacity: 1; transition: transform .56s var(--ease-drawer), opacity .45s ease, visibility 0s; }
+.screen.is-left { transform: translateX(-28%); opacity: .25; }
+.screen.is-right { transform: translateX(100%); }
+.screen.is-fade { transform: none; opacity: 0; }
+.screen.is-zoom { transform: scale(1.08); opacity: 0; }
+.screen.is-small { transform: scale(.94); opacity: 0; }
+.screen.no-tr { transition: none !important; }
+.topbar { position: absolute; top: 58px; left: 20px; right: 20px; height: 48px; z-index: 20; display: flex; align-items: center; justify-content: space-between; }
+.topbar .row { display: flex; gap: 10px; }
+.gc {
+  width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none;
+  background: rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.gc.lg { width: 64px; height: 64px; }
+.ttl { position: absolute; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 500; letter-spacing: -.015em; white-space: nowrap; }
+.tag {
+  display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, .92);
+  background: rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .18);
+}
+.statement { font-size: 40px; line-height: 44px; font-weight: 460; letter-spacing: -.03em; text-wrap: balance; }
+.statement .l1 { display: block; color: rgba(235, 235, 245, .58); }
+.statement .l2 { display: block; }
+.statement .dim { color: rgba(235, 235, 245, .4); }
+.statement.sm { font-size: 36px; line-height: 40px; }
+.sub { margin: 12px auto 0; max-width: 320px; font-size: 16px; line-height: 22px; color: var(--muted); text-wrap: pretty; }
+.grain { position: absolute; inset: 0; pointer-events: none; background-image: var(--noise); background-size: 200px; mix-blend-mode: overlay; opacity: .55; }
+.dotgrid { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(rgba(255, 255, 255, .08) 1px, transparent 1.4px); background-size: 9px 9px; -webkit-mask-image: radial-gradient(120% 75% at 50% 30%, #000 35%, transparent 100%); mask-image: radial-gradient(120% 75% at 50% 30%, #000 35%, transparent 100%); }
+.swap { transition: opacity .22s ease, transform .45s var(--ease-out), filter .3s ease; }
+.out .swap { opacity: 0; transform: translateY(8px); filter: blur(6px); }
+
+/* glossy orb (projects) and the studio face (PIN) */
+.orb {
+  --s: 96px; width: var(--s); height: var(--s); border-radius: 32%; position: relative; display: grid; place-items: center; flex: none;
+  background:
+    radial-gradient(55% 45% at 32% 24%, rgba(255, 255, 255, .92) 0%, rgba(214, 228, 255, .45) 35%, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(90% 90% at 76% 86%, #0718a8 0%, rgba(7, 24, 168, 0) 62%),
+    radial-gradient(120% 120% at 35% 30%, #86acff 0%, #2d64ff 38%, #1238e6 62%, #071a8a 100%);
+  box-shadow: inset 0 -10px 22px rgba(2, 8, 60, .55), inset 0 2px 1px rgba(255, 255, 255, .35), 0 0 14px 1px rgba(60, 110, 255, .55), 0 18px 40px -10px rgba(31, 95, 255, .6), 0 0 80px rgba(31, 95, 255, .3);
+}
+.orb.circle, .orb.ring { border-radius: 50%; }
+.orb.blob { border-radius: 42% 58% 54% 46% / 48% 42% 58% 52%; }
+.orb.diamond { border-radius: 30%; transform: rotate(45deg) scale(.84); }
+.orb.diamond .mono { transform: rotate(-45deg); }
+.orb.capsule { width: calc(var(--s) * .7); border-radius: 999px; }
+.orb.ring::before { content: ""; position: absolute; inset: 27%; border-radius: 50%; background: #0b0b0d; box-shadow: inset 0 4px 10px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .1); }
+.mono { position: relative; z-index: 1; font-size: calc(var(--s) * .28); font-weight: 650; letter-spacing: -.02em; --rond: 100; text-shadow: 0 0 12px rgba(255, 255, 255, .75); }
+.eyes { display: flex; gap: calc(var(--s) * .11); transform: translate(var(--ex, 0px), var(--ey, 0px)); transition: transform .35s var(--ease-out); }
+.eye { width: calc(var(--s) * .22); height: calc(var(--s) * .14); border-radius: 999px; background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, .95), 0 0 22px rgba(170, 200, 255, .9); transition: transform .12s ease, height .25s, border-radius .25s, background .2s; }
+.face.blink .eye { transform: scaleY(.12); }
+.face.sad .eye { transform: scaleY(.5) translateY(4px); }
+.face.happy .eye { height: calc(var(--s) * .1); background: transparent; border: calc(var(--s) * .035) solid #fff; border-bottom-width: 0; border-radius: 99px 99px 0 0; }
+
+/* dot-matrix numbers */
+.dm { --d: 7px; --gp: 3px; display: flex; gap: calc(var(--d) * 1.6); }
+.dm .g { display: grid; grid-template-columns: repeat(var(--cols), var(--d)); gap: var(--gp); }
+.dm .g i { width: var(--d); height: var(--d); border-radius: 50%; }
+.dm .g i.on { background: #fff; box-shadow: 0 0 7px rgba(255, 255, 255, .6); }
+.dm.anim .g i.on { animation: dmIn .5s var(--ease-out) var(--dl) both; }
+@keyframes dmIn { from { opacity: 0; transform: scale(.2); } }
+
+/* slide control (white knob in a glass track) */
+.control { position: absolute; left: 20px; right: 20px; bottom: 40px; height: 64px; display: flex; gap: 10px; z-index: 10; }
+.track {
+  position: relative; flex: 1; height: 64px; border-radius: 32px; overflow: hidden;
+  background: rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14);
+}
+.knob {
+  position: absolute; left: 6px; top: 6px; width: 52px; height: 52px; border-radius: 50%; z-index: 2; display: grid; place-items: center;
+  background: #fff; color: #000; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); touch-action: none; cursor: grab;
+}
+.knob:active { cursor: grabbing; }
+.track-label { position: absolute; top: 0; bottom: 0; right: 0; left: 64px; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding-right: 24px; font-size: 17px; font-weight: 500; color: rgba(255, 255, 255, .88); }
+.chev { display: inline-flex; }
+.chev .ic { width: 16px; height: 16px; margin-left: -8px; animation: chev 2.2s infinite; opacity: .25; }
+.chev .ic:nth-child(2) { animation-delay: .18s; }
+@keyframes chev { 0%, 60%, 100% { opacity: .25; } 30% { opacity: .9; } }
+
+/* ---------- 1 Today ---------- */
+.glow { position: absolute; inset: 0; overflow: hidden; }
+.b { position: absolute; left: 50%; top: 50%; border-radius: 50%; transition: transform 1.6s var(--ease-out), opacity 1.2s ease; }
+.b4 { width: 170cqw; height: 170cqw; margin: -85cqw 0 0 -85cqw; background: radial-gradient(closest-side, rgba(10, 36, 170, .85), rgba(6, 20, 110, .4) 55%, rgba(0, 0, 0, 0)); }
+.b1 { width: 120cqw; height: 120cqw; margin: -60cqw 0 0 -60cqw; background: radial-gradient(closest-side, #3a78ff 0%, #1d4fff 40%, rgba(18, 58, 240, .5) 70%, rgba(10, 40, 200, 0) 100%); filter: blur(24px); }
+.b2 { width: 70cqw; height: 70cqw; margin: -35cqw 0 0 -35cqw; background: radial-gradient(closest-side, rgba(232, 241, 255, .95), rgba(140, 180, 255, .55) 45%, rgba(80, 130, 255, 0) 100%); filter: blur(30px); mix-blend-mode: screen; }
+.b3 { width: 45cqw; height: 130cqw; margin: -65cqw 0 0 -22.5cqw; background: radial-gradient(closest-side, #000 30%, rgba(0, 0, 0, 0)); filter: blur(30px); opacity: .9; }
+[data-story="0"] .b4 { transform: translate(-8cqw, -26cqh); }
+[data-story="0"] .b1 { transform: translate(-6cqw, -24cqh); }
+[data-story="0"] .b2 { transform: translate(10cqw, -30cqh); }
+[data-story="0"] .b3 { transform: translate(36cqw, -18cqh) rotate(28deg); }
+[data-story="1"] .b4 { transform: translate(10cqw, -24cqh); }
+[data-story="1"] .b1 { transform: translate(18cqw, -22cqh) scale(1.08); }
+[data-story="1"] .b2 { transform: translate(-6cqw, -33cqh) scale(.8); }
+[data-story="1"] .b3 { transform: translate(-36cqw, -22cqh) rotate(-24deg); }
+[data-story="2"] .b4 { transform: translate(0, -38cqh) scale(.8); opacity: .7; }
+[data-story="2"] .b1 { transform: translate(0, -38cqh) scale(.62); opacity: .8; }
+[data-story="2"] .b2 { transform: translate(0, -42cqh) scale(.42); opacity: .7; }
+[data-story="2"] .b3 { transform: translate(0, -24cqh) rotate(90deg) scale(1.1); }
+[data-story="3"] .b4 { transform: translate(0, -22cqh) scale(1.15); }
+[data-story="3"] .b1 { transform: translate(-14cqw, -21cqh) scale(1.2); }
+[data-story="3"] .b2 { transform: translate(18cqw, -27cqh) scale(1.1); }
+[data-story="3"] .b3 { transform: translate(0, -2cqh) scale(.8); opacity: .5; }
+.today .fade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 36%, rgba(0, 0, 0, .72) 60%, #000 78%); }
+.wordmark { font-size: 24px; font-weight: 640; letter-spacing: -.035em; --rond: 100; }
+.wordmark i { font-style: normal; color: var(--blue); }
+.today .hero { position: absolute; left: 24px; right: 24px; bottom: 150px; text-align: center; z-index: 5; touch-action: pan-y; }
+.today .hero .statement { margin-top: 18px; }
+.today .cap { margin-top: 12px; font-size: 13px; color: var(--faint); min-height: 16px; }
+.pager { position: absolute; bottom: 122px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 5; }
+.pager i { width: 6px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); transition: width .4s var(--ease-out), background .3s; }
+.pager i.on { width: 22px; background: #fff; }
+.stories { display: none; }
+
+/* ---------- 2 Projects ---------- */
+.projects .haze { position: absolute; left: 50%; top: -30cqh; width: 150cqw; height: 150cqw; margin-left: -75cqw; border-radius: 50%; background: radial-gradient(closest-side, rgba(47, 109, 255, .2), rgba(47, 109, 255, 0)); pointer-events: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, .88); background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14); white-space: nowrap; }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+.deck { position: absolute; left: 0; right: 0; top: 96px; height: 320px; perspective: 1100px; touch-action: pan-y; cursor: grab; z-index: 2; }
+.deck:active { cursor: grabbing; }
+.pcard {
+  position: absolute; left: 50%; top: 50%; width: 208px; height: 280px; margin: -140px 0 0 -104px; padding: 12px; border-radius: 36px; user-select: none; -webkit-user-select: none;
+  background: linear-gradient(180deg, #2b2c30 0%, #18181b 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 0 .5px rgba(255, 255, 255, .08), 0 40px 70px -30px rgba(0, 0, 0, .95);
+}
+.panel { position: relative; height: 168px; border-radius: 26px; display: grid; place-items: center; overflow: hidden; background-color: #0b0b0d; background-image: radial-gradient(rgba(255, 255, 255, .09) 1px, transparent 1.4px); background-size: 7px 7px; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .06), inset 0 10px 30px rgba(0, 0, 0, .6); }
+.badge { position: absolute; left: 10px; top: 10px; height: 32px; min-width: 32px; padding: 0 8px; border-radius: 11px; display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .9); background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14); z-index: 2; }
+.badge .ic { width: 14px; height: 14px; }
+.pcard .nm { margin-top: 18px; text-align: center; font-size: 18px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+.pcard .mt { margin-top: 5px; text-align: center; font-size: 14px; color: var(--muted); }
+.pdetail { position: absolute; left: 24px; right: 24px; top: 430px; text-align: center; z-index: 3; }
+.badge-row { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; font-weight: 500; }
+.kind { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px 0 9px; border-radius: 999px; font-size: 13px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: #05070f; background: linear-gradient(100deg, #f4f7ff, #bfd2fb); }
+.kind svg { width: 13px; height: 13px; fill: #05070f; }
+.pdetail .statement { margin-top: 16px; }
+.pdetail .sub { margin-top: 10px; max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.infocard { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 20px; border-radius: 26px; text-align: left; background: #141416; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .08); }
+.infocard b { display: block; font-size: 17px; font-weight: 500; }
+.infocard span { display: block; margin-top: 3px; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 215px; }
+.infocard strong { font-size: 20px; font-weight: 500; white-space: nowrap; }
+.cta { margin-top: 12px; width: 100%; height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 18px; font-weight: 600; color: #05070f; background: linear-gradient(100deg, #f6f8ff 0%, #dbe6ff 45%, #a9c3f7 100%); box-shadow: inset 0 1px 0 #fff, 0 12px 30px -12px rgba(120, 160, 255, .55); }
+.links { margin-top: 14px; display: flex; justify-content: center; gap: 14px; font-size: 15px; color: var(--muted); }
+.links i { width: 1px; background: rgba(255, 255, 255, .2); }
+
+/* ---------- 3 Project page and 4 Morning Pull: dot sphere + glowing sheet ---------- */
+.orbit { position: absolute; left: 50%; top: 124px; width: 350px; height: 350px; margin-left: -175px; z-index: 1; }
+.orbit-in { position: absolute; inset: 0; transform-origin: 50% 40%; }
+.orbit canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.readout { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.lbl { font-size: 16px; color: rgba(255, 255, 255, .85); }
+.when { position: absolute; left: 0; right: 0; top: 490px; text-align: center; font-size: 14px; color: var(--muted); }
+.sheet {
+  position: absolute; left: 8px; right: 8px; top: 0; height: calc(100% - 100px); z-index: 30; display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 42px; transform: translateY(110%);
+  background: radial-gradient(130% 70% at 50% -8%, #4170ff 0%, #2147ea 26%, #1230b2 50%, #0a1a68 76%, #060c30 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 0 0 .5px rgba(255, 255, 255, .12), 0 -24px 60px rgba(30, 70, 255, .28);
+}
+.sheet::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: var(--noise); background-size: 200px; mix-blend-mode: overlay; opacity: .35; border-radius: inherit; }
+.sheet > * { position: relative; z-index: 1; }
+.grab { padding: 10px 22px 2px; touch-action: none; cursor: grab; }
+.handle { display: block; width: 38px; height: 5px; margin: 0 auto 12px; border-radius: 3px; background: rgba(255, 255, 255, .38); }
+.srow { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; }
+.stat b { display: block; font-size: 22px; line-height: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 13px; color: rgba(255, 255, 255, .62); }
+.stat.r { text-align: right; }
+.mid { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 2px; font-size: 15px; }
+.mid svg { width: 22px; height: 18px; fill: #fff; }
+.scrub { position: relative; height: 64px; margin: 6px 22px 0; touch-action: none; cursor: pointer; }
+.rail { position: absolute; left: 20px; right: 20px; top: 50%; height: 2px; margin-top: -1px; background-image: radial-gradient(circle, rgba(255, 255, 255, .5) 1px, transparent 1.3px); background-size: 7px 2px; }
+.fill { position: absolute; left: 20px; top: 50%; width: 0; height: 2px; margin-top: -1px; background: linear-gradient(90deg, rgba(223, 233, 255, .15), #e8efff); box-shadow: 0 0 10px rgba(200, 220, 255, .8); }
+.ticks { position: absolute; left: 20px; right: 20px; top: 50%; }
+.ticks i { position: absolute; top: 0; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: rgba(255, 255, 255, .35); transition: background .2s, transform .2s; }
+.ticks i.past { background: #fff; }
+.moon { position: absolute; left: 20px; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; z-index: 2; touch-action: none; cursor: grab; background: radial-gradient(circle at 34% 30%, #fff 0%, #dfe6f5 40%, #8e9cc0 100%); box-shadow: 0 4px 14px rgba(0, 0, 0, .4), inset -3px -4px 8px rgba(40, 50, 90, .35); }
+.moon::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 1px dashed rgba(255, 255, 255, .6); }
+.goal { position: absolute; right: 0; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; border: 1px dashed rgba(255, 255, 255, .25); }
+.acts { display: flex; gap: 10px; padding: 8px 16px 0; }
+.acts .gc { background: rgba(0, 0, 0, .22); }
+.pill-act { flex: 1; height: 64px; border-radius: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 24px; font-size: 17px; font-weight: 500; background: rgba(0, 0, 0, .25); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14); }
+.wc { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #000; }
+.more { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 26px 22px 40px; scrollbar-width: none; }
+.more::-webkit-scrollbar { display: none; }
+.summary { font-size: 17px; line-height: 24px; color: rgba(255, 255, 255, .94); min-height: 72px; text-wrap: pretty; }
+.seg { margin-top: 20px; display: flex; padding: 3px; border-radius: 12px; background: rgba(0, 0, 0, .25); }
+.seg button { flex: 1; height: 32px; border-radius: 9px; font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, .7); }
+.seg button.on { background: rgba(255, 255, 255, .18); color: #fff; }
+.tl { margin-top: 10px; }
+.tl li { display: flex; gap: 12px; padding: 12px 4px; border-bottom: .5px solid rgba(255, 255, 255, .12); cursor: pointer; }
+.tl .d { width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: rgba(255, 255, 255, .3); flex: none; }
+.tl li.has .d { background: #fff; }
+.tl li.cur b::after { content: " · showing"; color: rgba(255, 255, 255, .55); font-weight: 400; }
+.tl b { display: block; font-size: 15px; font-weight: 500; }
+.tl span { display: block; font-size: 13px; color: rgba(255, 255, 255, .6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 290px; }
+.morning .when.top { top: 108px; }
+.morning .orbit { top: 126px; }
+.chips { position: absolute; top: 478px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; }
+.chips .chip { height: 30px; font-size: 13px; padding: 0 12px; }
+.msheet { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 30; padding: 20px 16px 16px; border-radius: 42px 42px 48px 48px; overflow: hidden; background: radial-gradient(130% 90% at 50% -8%, #4170ff 0%, #2147ea 28%, #1230b2 55%, #0a1a68 82%, #060c30 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 0 0 .5px rgba(255, 255, 255, .12), 0 -24px 60px rgba(30, 70, 255, .28); }
+.msheet::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: var(--noise); background-size: 200px; mix-blend-mode: overlay; opacity: .35; }
+.msheet > * { position: relative; z-index: 1; }
+.mrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 8px 14px; }
+.mrow b { display: block; font-size: 17px; font-weight: 500; }
+.mrow span { display: block; margin-top: 2px; font-size: 13px; line-height: 17px; color: rgba(255, 255, 255, .66); }
+.switch { width: 51px; height: 31px; border-radius: 16px; position: relative; flex: none; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .16); transition: background .25s; }
+.switch i { position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, .3); transition: transform .35s var(--ease-out), background .25s; }
+.switch[aria-checked="true"] { background: #fff; }
+.switch[aria-checked="true"] i { transform: translateX(20px); background: var(--blue); }
+.mlist { border-radius: 24px; background: rgba(0, 0, 0, .22); }
+.mlist li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.mlist li + li { border-top: .5px solid rgba(255, 255, 255, .1); }
+.mlist .orb { --s: 36px; box-shadow: inset 0 -4px 8px rgba(2, 8, 60, .5), 0 0 12px rgba(31, 95, 255, .5); }
+.mlist .ghost { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .7); font-size: 13px; font-weight: 600; }
+.mlist div { flex: 1; min-width: 0; }
+.mlist div b { display: block; font-size: 15px; font-weight: 500; }
+.mlist div span { display: block; font-size: 13px; color: rgba(255, 255, 255, .62); }
+.mhist { display: none; }
+.msheet .control { position: relative; left: auto; right: auto; bottom: auto; margin-top: 12px; }
+.msheet .track { background: rgba(0, 0, 0, .25); }
+
+/* ---------- 5 PIN ---------- */
+.pin .pglow { position: absolute; left: 50%; top: -60cqw; width: 140cqw; height: 140cqw; margin-left: -70cqw; border-radius: 50%; background: radial-gradient(closest-side, rgba(47, 109, 255, .5), rgba(20, 60, 230, .16) 55%, rgba(0, 0, 0, 0)); filter: blur(10px); }
+.pin-wrap { position: absolute; inset: 96px 0 40px; display: flex; flex-direction: column; align-items: center; }
+.pin-id { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.mcard { position: relative; width: 160px; height: 160px; padding: 10px; border-radius: 40px; background: linear-gradient(180deg, #2b2c30, #18181b); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 30px 60px -20px rgba(0, 0, 0, .85); transition: transform .5s var(--ease-out); }
+.mcard.go { transform: scale(1.08); }
+.mcard.shake, .pdots.shake { animation: shake .42s; }
+@keyframes shake { 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+.mpanel { height: 100%; border-radius: 30px; display: grid; place-items: center; background-color: #0b0b0d; background-image: radial-gradient(rgba(255, 255, 255, .09) 1px, transparent 1.4px); background-size: 7px 7px; box-shadow: inset 0 10px 30px rgba(0, 0, 0, .6); }
+.lockb { position: absolute; left: 18px; top: 18px; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; z-index: 2; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .16); }
+.lockb .ic { width: 15px; height: 15px; }
+.pin-id .tag { margin-top: 22px; }
+.pin-id .statement { margin-top: 12px; }
+.pin-id .sub { margin-top: 6px; }
+.pdots { display: flex; gap: 18px; margin-top: 22px; }
+.pdots i { width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .7); transition: background .12s, transform .25s var(--ease-out); }
+.pdots i.on { background: #fff; transform: scale(1.12); }
+.keypad { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 76px); gap: 14px 24px; }
+.key { width: 76px; height: 76px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 32px; line-height: 1; font-weight: 400; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .12); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.key small { margin-top: 3px; font-size: 10px; font-weight: 600; letter-spacing: .18em; color: rgba(255, 255, 255, .8); }
+.key.plain { background: transparent; box-shadow: none; }
+.key.press { background: rgba(255, 255, 255, .34); transition: none; }
+
+/* ---------- the same design in the Mac browser ---------- */
+@container app (min-width: 900px) {
+  .topbar { top: 24px; left: 32px; right: 32px; }
+  .b4 { width: 110cqw; height: 110cqw; margin: -55cqw 0 0 -55cqw; }
+  .b1 { width: 70cqw; height: 70cqw; margin: -35cqw 0 0 -35cqw; }
+  .b2 { width: 40cqw; height: 40cqw; margin: -20cqw 0 0 -20cqw; }
+  .b3 { width: 22cqw; height: 70cqw; margin: -35cqw 0 0 -11cqw; }
+  .today .fade { background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, .6) 62%, #000 90%); }
+  .today .hero { left: 88px; right: auto; bottom: 150px; width: 660px; text-align: left; }
+  .today .statement { font-size: 76px; line-height: 80px; letter-spacing: -.04em; }
+  .today .sub { margin-left: 0; max-width: 520px; font-size: 19px; line-height: 27px; }
+  .pager { left: 88px; transform: none; bottom: 128px; }
+  .today .control { left: 88px; right: auto; width: 470px; bottom: 44px; }
+  .stories { display: flex; flex-direction: column; gap: 8px; position: absolute; right: 56px; bottom: 44px; width: 340px; z-index: 6; }
+  .story { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 16px; border-radius: 20px; text-align: left; background: rgba(255, 255, 255, .06); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .1); }
+  .story.on { background: rgba(255, 255, 255, .15); }
+  .story .n { width: 22px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .story b { display: block; font-size: 16px; font-weight: 500; }
+  .story .s { display: block; font-size: 13px; color: var(--muted); }
+  .story .ic { margin-left: auto; color: var(--muted); }
+  .deck { top: 70px; bottom: 60px; height: auto; right: 42%; }
+  .pdetail { top: 50%; left: auto; right: 80px; width: 400px; transform: translateY(-50%); text-align: left; }
+  .badge-row { justify-content: flex-start; }
+  .pdetail .statement { font-size: 48px; line-height: 52px; }
+  .links { justify-content: flex-start; }
+  .project .topbar, .morning .topbar { right: 468px; }
+  .project .orbit, .morning .orbit { left: calc((100% - 452px) / 2); top: 50%; width: 420px; height: 420px; margin: -230px 0 0 -210px; }
+  .project .when { top: auto; bottom: 56px; right: 452px; }
+  .morning .when.top { top: 82px; right: 452px; }
+  .chips { top: auto; bottom: 56px; right: 452px; }
+  .dm { --d: 9px; --gp: 4px; }
+  .sheet { left: auto !important; right: 16px; top: 16px !important; bottom: 16px; width: 420px; height: auto !important; transform: none !important; border-radius: 32px; }
+  .grab { cursor: default; padding-top: 22px; }
+  .handle { display: none; }
+  .msheet { left: auto; right: 16px; top: 16px; bottom: 16px; width: 420px; border-radius: 32px; display: flex; flex-direction: column; padding: 26px 16px 16px; }
+  .msheet .control { margin-top: auto; }
+  .mhist { display: block; margin-top: 22px; padding: 0 8px; }
+  .mhist h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
+  .mhist li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: .5px solid rgba(255, 255, 255, .12); font-size: 15px; }
+  .mhist li span { color: rgba(255, 255, 255, .62); text-align: right; }
+  .pin .pglow { width: 90cqw; height: 90cqw; margin-left: -45cqw; top: -62cqw; }
+  .pin-wrap { inset: 0; flex-direction: row; justify-content: center; align-items: center; gap: 140px; }
+  .keypad { margin-top: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen, .screen.is-active { transition: opacity .25s ease, visibility 0s linear .25s; transform: none !important; }
+  .screen.is-active { transition: opacity .25s ease, visibility 0s; }
+  .b, .swap { transition: opacity .3s ease; }
+  .out .swap { transform: none; filter: none; }
+  .chev .ic, .dm.anim .g i.on { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .gc, .track, .tag, .key, .shell-nav { background: #1c1c1e; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="m13 10 4 4M17 10l-4 4"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+</svg>
+
+<header class="shell-head">
+  <b>My Studio · Blue glow</b>
+  <span>Mock-up from your 3 references · your personal projects · drag, swipe and slide<br>Keys 1–5 screens · D iPhone / Mac · arrows · Esc back</span>
+</header>
+
+<main class="stage">
+  <div class="fit" id="fit">
+    <div class="device phone" id="device">
+      <div class="mac-bar" aria-hidden="true"><div class="lights"><i></i><i></i><i></i></div><div class="url">127.0.0.1:4310</div></div>
+      <div class="viewport" id="vp">
+        <div class="status" aria-hidden="true">
+          <span>9:41</span>
+          <span class="sys">
+            <svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="#fff"><path d="M8 2.6c2.3 0 4.4.9 6 2.4l1.2-1.2A10.2 10.2 0 0 0 8 .9C5.2.9 2.7 2 .8 3.8L2 5c1.6-1.5 3.7-2.4 6-2.4zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.2-1.2A6.9 6.9 0 0 0 8 4.3c-1.9 0-3.6.7-4.8 1.9l1.2 1.2C5.4 6.5 6.6 6 8 6zm0 3.3c.5 0 1 .2 1.3.5L8 11.1 6.7 9.8c.3-.3.8-.5 1.3-.5z"/></svg>
+            <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="rgba(255,255,255,.4)"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="#fff"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="rgba(255,255,255,.45)"/></svg>
+          </span>
+        </div>
+        <div class="island" id="island" role="status" aria-live="polite"></div>
+
+        <!-- 1 Today -->
+        <section class="screen today is-active" id="s-today" data-story="0" aria-label="Today">
+          <div class="glow" aria-hidden="true"><i class="b b4"></i><i class="b b1"></i><i class="b b2"></i><i class="b b3"></i></div>
+          <div class="grain"></div>
+          <div class="fade"></div>
+          <div class="topbar">
+            <div class="wordmark">studio<i>.</i></div>
+            <div class="row">
+              <button class="gc" data-go="projects" aria-label="All projects"><svg class="ic"><use href="#i-grid"/></svg></button>
+              <button class="gc" id="lockNow" aria-label="Lock My Studio"><svg class="ic"><use href="#i-lock"/></svg></button>
+            </div>
+          </div>
+          <div class="hero" id="tHero">
+            <span class="tag">Today · Sun 6 Dec</span>
+            <h1 class="statement swap" id="tH"></h1>
+            <p class="sub swap" id="tP"></p>
+            <p class="cap swap" id="tC"></p>
+          </div>
+          <ol class="stories" id="tList"></ol>
+          <div class="pager" id="tDots" aria-hidden="true"></div>
+          <div class="control">
+            <button class="gc lg" id="tPrev" aria-label="Previous"><svg class="ic"><use href="#i-left"/></svg></button>
+            <div class="track" id="tTrack">
+              <button class="knob" aria-label="Next"><svg class="ic"><use href="#i-right"/></svg></button>
+              <button class="track-label" aria-label="Open"><span id="tVerb">Review</span><span class="chev"><svg class="ic"><use href="#i-chev"/></svg><svg class="ic"><use href="#i-chev"/></svg></span></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2 Projects -->
+        <section class="screen projects" id="s-projects" aria-label="Projects">
+          <div class="haze" aria-hidden="true"></div>
+          <div class="topbar">
+            <button class="gc" data-back aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button>
+            <span class="chip">Personal · 7</span>
+          </div>
+          <div class="deck" id="deck" aria-label="Projects, drag sideways"></div>
+          <div class="pdetail" id="pDetail">
+            <div class="badge-row swap"><span class="kind"><svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z"/></svg><span id="pKind">Web</span></span><span>Personal</span></div>
+            <h1 class="statement sm swap" id="pH"></h1>
+            <p class="sub swap" id="pSub"></p>
+            <div class="infocard swap"><div><b>Last report</b><span id="pLast"></span></div><strong id="pDate"></strong></div>
+            <button class="cta" id="pOpen"><span id="pOpenL">Open My Studio</span><svg class="ic"><use href="#i-chev"/></svg></button>
+            <div class="links swap" id="pLinks"></div>
+          </div>
+        </section>
+
+        <!-- 3 Project page -->
+        <section class="screen project" id="s-project" aria-label="Project">
+          <div class="dotgrid" aria-hidden="true"></div>
+          <div class="topbar">
+            <button class="gc" data-back aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button>
+            <h2 class="ttl" id="jTitle">My Studio</h2>
+            <button class="gc" id="jOut" aria-label="Open"><svg class="ic"><use href="#i-out"/></svg></button>
+          </div>
+          <div class="orbit"><div class="orbit-in" id="jOrbit"><canvas id="jSphere"></canvas><div class="readout"><div class="dm" id="jNum"></div><span class="lbl" id="jLbl">Version</span></div></div></div>
+          <p class="when" id="jWhen"></p>
+          <div class="sheet" id="jSheet">
+            <div class="grab" id="jGrab">
+              <i class="handle"></i>
+              <div class="srow">
+                <div class="stat"><b id="jL"></b><span id="jLl"></span></div>
+                <div class="mid"><svg viewBox="0 0 22 18" aria-hidden="true"><circle cx="11" cy="2" r="1.6"/><circle cx="7" cy="7" r="1.6"/><circle cx="11" cy="7" r="1.6"/><circle cx="15" cy="7" r="1.6"/><circle cx="3" cy="12" r="1.6"/><circle cx="7" cy="12" r="1.6"/><circle cx="11" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span id="jMid"></span></div>
+                <div class="stat r"><b id="jR"></b><span id="jRl"></span></div>
+              </div>
+            </div>
+            <div class="scrub" id="jScrub" aria-label="Reports, drag to go back in time">
+              <div class="rail"></div><div class="fill" id="jFill"></div><div class="ticks" id="jTicks"></div><i class="goal"></i>
+              <button class="moon" id="jKnob" aria-label="Choose a report"></button>
+            </div>
+            <div class="acts">
+              <button class="gc lg" data-toast="A fresh report would be sent now" aria-label="Send a report now"><svg class="ic"><use href="#i-refresh"/></svg></button>
+              <button class="pill-act" id="jAct"><span id="jActL">Open live site</span><i class="wc"><svg class="ic"><use href="#i-out"/></svg></i></button>
+            </div>
+            <div class="more">
+              <p class="summary" id="jSum"></p>
+              <div class="seg" role="tablist" id="jSeg"><button class="on" data-tab="tl">Timeline</button><button data-tab="builds">Builds</button><button data-tab="notes">Notes</button></div>
+              <ul class="tl" id="jList"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4 Morning Pull -->
+        <section class="screen morning" id="s-morning" aria-label="Morning Pull">
+          <div class="dotgrid" aria-hidden="true"></div>
+          <div class="topbar">
+            <button class="gc" data-back aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button>
+            <h2 class="ttl">Morning Pull</h2>
+            <button class="gc" data-toast="Settings: phone number and time" aria-label="Settings"><svg class="ic"><use href="#i-sliders"/></svg></button>
+          </div>
+          <p class="when top" id="mWhen">Last check · 3 Dec, 21:08</p>
+          <div class="orbit"><div class="orbit-in"><canvas id="mSphere"></canvas><div class="readout"><div class="dm" id="mNum"></div><span class="lbl" id="mLbl">folders checked</span></div></div></div>
+          <div class="chips"><span class="chip">11 up to date</span><span class="chip"><i class="dot"></i>2 to push</span><span class="chip">0 to pull</span></div>
+          <div class="msheet">
+            <div class="mrow">
+              <div><b>Every morning at 9:00</b><span id="mState">Off · turn it on for a text when GitHub has something new</span></div>
+              <button class="switch" role="switch" aria-checked="false" id="mSwitch" aria-label="Morning Pull"><i></i></button>
+            </div>
+            <ul class="mlist">
+              <li><span class="orb"><span class="mono" style="font-size:11px">MS</span></span><div><b>My Studio</b><span>4 commits only on this Mac</span></div><svg class="ic sm"><use href="#i-chev"/></svg></li>
+              <li><span class="ghost">1</span><div><b>1 work folder</b><span>Commits only on this Mac</span></div><svg class="ic sm"><use href="#i-chev"/></svg></li>
+            </ul>
+            <div class="mhist">
+              <h3>Checks</h3>
+              <ul>
+                <li><b>3 Dec, 21:08</b><span>26 folders · nothing to pull · 2 to push</span></li>
+                <li><b>2 Dec, 22:08</b><span>26 folders · 1 ready to pull · 3 to push</span></li>
+              </ul>
+            </div>
+            <div class="control">
+              <div class="track" id="mTrack">
+                <button class="knob" aria-label="Slide to check now"><svg class="ic"><use href="#i-right"/></svg></button>
+                <button class="track-label" aria-label="Check now"><span>Slide to check now</span><span class="chev"><svg class="ic"><use href="#i-chev"/></svg><svg class="ic"><use href="#i-chev"/></svg></span></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5 PIN -->
+        <section class="screen pin" id="s-pin" aria-label="Locked">
+          <div class="pglow" aria-hidden="true"></div>
+          <div class="grain"></div>
+          <div class="pin-wrap">
+            <div class="pin-id">
+              <div class="mcard" id="mcard">
+                <span class="lockb"><svg class="ic"><use href="#i-lock"/></svg></span>
+                <div class="mpanel"><div class="orb face" id="face" style="--s:84px"><div class="eyes"><i class="eye"></i><i class="eye"></i></div></div></div>
+              </div>
+              <span class="tag">My Studio</span>
+              <h1 class="statement sm">Welcome back<span class="dim">.</span></h1>
+              <p class="sub">Enter your PIN to open the studio.</p>
+              <div class="pdots" id="pdots"><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div class="keypad" id="keypad"></div>
+          </div>
+        </section>
+
+        <div class="home-ind" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<nav class="shell-nav" id="shellNav" aria-label="Mock-up controls">
+  <button data-jump="today">Today</button>
+  <button data-jump="projects">Projects</button>
+  <button data-jump="project">Project</button>
+  <button data-jump="morning">Morning Pull</button>
+  <button data-jump="pin">PIN</button>
+  <i class="sep"></i>
+  <button data-device="phone">iPhone</button>
+  <button data-device="mac">Mac</button>
+</nav>
+
+<script>
+(() => {
+'use strict';
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const icon = (n, cls = 'ic') => `<svg class="${cls}"><use href="#i-${n}"/></svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let S = 1; // scale of the device on screen; pointer distances are divided by it so drags stay 1:1
+
+// Apple's momentum projection and rubber band (Designing Fluid Interfaces)
+const project = (v, d = 0.998) => (v / 1000) * d / (1 - d);
+const rubber = (o, dim = 300, c = 0.55) => (o * dim * c) / (dim + c * Math.abs(o));
+
+// A spring described like Apple's: response (seconds) and damping ratio. Interruptible, keeps velocity.
+class Spring {
+  constructor(x, o = {}) {
+    this.x = x; this.v = 0; this.t = x; this.raf = 0; this.done = null;
+    this.r = o.response ?? 0.4; this.z = o.damping ?? 1; this.p = o.precision ?? 0.1;
+    this.onUpdate = o.onUpdate || (() => {});
+    this.step = this.step.bind(this);
+  }
+  set(x) { this.stop(); this.x = this.t = x; this.v = 0; this.onUpdate(x); }
+  stop() { cancelAnimationFrame(this.raf); this.raf = 0; }
+  to(t, o = {}) {
+    this.t = t;
+    if (o.velocity != null) this.v = o.velocity;
+    const r = o.response ?? this.r, z = o.damping ?? this.z;
+    this.k = (2 * Math.PI / r) ** 2; this.c = 4 * Math.PI * z / r;
+    this.done = o.onRest || null;
+    if (REDUCED) { this.set(t); const d = this.done; this.done = null; if (d) d(); return; }
+    if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.step); }
+  }
+  step(now) {
+    let dt = Math.min(0.064, (now - this.last) / 1000); this.last = now;
+    const h = 1 / 240;
+    while (dt > 0) { const s = Math.min(h, dt); const a = -this.k * (this.x - this.t) - this.c * this.v; this.v += a * s; this.x += this.v * s; dt -= s; }
+    if (Math.abs(this.v) < this.p * 2 && Math.abs(this.x - this.t) < this.p) {
+      this.x = this.t; this.v = 0; this.raf = 0; this.onUpdate(this.x);
+      const d = this.done; this.done = null; if (d) d(); return;
+    }
+    this.onUpdate(this.x);
+    this.raf = requestAnimationFrame(this.step);
+  }
+}
+function tracker() {
+  let pts = [];
+  return {
+    add(x, t) { pts.push([x, t]); while (pts.length > 2 && t - pts[0][1] > 100) pts.shift(); },
+    v() { if (pts.length < 2) return 0; const a = pts[0], b = pts[pts.length - 1]; const dt = (b[1] - a[1]) / 1000; return dt > 0 ? (b[0] - a[0]) / dt : 0; },
+  };
+}
+
+// ---------- data (from My Studio's database, 6 Dec 2026; personal workspace only) ----------
+const MS_REPORTS = [
+  { d: '26 Nov, 14:42', v: '0.3.0', up: 0, ch: 0, s: 'Added to My Studio.' },
+  { d: '26 Nov, 17:24', v: '0.3.1', up: 0, ch: 11, s: '' },
+  { d: '27 Nov, 09:25', v: '0.3.2', up: 1, ch: 0, s: 'Pages now reconnect by themselves when the local service restarts, and a page error shows Try again instead of a blank screen. Added the in-app Guide and a handoff note.' },
+  { d: '28 Nov, 19:22', v: '0.3.2', up: 2, ch: 0, s: 'Handoff note refreshed. The MK II concept (workshop home, 13 features in 5 phases) is saved under docs/concepts, waiting for approval.' },
+  { d: '3 Dec, 09:42', v: '0.3.3', up: 3, ch: 0, s: 'Added the Skills page: every Claude skill from the linked folders, with folder cards and each skill’s file tree. The bottom dock was tried and rejected; three navigation ideas were drawn.' },
+  { d: '3 Dec, 14:03', v: '0.3.4', up: 4, ch: 1, s: 'Built Morning Pull: a daily 9:00 GitHub check of every linked project, one project at a time. Added a PIN lock over all of My Studio and a read-only Memory page for Claude’s notes.' },
+  { d: '3 Dec, 22:49', v: '0.3.4', up: 4, ch: 2, s: '' },
+  { d: '3 Dec, 22:53', v: '0.3.4', up: 4, ch: 10, s: '' },
+  { d: '3 Dec, 22:54', v: '0.3.4', up: 4, ch: 11, s: '' },
+  { d: '4 Dec, 09:35', v: '0.3.4', up: 5, ch: 1, s: 'Reviewed the four unpushed commits (safe to push; three small bugs noted) and built the iPhone and iPad navigation concept. Reports now copy every note in a project folder.' },
+];
+const UD_REPORTS = [
+  { d: '26 Nov, 14:42', up: 0, ch: 28, s: 'Added to My Studio.' },
+  { d: '26 Nov, 14:46', up: 0, ch: 28, s: 'Commit history for the last 30 days.' },
+  { d: '26 Nov, 17:24', up: 0, ch: 28, s: '' },
+  { d: '28 Nov, 19:22', up: 0, ch: 28, s: '' },
+  { d: '3 Dec, 19:02', up: 0, ch: 28, s: '' },
+  { d: '3 Dec, 22:45', up: 10, ch: 3, s: '' },
+  { d: '3 Dec, 22:49', up: 0, ch: 28, s: '' },
+  { d: '3 Dec, 22:54', up: 0, ch: 28, s: '' },
+  { d: '3 Dec, 22:54', up: 10, ch: 3, s: '' },
+  { d: '6 Dec, 09:53', up: 1, ch: 5, s: 'The uskulpt website now works on phone and tablet, and that pass is live. Kulpi no longer gets cut off on For parents; that is committed but not deployed.' },
+  { d: '6 Dec, 09:53', up: 2, ch: 5, s: 'Read the Google Play listing brief. Drew six rounds of app icon concepts and finished one: the wordmark’s u with its stem carved into the logo’s tiles, exported at 512 and 1024. Drafted three Play Store screenshot directions.' },
+];
+const dates = a => a.map(d => ({ d, s: '' }));
+const plain = (o) => Object.assign({
+  heroLabel: 'Reports', hero: (r, i) => i + 1, L: ['notes', () => o.noteCount], R: ['branch', () => '—'],
+  builds: [], notes: [], act: 'Show in Finder',
+}, o);
+const PROJECTS = [
+  { id: 'uskulpt', name: 'USkulpt Design', kind: 'Design', shape: 'circle', mono: 'U', badge: ['pencil', '5'],
+    line: '5 files not committed', sub: '2 commits to push · 11 reports · 210 notes', last: 'Finished the Play Store icon; three screenshot directions drafted.', lastDate: '6 Dec',
+    links: ['Live site', 'Dev link'], act: 'Open live site', reports: UD_REPORTS,
+    heroLabel: 'Files not committed', hero: r => r.ch, L: ['to push', r => r.up], R: ['notes', () => 210],
+    builds: [['Production', 'uskulpt.pages.dev'], ['Dev link', 'dev.uskulpt.pages.dev'], ['Deploy 4fc69aca', 'Cloudflare Pages']],
+    notes: ['HANDOFF_PLAYSTORE.md', 'SESSION.md', 'uskulpt/deploy/README.md', 'mobile/README.md'], noteCount: 210 },
+  { id: 'studio', name: 'My Studio', kind: 'Web', shape: 'squircle', mono: 'MS', badge: ['up', '5'],
+    line: '5 commits to push', sub: 'Version 0.3.4 · 10 reports · 19 notes', last: 'Reviewed the unpushed commits; built the iPhone and iPad concept.', lastDate: '4 Dec',
+    links: ['Local app', 'GitHub'], act: 'Open in browser', reports: MS_REPORTS,
+    heroLabel: 'Version', hero: r => r.v, L: ['to push', r => r.up], R: ['changed', r => r.ch],
+    builds: [['Local app', '127.0.0.1:4310'], ['GitHub', 'Naveen_Studio · public']],
+    notes: ['HANDOFF_STUDIO.md', 'README.md', 'CHANGELOG.md', 'docs/GUIDE.md', 'docs/DESIGN_SYSTEM.md', 'AGENTS.md'], noteCount: 19 },
+  plain({ id: 'kairo', name: 'KAIRO', kind: 'New', shape: 'blob', mono: 'K', badge: ['clock', ''], line: 'Added on 3 Dec', sub: '3 reports · 2 notes', last: 'Folder linked. Its reports name no branch.', lastDate: '3 Dec', links: ['Folder'], reports: dates(['3 Dec', '3 Dec', '3 Dec']), noteCount: 2 }),
+  plain({ id: 'files', name: 'USkulpt Files', kind: 'Files', shape: 'diamond', mono: 'UF', badge: ['clock', ''], line: 'Added on 3 Dec', sub: '3 reports · no notes yet', last: 'Folder linked. Its reports name no branch.', lastDate: '3 Dec', links: ['Folder'], reports: dates(['3 Dec', '3 Dec', '3 Dec']), noteCount: 0 }),
+  plain({ id: 'portfolio', name: 'Portfolio', kind: 'Planned', shape: 'capsule', mono: 'P', badge: ['clock', ''], line: 'Waiting to start', sub: 'Version 1.0.0 · 6 reports · 5 notes', last: 'No summary in its reports yet.', lastDate: '3 Dec', links: ['Folder'], reports: dates(['26 Nov', '26 Nov', '28 Nov', '3 Dec', '3 Dec', '3 Dec']), noteCount: 5, R: ['version', () => '1.0.0'] }),
+  plain({ id: 'agents', name: 'Agents', kind: 'Planned', shape: 'ring', mono: 'A', badge: ['clock', ''], line: 'Waiting to start', sub: '6 reports · 2 notes', last: 'No summary in its reports yet.', lastDate: '3 Dec', links: ['Folder'], reports: dates(['26 Nov', '26 Nov', '28 Nov', '3 Dec', '3 Dec', '3 Dec']), noteCount: 2 }),
+  plain({ id: 'tools', name: 'Tools', kind: 'Planned', shape: 'squircle', mono: 'T', badge: ['clock', ''], line: 'Waiting to start', sub: '7 reports · no notes yet', last: 'No summary in its reports yet.', lastDate: '3 Dec', links: ['Folder'], reports: dates(['26 Nov', '26 Nov', '28 Nov', '3 Dec', '3 Dec', '3 Dec', '3 Dec']), noteCount: 0 }),
+];
+const STORIES = [
+  { l1: 'Good morning.', l2: 'Two need you', sub: 'My Studio has 5 commits that are not on GitHub. USkulpt Design has 5 files not committed.', cap: '', verb: 'Review', title: 'Two need you', short: 'My Studio, USkulpt Design', run: () => openProject('studio') },
+  { l1: 'New in USkulpt:', l2: 'the Play Store icon', sub: '“Six rounds of app icon concepts, compared, and one finished: the u with its stem carved into the tiles.”', cap: 'USkulpt Design · reported today, 9:53', verb: 'Read', title: 'The Play Store icon', short: 'USkulpt Design', run: () => openProject('uskulpt') },
+  { l1: 'Morning Pull', l2: 'is off', sub: 'Last check on 3 Dec: 26 folders, nothing new on GitHub. Turn it on to get a text at 9:00.', cap: '', verb: 'Set up', title: 'Morning Pull is off', short: 'Last check 3 Dec', run: () => go('morning') },
+  { l1: '24 projects.', l2: '39 folders', sub: '7 personal and 17 at work. Every folder sends its report at 19:00.', cap: '', verb: 'See all', title: '24 projects, 39 folders', short: '7 personal, 17 at work', run: () => go('projects') },
+];
+
+// ---------- dot-matrix digits (5×7) ----------
+const GL = {
+  '0': ['01110', '10001', '10001', '10001', '10001', '10001', '01110'], '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+  '2': ['01110', '10001', '00001', '00010', '00100', '01000', '11111'], '3': ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+  '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'], '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+  '6': ['00110', '01000', '10000', '11110', '10001', '10001', '01110'], '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+  '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'], '9': ['01110', '10001', '10001', '01111', '00001', '00010', '01100'],
+  '.': ['0', '0', '0', '0', '0', '0', '1'], '—': ['000', '000', '000', '111', '000', '000', '000'],
+};
+function dm(el, str, anim = true) {
+  el.innerHTML = [...String(str)].map(ch => {
+    const g = GL[ch] || GL['0'];
+    return `<span class="g" style="--cols:${g[0].length}">` + g.join('').split('').map(b => b === '1' ? `<i class="on" style="--dl:${anim ? Math.round(Math.random() * 180) : 0}ms"></i>` : '<i></i>').join('') + '</span>';
+  }).join('');
+  el.classList.toggle('anim', anim);
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', String(str));
+}
+
+// ---------- dot sphere (canvas) ----------
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+class DotSphere {
+  constructor(cv, n = 640) {
+    this.cv = cv; this.ctx = cv.getContext('2d'); this.scan = null; this.a = 0.6; this.run = false; this.pts = [];
+    const ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < n; i++) { const y = 1 - (i / (n - 1)) * 2, r = Math.sqrt(1 - y * y), t = ga * i; this.pts.push([Math.cos(t) * r, y, Math.sin(t) * r]); }
+    const l = [-0.55, -0.65, 0.55], m = Math.hypot(...l); this.L = l.map(v => v / m);
+  }
+  resize() {
+    const w = this.cv.clientWidth, h = this.cv.clientHeight; if (!w) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.cv.width = Math.round(w * dpr); this.cv.height = Math.round(h * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); this.w = w; this.h = h; this.draw();
+  }
+  start() {
+    if (this.run) return; this.run = true; this.resize();
+    if (REDUCED) return;
+    this.last = performance.now();
+    const f = t => { if (!this.run) return; this.a += (t - this.last) * 0.00014; this.last = t; this.draw(); this.raf = requestAnimationFrame(f); };
+    this.raf = requestAnimationFrame(f);
+  }
+  stop() { this.run = false; cancelAnimationFrame(this.raf); }
+  draw() {
+    const { ctx, w, h } = this; if (!w) return;
+    ctx.clearRect(0, 0, w, h);
+    const R = Math.min(w, h) * 0.45, cx = w / 2, cy = h / 2;
+    const ca = Math.cos(this.a), sa = Math.sin(this.a), tl = -0.38, ct = Math.cos(tl), st = Math.sin(tl);
+    const [lx, ly, lz] = this.L;
+    for (const [x, y, z] of this.pts) {
+      const x1 = x * ca + z * sa, z1 = -x * sa + z * ca;
+      const y2 = y * ct - z1 * st, z2 = y * st + z1 * ct;
+      let a, r;
+      if (z2 < 0) { a = 0.03 + 0.05 * (1 + z2); r = 0.8; }
+      else {
+        const li = Math.max(0, x1 * lx + y2 * ly + z2 * lz);
+        a = (0.1 + 0.9 * Math.pow(li, 1.4)) * (0.1 + 0.9 * smooth(0.3, 0.82, Math.hypot(x1, y2)));
+        r = 0.9 + 1.5 * z2;
+      }
+      let k = 0;
+      if (this.scan != null) { k = Math.exp(-((y2 - this.scan) ** 2) / 0.012); if (k > 0.02) { a = Math.max(a, k * 0.95); r += k * 0.8; } else k = 0; }
+      ctx.fillStyle = k ? `rgba(${Math.round(255 - 160 * k)},${Math.round(255 - 100 * k)},255,${a})` : `rgba(255,255,255,${a})`;
+      ctx.beginPath(); ctx.arc(cx + x1 * R, cy + y2 * R, r, 0, 6.2832); ctx.fill();
+    }
+  }
+}
+
+// ---------- device, fit, toast ----------
+const vp = $('#vp'), device = $('#device'), fitBox = $('#fit');
+let deviceMode = 'phone';
+const isWide = () => vp.clientWidth >= 900;
+function fit() {
+  const W = deviceMode === 'phone' ? 417 : 1280, H = deviceMode === 'phone' ? 876 : 800;
+  S = Math.min(1, (innerWidth - 40) / W, (innerHeight - 64 - 92) / H);
+  fitBox.style.width = W * S + 'px'; fitBox.style.height = H * S + 'px';
+  device.style.transform = `scale(${S})`;
+}
+function setDevice(m) {
+  deviceMode = m; device.classList.toggle('phone', m === 'phone'); device.classList.toggle('mac', m === 'mac');
+  fit(); relayout(); syncShell();
+}
+const island = $('#island'); let toastT = 0;
+function toast(msg) {
+  island.innerHTML = `<span>${esc(msg)}</span>`; island.classList.add('open');
+  clearTimeout(toastT); toastT = setTimeout(() => island.classList.remove('open'), 2300);
+}
+
+// ---------- navigation between screens ----------
+const STATES = ['is-active', 'is-left', 'is-right', 'is-fade', 'is-zoom', 'is-small'];
+const scr = n => $('#s-' + n);
+let cur = 'today', stack = ['today'];
+function show(n, mode) {
+  if (n === cur) return;
+  const from = scr(cur), to = scr(n);
+  const enter = { fwd: 'is-right', back: 'is-left', fade: 'is-fade', unlock: 'is-small' }[mode];
+  const leave = { fwd: 'is-left', back: 'is-right', fade: 'is-fade', unlock: 'is-zoom' }[mode];
+  to.classList.remove(...STATES); to.classList.add('no-tr', enter);
+  void to.offsetWidth;
+  to.classList.remove('no-tr', enter); to.classList.add('is-active');
+  from.classList.remove(...STATES); from.classList.add(leave);
+  onLeave(cur); cur = n; onEnter(n); syncShell();
+}
+function go(n) { stack.push(n); show(n, 'fwd'); }
+function back() { if (stack.length > 1) { stack.pop(); show(stack[stack.length - 1], 'back'); } }
+function jump(n) {
+  stack = n === 'today' ? ['today'] : n === 'project' ? ['today', 'projects', 'project'] : ['today', n];
+  if (n === 'project' && !P) fillProject('studio');
+  show(n, 'fade');
+}
+function onEnter(n) {
+  if (n === 'project') { jSphere.start(); requestAnimationFrame(layoutProject); }
+  if (n === 'morning') mSphere.start();
+  if (n === 'pin') resetPin();
+  if (n === 'projects') layoutDeck(deckSpring.x);
+}
+function onLeave(n) {
+  if (n === 'project') setTimeout(() => cur !== 'project' && jSphere.stop(), 600);
+  if (n === 'morning') setTimeout(() => cur !== 'morning' && mSphere.stop(), 600);
+}
+function syncShell() {
+  $$('#shellNav [data-jump]').forEach(b => b.classList.toggle('on', b.dataset.jump === cur));
+  $$('#shellNav [data-device]').forEach(b => b.classList.toggle('on', b.dataset.device === deviceMode));
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-go],[data-back],[data-jump],[data-device],[data-toast]');
+  if (!t) return;
+  if (t.dataset.go) go(t.dataset.go);
+  else if (t.hasAttribute('data-back')) back();
+  else if (t.dataset.jump) jump(t.dataset.jump);
+  else if (t.dataset.device) setDevice(t.dataset.device);
+  else if (t.dataset.toast) toast(t.dataset.toast);
+});
+
+// ---------- slide control ----------
+function makeSlider(track, o) {
+  const knob = $('.knob', track), label = $('.track-label', track), pad = 6;
+  const travel = () => track.clientWidth - knob.offsetWidth - pad * 2;
+  const sp = new Spring(0, { response: 0.35, precision: 0.2, onUpdate: x => {
+    knob.style.transform = `translateX(${x}px)`;
+    label.style.opacity = String(clamp(1 - x / (travel() * 0.55), 0, 1));
+  } });
+  sp.set(0);
+  const commit = v => sp.to(travel(), { velocity: v || 0, damping: 1, onRest: () => { o.onCommit(); setTimeout(() => sp.to(0, { response: 0.5, damping: 1 }), o.hold ?? 420); } });
+  let g = null;
+  knob.addEventListener('pointerdown', e => { knob.setPointerCapture(e.pointerId); sp.stop(); g = { x: e.clientX, s: sp.x, m: false, tr: tracker() }; g.tr.add(e.clientX / S, e.timeStamp); });
+  knob.addEventListener('pointermove', e => {
+    if (!g) return;
+    const dx = (e.clientX - g.x) / S;
+    if (!g.m && Math.abs(dx) > 5) g.m = true;
+    if (!g.m) return;
+    const T = travel(); let x = g.s + dx;
+    if (x < 0) x = -rubber(-x, 120); if (x > T) x = T + rubber(x - T, 120);
+    sp.set(x); g.tr.add(e.clientX / S, e.timeStamp);
+  });
+  const end = () => {
+    if (!g) return; const G = g; g = null;
+    if (!G.m) { o.onTap(); if (sp.x !== 0) sp.to(0); return; }
+    const v = G.tr.v(), T = travel();
+    if (sp.x + project(v, 0.99) > T * 0.62) commit(v);
+    else sp.to(0, { velocity: v, damping: 0.78 });
+  };
+  knob.addEventListener('pointerup', end);
+  knob.addEventListener('pointercancel', end);
+  knob.addEventListener('click', e => { if (e.detail === 0) o.onTap(); }); // keyboard
+  label.addEventListener('click', () => commit(0));
+  return { nudge() { sp.to(36, { response: 0.25, onRest: () => sp.to(0, { damping: 0.6, response: 0.45 }) }); }, sp };
+}
+
+// ---------- 1 Today ----------
+const today = scr('today'), tHero = $('#tHero');
+let story = 0;
+$('#tDots').innerHTML = STORIES.map(() => '<i></i>').join('');
+$('#tList').innerHTML = STORIES.map((s, i) => `<li><button class="story" data-story="${i}"><span class="n">0${i + 1}</span><span><b>${esc(s.title)}</b><span class="s">${esc(s.short)}</span></span>${icon('chev', 'ic sm')}</button></li>`).join('');
+function fillStory(i) {
+  const s = STORIES[i];
+  $('#tH').innerHTML = `<span class="l1">${esc(s.l1)}</span><span class="l2">${esc(s.l2)}<span class="dim">.</span></span>`;
+  $('#tP').textContent = s.sub; $('#tC').textContent = s.cap; $('#tVerb').textContent = s.verb;
+}
+function setStory(i) {
+  i = (i + STORIES.length) % STORIES.length; if (i === story) return; story = i;
+  today.dataset.story = i;
+  $$('#tDots i').forEach((d, k) => d.classList.toggle('on', k === i));
+  $$('#tList .story').forEach((d, k) => d.classList.toggle('on', k === i));
+  $('#tVerb').textContent = STORIES[i].verb;
+  if (REDUCED) { fillStory(i); return; }
+  tHero.classList.add('out');
+  clearTimeout(setStory.t); setStory.t = setTimeout(() => { fillStory(story); tHero.classList.remove('out'); }, 200);
+}
+fillStory(0); $$('#tDots i')[0].classList.add('on'); $$('#tList .story')[0].classList.add('on');
+$('#tPrev').addEventListener('click', () => setStory(story - 1));
+$('#tList').addEventListener('click', e => { const b = e.target.closest('.story'); if (b) setStory(+b.dataset.story); });
+makeSlider($('#tTrack'), { onTap: () => setStory(story + 1), onCommit: () => STORIES[story].run() });
+$('#lockNow').addEventListener('click', () => { stack = ['pin']; show('pin', 'fade'); });
+// swipe the story sideways
+{
+  let g = null; const hx = new Spring(0, { response: 0.4, precision: 0.3, onUpdate: x => { tHero.style.transform = x ? `translateX(${x}px)` : ''; } });
+  today.addEventListener('pointerdown', e => {
+    if (e.target.closest('button, .track')) return;
+    g = { x: e.clientX, y: e.clientY, m: false, tr: tracker(), id: e.pointerId }; g.tr.add(e.clientX / S, e.timeStamp);
+  });
+  today.addEventListener('pointermove', e => {
+    if (!g) return; const dx = (e.clientX - g.x) / S, dy = (e.clientY - g.y) / S;
+    if (!g.m) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { g.m = true; today.setPointerCapture(g.id); } else return; }
+    hx.set(dx * 0.35); g.tr.add(e.clientX / S, e.timeStamp);
+  });
+  const end = e => {
+    if (!g) return; const G = g; g = null; if (!G.m) return;
+    const dx = (e.clientX - G.x) / S, p = dx + project(G.tr.v(), 0.99);
+    if (p < -90) setStory(story + 1); else if (p > 90) setStory(story - 1);
+    hx.to(0, { velocity: G.tr.v() * 0.35, damping: 0.85 });
+  };
+  today.addEventListener('pointerup', end); today.addEventListener('pointercancel', end);
+}
+
+// ---------- 2 Projects ----------
+const deck = $('#deck'), pDetail = $('#pDetail');
+deck.innerHTML = PROJECTS.map((p, i) => `
+  <div class="pcard" data-i="${i}">
+    <div class="panel">
+      <span class="badge">${icon(p.badge[0])}${p.badge[1] ? `<span>${p.badge[1]}</span>` : ''}</span>
+      <div class="orb ${p.shape}"><span class="mono">${p.mono}</span></div>
+    </div>
+    <div class="nm">${esc(p.name)}</div>
+    <div class="mt">${esc(p.kind === 'Planned' ? 'Planned' : p.line)}</div>
+  </div>`).join('');
+const cards = $$('.pcard', deck);
+let deckIdx = -1;
+const spacing = () => (isWide() ? 190 : 128);
+const deckSpring = new Spring(0, { response: 0.5, precision: 0.0006, onUpdate: layoutDeck });
+function layoutDeck(pos) {
+  const SP = spacing(), base = isWide() ? 1.22 : 1;
+  cards.forEach((c, i) => {
+    const d = i - pos, ad = Math.abs(d), sg = Math.sign(d);
+    const tx = sg * (ad < 1 ? ad * SP : SP + (ad - 1) * SP * 0.42);
+    const ty = Math.min(ad, 2.5) * 16, rz = clamp(d, -2.5, 2.5) * 7, ry = clamp(d, -2, 2) * -12;
+    const sc = base * (1 - Math.min(ad, 2.5) * 0.1);
+    c.style.transform = `translate3d(${tx}px,${ty}px,0) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sc})`;
+    c.style.zIndex = String(100 - Math.round(ad * 10));
+    c.style.opacity = String(clamp(1 - Math.max(0, ad - 1.8) * 1.2, 0, 1));
+    c.style.filter = `brightness(${1 - Math.min(ad, 2) * 0.32})`;
+  });
+  const n = clamp(Math.round(pos), 0, cards.length - 1);
+  if (n !== deckIdx) setDetail(n, deckIdx === -1);
+}
+function setDetail(i, instant) {
+  deckIdx = i;
+  const fill = () => {
+    const p = PROJECTS[i];
+    $('#pKind').textContent = p.kind;
+    $('#pH').innerHTML = `<span class="l2">${esc(p.name)}<span class="dim">.</span></span><span class="l1">${esc(p.line)}<span class="dim">.</span></span>`;
+    $('#pSub').textContent = p.sub; $('#pLast').textContent = p.last; $('#pDate').textContent = p.lastDate;
+    $('#pOpenL').textContent = 'Open ' + p.name;
+    $('#pLinks').innerHTML = p.links.map(esc).join('<i></i>');
+  };
+  if (instant || REDUCED) { fill(); return; }
+  pDetail.classList.add('out');
+  clearTimeout(setDetail.t); setDetail.t = setTimeout(() => { fill(); pDetail.classList.remove('out'); }, 170);
+}
+{
+  let g = null;
+  deck.addEventListener('pointerdown', e => {
+    deck.setPointerCapture(e.pointerId); deckSpring.stop();
+    g = { x: e.clientX, s: deckSpring.x, m: false, tr: tracker() }; g.tr.add(e.clientX / S, e.timeStamp);
+  });
+  deck.addEventListener('pointermove', e => {
+    if (!g) return; const dx = (e.clientX - g.x) / S;
+    if (!g.m && Math.abs(dx) > 6) g.m = true;
+    if (!g.m) return;
+    const SP = spacing(), max = cards.length - 1; let p = g.s - dx / SP;
+    if (p < 0) p = -rubber(-p * SP, 400) / SP; if (p > max) p = max + rubber((p - max) * SP, 400) / SP;
+    deckSpring.set(p); g.tr.add(e.clientX / S, e.timeStamp);
+  });
+  const end = e => {
+    if (!g) return; const G = g; g = null;
+    if (!G.m) {
+      const c = document.elementFromPoint(e.clientX, e.clientY)?.closest('.pcard'); if (!c) return;
+      const i = +c.dataset.i;
+      if (i === Math.round(deckSpring.x)) openProject(PROJECTS[i].id); else deckSpring.to(i, { response: 0.45, damping: 1 });
+      return;
+    }
+    const SP = spacing(), v = G.tr.v();
+    const target = clamp(Math.round(deckSpring.x - project(v, 0.99) / SP), 0, cards.length - 1);
+    deckSpring.to(target, { velocity: -v / SP, damping: 0.86, response: 0.48 });
+  };
+  deck.addEventListener('pointerup', end); deck.addEventListener('pointercancel', end);
+}
+$('#pOpen').addEventListener('click', () => openProject(PROJECTS[deckIdx].id));
+deckSpring.set(1);
+
+// ---------- 3 Project page ----------
+const jSphere = new DotSphere($('#jSphere')), sheet = $('#jSheet'), jOrbit = $('#jOrbit'), jWhen = $('#jWhen');
+let P = null, R = [], ri = 0, tab = 'tl';
+function openProject(id) { fillProject(id); go('project'); }
+function fillProject(id) {
+  P = PROJECTS.find(p => p.id === id); R = P.reports; ri = R.length - 1;
+  $('#jTitle').textContent = P.name; $('#jActL').textContent = P.act; $('#jLbl').textContent = P.heroLabel;
+  $('#jLl').textContent = P.L[0]; $('#jRl').textContent = P.R[0];
+  $('#jTicks').innerHTML = R.map(() => '<i></i>').join('');
+  tab = 'tl'; $$('#jSeg button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'tl'));
+  setReport(ri, true);
+  if (cur === 'project') layoutProject();
+}
+function setReport(i, anim) {
+  ri = i; const r = R[i];
+  dm($('#jNum'), P.hero(r, i), anim);
+  jWhen.textContent = r.d + (i === R.length - 1 ? ' · latest report' : '');
+  $('#jL').textContent = P.L[1](r, i); $('#jR').textContent = P.R[1](r, i);
+  $('#jMid').textContent = `Report ${i + 1} of ${R.length}`;
+  $('#jSum').textContent = r.s || 'No summary in this report, only the git numbers.';
+  $$('#jTicks i').forEach((t, k) => t.classList.toggle('past', k <= i));
+  renderList();
+}
+function renderList() {
+  const ul = $('#jList');
+  if (tab === 'tl') ul.innerHTML = R.map((r, i) => ({ r, i })).reverse().map(({ r, i }) => `<li class="${r.s ? 'has' : ''} ${i === ri ? 'cur' : ''}" data-r="${i}"><i class="d"></i><div><b>${r.v ? esc(r.v) + ' · ' : ''}${esc(r.d)}</b><span>${esc(r.s ? r.s.split('. ')[0] : 'Git numbers only')}</span></div></li>`).join('');
+  else if (tab === 'builds') ul.innerHTML = P.builds.length ? P.builds.map(([t, s]) => `<li class="has"><i class="d"></i><div><b>${esc(t)}</b><span>${esc(s)}</span></div></li>`).join('') : '<li><i class="d"></i><div><b>No builds yet</b><span>Links appear when the project’s notes name one.</span></div></li>';
+  else ul.innerHTML = (P.notes.length ? P.notes.map(n => `<li class="has"><i class="d"></i><div><b>${esc(n)}</b><span>Note from the project folder</span></div></li>`).join('') : '') + `<li><i class="d"></i><div><b>${P.noteCount} notes in all</b><span>Copied with every evening report</span></div></li>`;
+}
+$('#jSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; $$('#jSeg button').forEach(x => x.classList.toggle('on', x === b)); renderList(); });
+$('#jList').addEventListener('click', e => { const li = e.target.closest('li[data-r]'); if (li) scrubTo(+li.dataset.r); });
+$('#jAct').addEventListener('click', () => toast(P.act === 'Open live site' ? 'Opens uskulpt.pages.dev' : P.act === 'Open in browser' ? 'Opens 127.0.0.1:4310' : 'Opens the folder in Finder'));
+$('#jOut').addEventListener('click', () => $('#jAct').click());
+// scrubber
+const scrub = $('#jScrub'), knob = $('#jKnob'), fillEl = $('#jFill');
+const railW = () => scrub.clientWidth - 40;
+const step = () => (R.length > 1 ? railW() / (R.length - 1) : 0);
+const sx = new Spring(0, { response: 0.35, precision: 0.2, onUpdate: x => {
+  knob.style.transform = `translateX(${x}px)`; fillEl.style.width = Math.max(0, x) + 'px';
+  const st = step(); const i = st ? clamp(Math.round(x / st), 0, R.length - 1) : 0;
+  if (i !== ri) setReport(i, true);
+} });
+function placeTicks() { const st = step(); $$('#jTicks i').forEach((t, k) => { t.style.left = k * st + 'px'; }); }
+function scrubTo(i) { sx.to(i * step(), { damping: 1 }); }
+{
+  let g = null;
+  scrub.addEventListener('pointerdown', e => {
+    scrub.setPointerCapture(e.pointerId); sx.stop();
+    const onKnob = e.target === knob;
+    g = { x: e.clientX, s: sx.x, m: false, tr: tracker(), onKnob }; g.tr.add(e.clientX / S, e.timeStamp);
+    if (!onKnob) { const r = scrub.getBoundingClientRect(); g.s = clamp((e.clientX - r.left) / S - 20, 0, railW()); g.m = true; sx.set(g.s); }
+  });
+  scrub.addEventListener('pointermove', e => {
+    if (!g) return; const dx = (e.clientX - g.x) / S;
+    if (!g.m && Math.abs(dx) > 3) g.m = true;
+    if (!g.m) return;
+    const W = railW(); let x = g.s + dx;
+    if (x < 0) x = -rubber(-x, 80); if (x > W) x = W + rubber(x - W, 80);
+    sx.set(x); g.tr.add(e.clientX / S, e.timeStamp);
+  });
+  const end = () => {
+    if (!g) return; const G = g; g = null; const st = step(); if (!st) { sx.to(0); return; }
+    const v = G.tr.v(); const i = clamp(Math.round((sx.x + project(v, 0.99)) / st), 0, R.length - 1);
+    sx.to(i * st, { velocity: v, damping: 0.9 });
+  };
+  scrub.addEventListener('pointerup', end); scrub.addEventListener('pointercancel', end);
+  knob.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); scrubTo(clamp(ri + (e.key === 'ArrowRight' ? 1 : -1), 0, R.length - 1)); }
+  });
+}
+// sheet: drag up for the summary, timeline, builds and notes
+const snaps = () => { const H = vp.clientHeight, top = $('.more', sheet).offsetTop; return { open: 100, closed: H - top - 24 }; };
+const sy = new Spring(0, { response: 0.32, precision: 0.3, onUpdate: y => {
+  if (isWide()) return;
+  sheet.style.transform = `translateY(${y}px)`;
+  const { open, closed } = snaps(); const p = clamp((closed - y) / (closed - open), 0, 1);
+  jOrbit.style.transform = p ? `translateY(${-p * 70}px) scale(${1 - p * 0.32})` : '';
+  jOrbit.style.opacity = String(1 - p * 0.5); jWhen.style.opacity = String(1 - p);
+} });
+function layoutProject() {
+  placeTicks(); sx.set(ri * step());
+  if (isWide()) { jOrbit.style.transform = ''; jOrbit.style.opacity = ''; jWhen.style.opacity = ''; return; }
+  sy.set(snaps().closed);
+}
+{
+  let g = null; const grab = $('#jGrab');
+  grab.addEventListener('pointerdown', e => {
+    if (isWide()) return; grab.setPointerCapture(e.pointerId); sy.stop();
+    g = { y: e.clientY, s: sy.x, m: false, tr: tracker() }; g.tr.add(e.clientY / S, e.timeStamp);
+  });
+  grab.addEventListener('pointermove', e => {
+    if (!g) return; const dy = (e.clientY - g.y) / S;
+    if (!g.m && Math.abs(dy) > 6) g.m = true;
+    if (!g.m) return;
+    const { open, closed } = snaps(); let y = g.s + dy;
+    if (y < open) y = open - rubber(open - y, 400); if (y > closed) y = closed + rubber(y - closed, 400);
+    sy.set(y); g.tr.add(e.clientY / S, e.timeStamp);
+  });
+  const end = () => {
+    if (!g) return; const G = g; g = null; const { open, closed } = snaps();
+    if (!G.m) { sy.to(Math.abs(sy.x - open) < 4 ? closed : open, { damping: 1 }); return; }
+    const v = G.tr.v(), p = sy.x + project(v, 0.995);
+    sy.to(Math.abs(p - open) < Math.abs(p - closed) ? open : closed, { velocity: v, damping: 0.86 });
+  };
+  grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
+}
+
+// ---------- 4 Morning Pull ----------
+const mSphere = new DotSphere($('#mSphere'));
+dm($('#mNum'), '26', false);
+let checking = false;
+const mSlider = makeSlider($('#mTrack'), { onTap: () => mSlider.nudge(), onCommit: runCheck, hold: 2900 });
+function runCheck() {
+  if (checking) return; checking = true;
+  $('#mLbl').textContent = 'checking GitHub…';
+  const t0 = performance.now(), dur = REDUCED ? 0 : 2600; let last = -1;
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const f = t => {
+    const k = dur ? clamp((t - t0) / dur, 0, 1) : 1;
+    mSphere.scan = -1.3 + 2.6 * ease(k); if (REDUCED) mSphere.draw();
+    const n = Math.round(26 * (1 - Math.pow(1 - k, 3)));
+    if (n !== last) { last = n; dm($('#mNum'), String(n), false); }
+    if (k < 1) requestAnimationFrame(f);
+    else {
+      mSphere.scan = null; mSphere.draw(); dm($('#mNum'), '26', true); checking = false;
+      $('#mLbl').textContent = 'folders checked'; $('#mWhen').textContent = 'Last check · just now';
+      toast('Checked 26 folders. Nothing new on GitHub.');
+    }
+  };
+  requestAnimationFrame(f);
+}
+$('#mSwitch').addEventListener('click', e => {
+  const b = e.currentTarget, on = b.getAttribute('aria-checked') !== 'true';
+  b.setAttribute('aria-checked', String(on));
+  $('#mState').textContent = on ? 'On · next check tomorrow at 9:00' : 'Off · turn it on for a text when GitHub has something new';
+});
+
+// ---------- 5 PIN ----------
+const face = $('#face'), pdots = $('#pdots'), mcard = $('#mcard');
+let digits = [], busy = false;
+$('#keypad').innerHTML = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ']]
+  .map(([d, l]) => `<button class="key" data-k="${d}" aria-label="${d}">${d}<small>${l || '&nbsp;'}</small></button>`).join('')
+  + '<span></span><button class="key" data-k="0" aria-label="0">0<small>&nbsp;</small></button>'
+  + `<button class="key plain" data-k="del" aria-label="Delete">${icon('del')}</button>`;
+function paintDots() { $$('i', pdots).forEach((d, k) => d.classList.toggle('on', k < digits.length)); }
+function look(x, y) { face.style.setProperty('--ex', x + 'px'); face.style.setProperty('--ey', y + 'px'); }
+function resetPin() { digits = []; busy = false; paintDots(); face.classList.remove('happy', 'sad'); mcard.classList.remove('go'); look(0, 0); }
+function pressKey(k) {
+  if (busy) return;
+  const b = $(`.key[data-k="${k}"]`); if (b) { b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 110); }
+  if (k === 'del') { digits.pop(); paintDots(); return; }
+  if (digits.length >= 4) return;
+  digits.push(k); paintDots(); look((digits.length - 2.5) * 3, 6);
+  if (digits.length === 4) { busy = true; setTimeout(checkPin, 200); }
+}
+function checkPin() {
+  if (digits.join('') === '0000') {
+    face.classList.add('sad'); pdots.classList.add('shake'); mcard.classList.add('shake');
+    if (navigator.vibrate) navigator.vibrate(60);
+    setTimeout(() => { pdots.classList.remove('shake'); mcard.classList.remove('shake'); face.classList.remove('sad'); digits = []; paintDots(); busy = false; }, 600);
+    return;
+  }
+  face.classList.add('happy'); mcard.classList.add('go'); look(0, -2);
+  setTimeout(() => { stack = ['today']; show('today', 'unlock'); }, 520);
+}
+$('#keypad').addEventListener('click', e => { const b = e.target.closest('.key'); if (b) pressKey(b.dataset.k); });
+vp.addEventListener('pointermove', e => {
+  if (cur !== 'pin' || busy || digits.length) return;
+  const r = face.getBoundingClientRect(); const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const m = Math.hypot(dx, dy) || 1, k = Math.min(1, m / (220 * S));
+  look(dx / m * k * 9, dy / m * k * 6);
+});
+(function blink() {
+  setTimeout(() => {
+    if (cur === 'pin' && !face.classList.contains('happy')) { face.classList.add('blink'); setTimeout(() => face.classList.remove('blink'), 130); }
+    blink();
+  }, 2400 + Math.random() * 2600);
+})();
+
+// ---------- keys, resize ----------
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (cur === 'pin' && /^\d$/.test(e.key)) { pressKey(e.key); return; }
+  if (cur === 'pin' && e.key === 'Backspace') { pressKey('del'); return; }
+  if (/^[1-5]$/.test(e.key)) { jump(['today', 'projects', 'project', 'morning', 'pin'][+e.key - 1]); return; }
+  if (e.key === 'd' || e.key === 'D') { setDevice(deviceMode === 'phone' ? 'mac' : 'phone'); return; }
+  if (e.key === 'Escape') { back(); return; }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    const dir = e.key === 'ArrowRight' ? 1 : -1;
+    if (cur === 'today') setStory(story + dir);
+    else if (cur === 'projects') deckSpring.to(clamp(deckIdx + dir, 0, cards.length - 1), { damping: 1 });
+    else if (cur === 'project') scrubTo(clamp(ri + dir, 0, R.length - 1));
+  }
+});
+function relayout() {
+  layoutDeck(deckSpring.x);
+  if (P) layoutProject();
+  if (jSphere.run) jSphere.resize(); if (mSphere.run) mSphere.resize();
+}
+addEventListener('resize', () => { fit(); });
+fillProject('studio');
+fit(); syncShell();
+document.fonts && document.fonts.ready.then(relayout);
+})();
+</script>
+</body>
+</html>

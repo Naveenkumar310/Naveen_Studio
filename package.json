@@ -1,6 +1,6 @@
 {
   "name": "my-studio",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "description": "A local-first personal drawer for your projects: git state, builds, docs, screenshots, tasks and notes on your Mac.",
   "private": true,
   "type": "module",

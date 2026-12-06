@@ -62,14 +62,17 @@ export function SkillIcon({ name, description = '', size = 48 }: { name: string;
     </span>;
 }
 
-/** A folder like a desktop folder, with its first skills peeking out as papers and as badges on the front. */
-export function FolderArt({ skills }: { skills: { name: string; description: string }[] }) {
-    const top = skills.slice(0, 3);
-    return <span className="folder-art" aria-hidden="true">
-        <span className="folder-back" />
-        {top.map((s, i) => <span key={s.name} className={`folder-paper p${i + 1}`}><SkillIcon name={s.name} description={s.description} size={22} /><i /><i /></span>)}
-        <span className="folder-front">
-            <span className="folder-badges">{top.map(s => <SkillIcon key={s.name} name={s.name} description={s.description} size={24} />)}</span>
-        </span>
+/** A folder like an app icon (the owner's reference): a glossy black tile with cards rising out of a frosted
+ *  glass pocket; the front card carries the first skill's symbol; a small mark sits in the corner. */
+export function FolderArt({ skills, label = '' }: { skills: { name: string; description: string }[]; label?: string }) {
+    const first = skills[0];
+    const mark = label.split(/[\s·_/-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toLowerCase() || 'sk';
+    return <span className="fa" aria-hidden="true">
+        <span className="fa-paper p3" />
+        <span className="fa-paper p2" />
+        <span className="fa-paper p1"><span className="fa-sticker">{first ? <SkillIcon name={first.name} description={first.description} size={30} /> : null}</span></span>
+        <span className="fa-pocket" />
+        <span className="fa-mark">{mark}—</span>
+        <span className="fa-count">{skills.length}</span>
     </span>;
 }

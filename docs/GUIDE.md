@@ -9,14 +9,17 @@ My Studio is your personal drawer for every project on this Mac. It shows what i
 3. The first time, set a **PIN** (4 to 8 digits). After that My Studio asks for it every time you open it.
 4. Keep the Terminal window open while you use My Studio. Press **Control-C** in it (or close it) to stop.
 
+**On your phone:** with My Studio running, double-click **Share My Studio.command**. It prints a link like `https://some-words.trycloudflare.com` and copies it; open it on your phone and enter your PIN. It works while the Mac is awake and that window stays open; close the window to switch it off. The link changes every time, and anyone who has it sees your PIN screen, so keep it to yourself. Without a PIN it refuses to start.
+
 If a page says *My Studio’s local service isn’t answering*, the service is starting or stopped. The page retries by itself every few seconds; if it does not recover, open **Start My Studio.command** again.
 
 ## 2. The screen
 
-There is no sidebar (this navigation is still being decided; see `docs/concepts/navigation-ideas.html`).
+My Studio has two looks: **Dark** (black, greys and one blue light) and **Light** (a blue sky with clouds and frosted glass). Switch with the sun/moon button in the top bar or in Spaces, or pick Light, Dark or Auto (follows your Mac or phone) in Settings → Appearance; each browser remembers its own choice. There is no sidebar and no dock.
 
-- **Top bar:** ✳ goes to Overview; the workspace pill switches workspace (each keeps its projects, reports, tasks and documents separate); the magnifier opens search (⌘K).
-- **Dock at the bottom:** Morning (with a badge when something is waiting), Overview, Drawer, Tasks, Library, Skills, Activity; **Projects** (your recent projects as cards); Search; Inbox (when a folder is waiting); **More** (Studio Agent, Memory, Workspaces, AI Agents, Settings, this Guide, Developer Tools, dark mode). On a phone, Library and Activity move into More.
+- **Top bar:** **studio.** goes to Today; ← goes back (from a project or a document); the magnifier opens search (⌘K); the grid button opens **Spaces**; the lock locks My Studio at once.
+- **Spaces:** every page (Today, Projects, Morning Pull, Tasks, Library, Skills, Overview, Activity, Memory, Workspaces, Settings, this Guide, AI Agents, Developer Tools), the workspace switch (each workspace keeps its projects, reports, tasks and documents separate), Studio Agent, New project and the Inbox. A blue dot on the grid button means something is waiting.
+- **Today** (the home page): one statement at a time with a blue light behind it — what needs you, the latest report, Morning Pull, and the whole workspace. Tap the white circle for the next one, swipe, or use ← →; slide the circle to the right (or tap the word next to it) to open it. On a wide screen all four are listed on the right.
 
 ## 3. Morning Pull — what your teammates pushed
 
@@ -28,11 +31,11 @@ There is no sidebar (this navigation is still being decided; see `docs/concepts/
   - **Needs a merge** — you and GitHub both have new commits. **Merge for me** (M) combines them on your Mac; if anything clashes it undoes everything and tells you. Nothing is ever pushed.
   - **Show me everything** (V) lists every change; **Skip today** (S) asks again tomorrow.
 - **When you are done** you see what to run next (for example `npm install` after new packages, or the migrate command after a database migration), your teammates’ new branches, your own work that is not on GitHub yet, and folders that could not be checked. **Send to WhatsApp** opens WhatsApp with a one-line summary.
-- **Check now** runs the check at any time. My Studio opens on the Morning page when decisions are waiting.
+- **Slide to check now** (at the top of the page) runs the check at any time; the dots show how many folders were checked, or how many projects wait for you. My Studio opens on the Morning page when decisions are waiting.
 
 ## 4. Memory — what Claude remembers
 
-Under **More → Memory**: the notes Claude Code keeps on this Mac (`~/.claude/projects/*/memory`), grouped by the folder they belong to, with search across all of them. Read-only; My Studio never changes them.
+Under **Spaces → Memory**: the notes Claude Code keeps on this Mac (`~/.claude/projects/*/memory`), grouped by the folder they belong to, with search across all of them. Read-only; My Studio never changes them.
 
 ## 5. Overview — what moved this week
 
@@ -41,15 +44,21 @@ Under **More → Memory**: the notes Claude Code keeps on this Mac (`~/.claude/p
 - **Needs attention:** commits not pushed, uncommitted files, overdue tasks, and folders waiting in the Inbox. Click a row to open it.
 - **Latest screens** and **Recent reports:** the newest screenshots and end-of-day notes.
 
-## 6. Drawer — every project
+## 6. All Projects — every workspace in one place
 
-- Each card shows the project’s latest live-site screenshot (hover to scroll through the page), its status, type and stack.
-- Filter by type (Web, Mobile, Tool, Other) and status; search; sort by latest work, name or due date; switch card size with **L / M / S**.
-- **New project** creates one by hand. Most projects arrive through reports (section 8).
+- **Filters** (remembered): workspace chips (All, Personal, Work…), search, status, type, and sort (latest work or name). **Clear filters** shows everything again.
+- **Cards:** drag or flick the glass cards (or use ← →); the card in the middle shows its workspace, state, last update and how many updates, documents and flowcharts it has. Tap it, or **Open**, to open the project (My Studio switches to that project's workspace).
+- **Grid:** every project as a tile with its latest screenshot.
+- **Updates:** every end-of-day report from the last four months, newest first: summary, commits, what is not pushed or not committed. Tap one to open its project.
+- **Flowcharts:** every page or picture in your project folders whose name says flow, flowchart, workflow or diagram (for example `flowchart.html`), with a live preview. Tap one to open it full screen; **New tab** opens it on its own. They are read straight from the folders, never changed.
+- **Documents:** every note (Markdown) the reports copied, grouped by project. Tap one to read it.
+- **Update all** asks every linked folder for a fresh report now. **+** creates a project; the Inbox chip appears when a folder is waiting.
 
 ## 7. A project page
 
-- **Header:** status, type, priority, owner, due date; **Live** and **Repo** buttons when the project has them; **Edit**.
+- **Top:** the project's number in white dots (its version; otherwise uncommitted files; otherwise the number of reports) and a blue sheet with what is not pushed and not committed. Drag the white moon along the line to go back through every report (or use ← →); the number, the date, the summary and the commits change with it. **Live site** or **Repository** opens the link; the pencil edits the project. On a phone, drag the sheet up for the summary. Scroll down (or press the arrow) for everything below.
+- **Flowcharts** (tab): that project's flowcharts, as in All Projects.
+- **Details:** status, type, priority, owner, due date; **Live** and **Repo** buttons when the project has them; **Edit**.
 - **Overview:** the screenshot viewer (drag the slider to see older versions, *Full screen* to read it), details (version, branch, commit, pushed, uncommitted, live link, linked folders with their own branch and state), a 30-day commit sparkline, and the latest end-of-day note.
 - **Tasks:** a board (drag cards between columns) or a list.
 - **Timeline:** every report, newest first, with its note, commits and links.

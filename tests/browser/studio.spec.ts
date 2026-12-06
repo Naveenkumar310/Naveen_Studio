@@ -2,19 +2,24 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const nav = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name, exact: true });
+// Pages open from the Spaces panel (the grid button in the top bar).
+const go = async (page: Page, name: string) => {
+    await page.getByRole('button', { name: 'Spaces', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name, exact: true }).click();
+};
+const greeting = /^(Good (morning|afternoon|evening)|Working late)\./;
 const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Project sections' }).getByRole('button', { name: new RegExp('^' + name) });
 
 test('project lifecycle, task board, notes, unsaved-edit guard and workspace isolation', async ({ page }, info) => {
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /^(Good (morning|afternoon|evening)|Working late)\.$/ })).toBeVisible();
-    await expect(page.getByText('Commits', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: greeting })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath('overview-empty.png'), fullPage: true });
 
-    await nav(page, 'Drawer').click();
-    await expect(page.getByRole('heading', { name: 'Drawer', exact: true })).toBeVisible();
+    await go(page, 'Projects');
+    await expect(page.getByRole('tablist', { name: 'View' })).toBeVisible();
     await page.getByRole('button', { name: 'New project', exact: true }).first().click();
     const projectForm = page.getByRole('dialog', { name: 'New project' });
     await projectForm.getByRole('textbox', { name: 'Name', exact: true }).fill('Studio experience');
@@ -24,8 +29,8 @@ test('project lifecycle, task board, notes, unsaved-edit guard and workspace iso
     await projectForm.getByLabel('Owner').fill('Naveen');
     await projectForm.getByLabel('Live link').fill('https://studio.example.com');
     await projectForm.getByRole('button', { name: 'Create project', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Studio experience', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Live/ })).toHaveAttribute('href', 'https://studio.example.com/');
+    await expect(page.getByRole('heading', { name: 'Studio experience', exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Live site/ })).toHaveAttribute('href', 'https://studio.example.com/');
 
     await tab(page, 'Tasks').click();
     await page.getByRole('button', { name: 'Add task', exact: true }).first().click();
@@ -40,7 +45,7 @@ test('project lifecycle, task board, notes, unsaved-edit guard and workspace iso
     await expect(page.locator('.column-in-progress .task-title-button')).toHaveText('Build the project board');
 
     await page.reload();
-    await nav(page, 'Drawer').click();
+    await go(page, 'Projects');
     await page.getByRole('button', { name: 'Open project Studio experience' }).click();
     await tab(page, 'Tasks').click();
     await expect(page.locator('.column-in-progress .task-title-button')).toHaveText('Build the project board');
@@ -51,11 +56,11 @@ test('project lifecycle, task board, notes, unsaved-edit guard and workspace iso
     await tab(page, 'Overview').click();
     await expect(page.locator('.facts')).toContainText('1/1');
 
-    await nav(page, 'Tasks').click();
+    await go(page, 'Tasks');
     await page.getByRole('navigation', { name: 'Task filters' }).getByRole('button', { name: /^Done/ }).click();
     await expect(page.getByRole('button', { name: 'Build the project board', exact: true })).toBeVisible();
 
-    await nav(page, 'Library').click();
+    await go(page, 'Library');
     await page.getByRole('button', { name: 'New document', exact: true }).click();
     await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Project brief');
     await page.getByRole('dialog', { name: 'New document' }).getByRole('button', { name: 'Create document', exact: true }).click();
@@ -64,13 +69,13 @@ test('project lifecycle, task board, notes, unsaved-edit guard and workspace iso
     await page.getByRole('button', { name: 'Save changes', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Document saved');
 
-    // Unsaved edits: leaving through the dock asks first, and declining keeps the editor open.
+    // Unsaved edits: leaving through Spaces asks first, and declining keeps the editor open.
     await page.getByRole('textbox', { name: 'Markdown editor' }).fill('# Project brief\n\nUnsaved thought.');
     page.once('dialog', dialog => { expect(dialog.message()).toContain('unsaved'); dialog.dismiss(); });
-    await nav(page, 'Overview').click();
+    await go(page, 'Overview');
     await expect(page.getByRole('textbox', { name: 'Markdown editor' })).toHaveValue(/Unsaved thought/);
     page.once('dialog', dialog => dialog.accept());
-    await nav(page, 'Drawer').click();
+    await go(page, 'Projects');
 
     await page.getByRole('button', { name: 'Open project Studio experience' }).click();
     await tab(page, 'Notes').click();
@@ -79,10 +84,15 @@ test('project lifecycle, task board, notes, unsaved-edit guard and workspace iso
     await expect(page.locator('.linked-document')).toContainText('Project brief');
     await page.screenshot({ path: info.outputPath('project.png'), fullPage: true });
 
-    await page.getByRole('combobox', { name: 'Active workspace' }).selectOption('anne');
-    await nav(page, 'Drawer').click();
-    await expect(page.getByRole('button', { name: 'Open project Studio experience' })).toHaveCount(0);
-    await nav(page, 'Tasks').click();
+    await page.getByRole('button', { name: 'Spaces', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'Workspace' }).getByRole('radio', { name: 'Anne’s' }).click();
+    // All Projects shows every workspace on purpose; its workspace filter narrows it down.
+    await go(page, 'Projects');
+    await expect(page.getByRole('button', { name: 'Open project Studio experience' })).toHaveCount(1);
+    await page.getByRole('radiogroup', { name: 'Workspace' }).getByRole('radio', { name: /^Personal/ }).click();
+    await expect(page.getByRole('button', { name: 'Open project Studio experience' })).toHaveCount(1);
+    await page.getByRole('radiogroup', { name: 'Workspace' }).getByRole('radio', { name: /^All/ }).click();
+    await go(page, 'Tasks');
     await expect(page.getByRole('button', { name: 'Build the project board', exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
 });
@@ -99,11 +109,11 @@ test('an end-of-day report waits in the Inbox, then fills the project drawer', a
     const sent = await request.post('http://127.0.0.1:4311/api/ingest', { data: report, headers: { Authorization: `Bearer ${key}` } });
     expect((await sent.json()).status).toBe('inbox');
     await page.goto('/');
-    await nav(page, 'Drawer').click();
-    await page.locator('.inbox-banner').click();
+    await go(page, 'Projects');
+    await page.getByRole('button', { name: '1 in Inbox' }).click();
     await page.getByRole('dialog', { name: 'Inbox' }).getByRole('textbox', { name: 'New project name for aurora' }).fill('Aurora');
     await page.getByRole('button', { name: 'Add to drawer' }).click();
-    await expect(page.getByRole('heading', { name: 'Aurora', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aurora', exact: true, level: 1 })).toBeVisible();
     await expect(page.locator('.facts')).toContainText('v0.4.2');
     await expect(page.locator('.facts')).toContainText('1 not pushed');
     await tab(page, 'Timeline').click();
@@ -112,19 +122,19 @@ test('an end-of-day report waits in the Inbox, then fills the project drawer', a
     await expect(page.locator('.doc-view')).toContainText('Sunrise alarm.');
     const again = await request.post('http://127.0.0.1:4311/api/ingest', { data: { ...report, summary: 'Day two' }, headers: { Authorization: `Bearer ${key}` } });
     expect((await again.json()).status).toBe('linked');
-    await nav(page, 'Overview').click();
+    await go(page, 'Overview');
     await expect(page.locator('.attention')).toContainText('1 commit not pushed');
 });
 
-test('small screens keep the dock and never scroll sideways', async ({ page }, info) => {
+test('small screens reach every page through Spaces and never scroll sideways', async ({ page }, info) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await expect(nav(page, 'Drawer')).toBeVisible();
-    await nav(page, 'More').click();
-    await expect(page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Library' })).toBeVisible();
+    await page.getByRole('button', { name: 'Spaces', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Spaces' }).getByRole('button', { name: 'Library', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
-    await nav(page, 'Drawer').click();
-    await expect(page.getByRole('heading', { name: 'Drawer', exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Spaces' })).toHaveCount(0);
+    await go(page, 'Projects');
+    await expect(page.getByRole('tablist', { name: 'View' })).toBeVisible();
     await page.screenshot({ path: info.outputPath('mobile.png'), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
@@ -134,8 +144,32 @@ test('pages recover by themselves when the local service is briefly unavailable'
     await page.goto('/');
     await expect(page.getByText('local service isn’t answering')).toBeVisible({ timeout: 15000 });
     await page.unroute('**/api/**');
-    await expect(page.getByRole('heading', { name: /^(Good (morning|afternoon|evening)|Working late)\.$/ })).toBeVisible({ timeout: 15000 });
-    await nav(page, 'More').click();
-    await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Guide', exact: true }).click();
+    await expect(page.getByRole('heading', { name: greeting })).toBeVisible({ timeout: 15000 });
+    await go(page, 'Guide');
     await expect(page.getByRole('heading', { name: 'My Studio guide' })).toBeVisible();
+});
+
+test('light mode: the sun button switches to the sky look, it survives a reload, and Settings offers Auto', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: greeting })).toBeVisible();
+    expect(await theme()).toBe('dark');
+    await page.getByRole('button', { name: 'Switch to light mode' }).click();
+    await expect.poll(theme).toBe('light');
+    await page.reload();
+    await expect(page.getByRole('heading', { name: greeting })).toBeVisible();
+    expect(await theme()).toBe('light');
+    await go(page, 'Settings');
+    const appearance = page.getByRole('radiogroup', { name: 'Appearance' });
+    await expect(appearance.getByRole('radio', { name: 'Light' })).toHaveAttribute('aria-checked', 'true');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await appearance.getByRole('radio', { name: 'Auto' }).click();
+    await expect.poll(theme).toBe('dark');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect.poll(theme).toBe('light');
+    await appearance.getByRole('radio', { name: 'Dark' }).click();
+    await expect.poll(theme).toBe('dark');
+    expect(errors).toEqual([]);
 });

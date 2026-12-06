@@ -1,5 +1,21 @@
 # Progress — 2026-11-26
 
+## 2026-12-06 — Sky light mode, polish pass
+
+Owner: continue the light ("white") theme. Checked every page in light mode on a throwaway server (4 sample projects with reports and screenshots, tasks, a document, an Inbox item) at 1440×900 and 390×844, and the changed pages in dark. Fixed in `app/sky.css` only: the Morning Pull status pill overlapping its title on wide screens (a light-only `position: relative` let a wide-screen `bottom: 64px` move it); grey cards on pale pages turned white (Workspaces, AI Agents, Library, notes, empty states, Morning Pull notice and tiles); cards and rows on the sky made near-solid white. Dark unchanged. `npm test` 69/69, `npm run build`, browser tests 5/5 (with the dev server set to ignore doc saves: another session was writing docs at the time, and every saved file reloads Vite pages, which broke the long browser test).
+
+## 2026-12-06 — Sky light mode
+
+Owner: "now dark mode is there; the white mode has to be designed like these" (a travel-app reference over a blue sky with clouds). Built a light look, "Sky", next to the dark one: sky and SVG clouds on the hero screens, white type, frosted glass on the clouds, a white pill button, pale pages with white cards; Light / Dark / Auto in Settings and a sun/moon button in the top bar and Spaces. Verified on a throwaway server with four sample projects at 390×844 and 1440×900 in Chrome: Today, Spaces, Projects (Cards, Grid, Updates, Documents, reader), a project page and its details, Morning Pull, the PIN screen, Settings, Tasks with a form, Skills; dark mode unchanged; switching, reload and Auto work with no console errors; load and scroll cost the same as dark. `npm test` 69/69, `npm run build`, browser tests 5/5.
+
+## 2026-12-06 — All Projects, flowcharts, phone access
+
+Owner: “show it all in one place, give me filters, show all updates, with flowcharts and documents”. All Projects reads every workspace (24 projects: 7 Personal, 17 Work) with remembered filters and Cards, Grid, Updates, Flowcharts and Documents views; a project page has a Flowcharts tab. On the owner's data (read-only count): 19 flowcharts (15 Work, 4 Personal), 726 notes, 78 updates in 120 days; scanning every linked folder takes about half a second. Verified on a throwaway server with two workspaces, a sample flowchart and notes at 1440×900 and 393×852: no console errors; preview, full-screen viewer, reader, workspace filter and opening a project in another workspace all work. `npm test` 68/68, browser tests 4/4. Phone access: temporary Cloudflare link via `Share My Studio.command` (PIN only).
+
+## 2026-12-06 — 0.4.0 blue glow
+
+The owner sent three references and asked for an "app of the year" look; after a clickable mock-up (`docs/concepts/blue-glow.html`, iPhone and Mac) they said to implement it. Built: Today home page (stories from real workspace data), Projects as a fan of cards (classic grid kept), a dot-sphere hero with a report scrubber and a draggable sheet on every project page, a Morning Pull hero with Slide to check, a keypad PIN screen with a face, and a top bar with a Spaces panel instead of the dock. Verified on separate test instances (empty data plus two real reports of this repository, and a lock-enabled instance with a test PIN) at 393×852 and 1440×900 in Chrome: no console errors; swipe, slide, scrub, sheet drag, wrong and right PIN all work. `npm test` 64/64, `npm run build`, browser tests 4/4.
+
 ## 2026-12-03 — every note
 
 Reports copy every note in a linked folder (any depth; packages, build output, nested repositories and skill folders skipped), each stored under the project of the folder closest to it. Verified on the owner's Mac: every note found on disk was stored with identical content, none left out by the size limit.

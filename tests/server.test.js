@@ -16,7 +16,7 @@ async function server(t) {
     const request = (method, url, { body, headers = {} } = {}) => new Promise((resolve, reject) => {
         const data = body === undefined ? null : JSON.stringify(body);
         const req = http.request({ host: '127.0.0.1', port, method, path: url, headers: { Host: `127.0.0.1:${port}`, ...(data ? { 'Content-Type': 'application/json' } : {}), ...headers } }, res => {
-            let text = ''; res.on('data', c => text += c); res.on('end', () => resolve({ status: res.statusCode, body: text ? JSON.parse(text) : null }));
+            let text = ''; res.on('data', c => text += c); res.on('end', () => resolve({ status: res.statusCode, body: text ? JSON.parse(text) : null, cookie: String(res.headers['set-cookie'] || '') }));
         });
         req.on('error', reject); if (data) req.write(data); req.end();
     });
@@ -98,4 +98,26 @@ test('the app is served from the service address and any page path reloads it', 
     if (home.status === 200) assert.match(home.type, /html/);
     assert.equal((await raw('/', 'attacker.example')).status, 421, 'the host check still applies to the app');
     assert.equal((await request('GET', '/api/nope')).status, 404, 'API paths keep JSON 404s');
+});
+
+test('phone access: only the shared tunnel address, only with a PIN, never report ingest', async t => {
+    const { root, request } = await server(t);
+    const tunnel = { Host: 'quiet-river-1234.trycloudflare.com', 'CF-Ray': 'abc', Origin: 'https://quiet-river-1234.trycloudflare.com' };
+    assert.equal((await request('GET', '/api/lock', { headers: tunnel })).status, 403, 'no tunnel address shared yet');
+    fs.writeFileSync(path.join(root, 'system/configurations/remote-origin'), 'https://quiet-river-1234.trycloudflare.com\n');
+    const noPin = await request('GET', '/api/lock', { headers: tunnel });
+    assert.equal(noPin.status, 403);
+    assert.match(noPin.body.error, /PIN/);
+    assert.equal((await request('POST', '/api/lock/setup', { body: { pin: '4826' }, headers: tunnel })).status, 403, 'a PIN cannot be set from the phone');
+    assert.equal((await request('POST', '/api/lock/setup', { body: { pin: '4826' } })).status, 200);
+    assert.equal((await request('GET', '/api/lock', { headers: tunnel })).status, 200);
+    assert.equal((await request('GET', '/api/w/personal/state', { headers: tunnel })).status, 401, 'still locked until the PIN is entered');
+    const open = await request('POST', '/api/lock/unlock', { body: { pin: '4826' }, headers: tunnel });
+    assert.equal(open.status, 200);
+    assert.match(open.cookie, /; Secure/);
+    assert.equal((await request('GET', '/api/lock', { headers: { ...tunnel, Origin: 'https://evil.trycloudflare.com' } })).status, 403, 'other origins are refused');
+    assert.equal((await request('GET', '/api/lock', { headers: { ...tunnel, Host: 'other-name.trycloudflare.com', 'CF-Ray': '' } })).status, 421, 'another hostname is refused');
+    assert.equal((await request('POST', '/api/ingest', { body: report, headers: { Host: tunnel.Host, 'CF-Ray': 'abc', Authorization: 'Bearer x' } })).status, 403, 'reports only from this Mac');
+    fs.rmSync(path.join(root, 'system/configurations/remote-origin'));
+    assert.equal((await request('GET', '/api/lock', { headers: tunnel })).status, 403, 'stopping the share closes the address');
 });

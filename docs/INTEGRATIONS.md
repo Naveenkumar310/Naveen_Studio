@@ -1,11 +1,108 @@
 # Integrations
 
+**§1 is what is connected today. §2–3 are proposed contracts for `studio-os`; none of them is built.** Rule for all of them: a supported, documented interface; a real health check before anything is shown as connected; credentials only in the macOS Keychain; grants per workspace (ARCHITECTURE.md §6–7).
+
+## 1. Today
+
 | Source | Status | Notes |
 | --- | --- | --- |
 | close-session (Claude Code skill) | One-way reports | Runs `bin/studio-report.mjs` after committing. My Studio never runs Claude Code. |
 | Git | Read by the reporter in the project folder | Branch, commit, today's commits, unpushed/uncommitted counts, remote URL without credentials. |
-| Cloudflare (Wrangler) | Deploy links from Wrangler's output file | Requires `WRANGLER_OUTPUT_FILE_DIRECTORY` (recommended `.wrangler/output`) or `WRANGLER_OUTPUT_FILE_PATH` at deploy time. No Cloudflare token is stored. |
-| Vercel, Figma, other links | Passed with `--link "Name=URL"` or added on the Builds tab | No API access. |
-| OpenAI Codex, Claude Code execution, Google Antigravity, Ollama, custom agents | Disconnected; no execution | Supported adapter, authorisation, health checks and history required. |
+| GitHub | `git fetch` over SSH by Morning Pull | No API, no token. `gh` is not installed. |
+| Cloudflare (Wrangler) | Deploy links from Wrangler's output file | Needs `WRANGLER_OUTPUT_FILE_DIRECTORY` at deploy time. No token stored. |
+| Messages | Morning Pull's text via `osascript` | Counts only, to your own number. |
+| Vercel, Figma, other links | `--link "Name=URL"` or added on the Builds tab | No API access. |
+| Codex, Claude Code execution, Ollama, KAIRO, custom agents | Not connected | Shown as not connected. |
 
-No connection status or execution output is fabricated. A Cloudflare API integration (read-only token in the macOS Keychain) is a possible later addition; see ROADMAP.md.
+## 2. Adapter contract
+
+```
+id, kind            stable id; one of git, github, claude-code, codex, ollama, kairo, figma, macos, buildladder
+capabilities        observe · read · propose · context · act-local · act-project · act-external
+health()            → { ok, checkedAt, detail }        a real call; the result is stored and shown with its time
+observe(sink)       optional; turns the source's own signals into events
+call(action, input, ctx)                               ctx = { workspace, grant, runId, dryRun }
+                    → { ok, output, events[], durationMs }
+limits              timeout, max concurrent, retries, max payload size
+credentials         Keychain item names only
+```
+
+`call` is refused when the workspace's grant lacks the capability. Every call made by a job is recorded in `job_runs`; every `act-*` call is also written to `audit_log`.
+
+| Capability | Means | Default |
+| --- | --- | --- |
+| observe | receive events the source pushes (hooks, notify) | off until you approve the source |
+| read | fetch data from the source (API reads) | off |
+| propose | create drafts and approvals; changes nothing | off |
+| context | hand context to an agent session (e.g. a SessionStart hook) | off |
+| act-local | change My Studio's own data | on for My Studio's own jobs |
+| act-project | change a linked project folder (Pull, Merge) | asks every time |
+| act-external | send or write outside this Mac (message, API write) | asks every time; some actions never allowed (below) |
+
+**Never allowed for any adapter, with or without approval in a job:** commit, push, merge on a remote, delete branches, delete files in project folders, rewrite agent instructions (CLAUDE.md, AGENTS.md, skills). These stay things you do yourself; My Studio may prepare them as drafts.
+
+## 3. Proposed integrations
+
+### Claude Code (observe, later context)
+
+- **Interface:** hooks in Claude Code's `settings.json` (documented). Each hook receives JSON on stdin with the event name, session id, working folder and event-specific fields. [Research]
+- **How:** a small `bin/studio-hook.mjs` keeps only allowed fields and posts them to `POST /api/events` with that source's token. It always exits 0, gives up after about 100 ms and spools to `system/outbox/events/` if the service does not answer, so it can never slow Claude down.
+- **Collected by default (meta):** SessionStart, SessionEnd, Stop, PostToolUse tool names (including which skill was used), working folder, times. **Not collected by default:** prompt text (UserPromptSubmit), tool inputs and outputs. They are added only with the per-workspace opt-in (decision D3), and secrets are masked first.
+- **Never:** reading transcript files or Claude's private session storage.
+- **Profiles:** this Mac has three Claude configuration folders. You choose which ones; the installer adds My Studio's entries next to existing hooks (another app already registers hooks for every event), keeps a backup and removes only its own entries on uninstall.
+- **Health:** a test event from the installed hook arrives within 2 seconds.
+- **Context (later, opt-in per workspace):** a SessionStart hook may add up to 2 KB of context: the project's last report, open decisions and approved memories for that project. It never adds instructions.
+- **Execution:** none. Starting Claude Code needs a supported interface (the Agent SDK with an API key, or the headless CLI) and your explicit authorisation (CLAUDE.md).
+
+### Codex (observe)
+
+- **Interface:** the `notify` program in Codex's `config.toml`, which Codex runs with a JSON argument when a turn completes. [Research, Medium: check the installed version's payload first] None is configured today. [Observed]
+- **Collected by default:** event type, thread id, working folder, time. The payload also contains the input and the last answer; those are dropped unless the opt-in is on.
+- **Never:** reading Codex's session files, logs, memories or `auth.json`.
+- **Execution:** none. The Codex CLI is not on the PATH. [Observed]
+
+### Git (observe, act-project on request)
+
+- Unchanged reporter, read-only (`GIT_OPTIONAL_LOCKS=0`). New: its output becomes events (`report.received`, `commit.new`, `folder.dirty`, `folder.unpushed`).
+- Pull and Merge stay Morning Pull's two actions, run only when you press them.
+
+### GitHub (read)
+
+- **Interface:** GitHub REST API with a **fine-grained personal access token, read-only**, one per workspace (a Work token never sees Personal repositories, and the other way round), limited to the repositories you pick.
+- **Reads:** pull requests that need your review, checks and Actions status on your branches, issues assigned to you, new commits on upstream branches.
+- **Never:** merge, comment, push, close.
+- **Health:** `GET /user` plus one listed repository. Rate limit and token expiry are shown in Studio → Agents.
+
+### Ollama (local model)
+
+- **Interface:** HTTP on 127.0.0.1:11434 (`/api/chat`, `/api/tags`, `/api/ps`). Already running as a Homebrew service; `qwen3:1.7b` is installed. [Observed]
+- **Rules:** one request at a time, `keep_alive` of 2 minutes or less, timeouts, and no request when the governor says the memory pressure is high. Embedding models only after they pass the Phase 5 budget.
+- **Health:** `/api/tags` lists the configured model; a 10-token test answer works.
+
+### KAIRO (voice)
+
+- **Today:** KAIRO has no API for other programs; it is a voice service with its own command router. It has never run on this Mac. [Observed: KAIRO's notes as copied by the reporter]
+- **Proposed contract (needs a small change in the KAIRO repository; that change needs your approval):**
+  - KAIRO → My Studio: `POST /api/voice/utterance` `{ text, lang: "en" | "ta" | "mixed", confidence, at }` → `{ speak, lang, actions: [{ id, label, needsConfirm }], followUp }`; then `POST /api/voice/confirm` `{ actionId, confirmed }`.
+  - My Studio → KAIRO: `POST /speak` `{ text, lang }`, `POST /listen` (push to talk from the voice button), `GET /health` `{ micReady, recogniser, model }`.
+  - Both directions on 127.0.0.1 with a token from the Keychain.
+- **Who does what:** KAIRO owns the microphone, recognition and the voice. My Studio owns knowledge, permissions and actions. Device commands KAIRO already has (open an app, Music) stay in KAIRO.
+- **English, Tamil and mixed:** KAIRO's multilingual Whisper model detects the language. My Studio first matches a fixed phrase table for the 20 most-used commands in English, Tamil script and romanised Tamil, then falls back to the local model. Accuracy is measured on 50 phrases you record (ROADMAP.md, Phase 6).
+
+### Figma (read)
+
+- **Interface:** Figma REST API with a personal access token in the Keychain: file versions and comments for files you list per project, shown on the project page.
+- **Not:** reusing Claude's Figma connector. Its sign-in belongs to Claude, not to My Studio.
+
+### macOS
+
+- Keychain (a small Swift helper using the Security framework; secrets never passed as command-line arguments), notifications, Messages (existing), LaunchAgents (`launchctl`), power and memory state (`pmset`, `memory_pressure`).
+
+### BuildLadder (curated knowledge)
+
+- **Status:** not found on this Mac or in My Studio's data (decision D5). [Observed]
+- **Contract regardless of form:** a source you approve, imported on demand or by a weekly job into `learning_items` and Library knowledge, read-only, treated as untrusted text. My Studio works the same when it is missing; it is never needed at runtime.
+
+### Phone access
+
+- Today: temporary Cloudflare quick tunnel, PIN only (SECURITY.md). Proposed: Tailscale, or a domain with Cloudflare Access, plus a passkey in the app (decision D6, SECURITY.md §Target).

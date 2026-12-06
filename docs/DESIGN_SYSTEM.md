@@ -2,11 +2,13 @@
 
 ## Direction
 
-Typography and spacing follow measurements taken from Mobbin's public pages (https://mobbin.com): content first, colour from screenshots and project icons, quiet grey fills, black pill buttons. Layout: a breadcrumb header with the workspace pill and a floating bottom dock instead of a sidebar (navigation is being redesigned; three directions in `docs/concepts/navigation-ideas.html`); stat tiles; a central screenshot viewer with a details panel. The design is original; no Mobbin or Google assets are used.
+**Keep (owner, 6 Dec): the dot sphere with a dot-matrix number** (for example “1 project to decide” on Morning Pull, and the sphere at the top of a project page). No redesign removes it; new screens may reuse it where a single count is the point of the screen.
+
+Since 0.4.0 ("Blue glow", `docs/concepts/blue-glow.html`): black, iOS greys, white and **one** electric blue (#2f6dff, light #8fb0ff). Hero surfaces glow — Today (a moving blue light with film grain), Projects (glass cards with glossy blue shapes on LED-dot panels), a project's top and Morning Pull (a dot sphere with a dot-matrix number and a glowing blue sheet), the PIN screen (a glossy face) — and everything else stays grey. Big regular-weight statements with a grey full stop, small glass pills, white circle buttons and one pale-blue primary button per screen. Status is told by shape, fill and words, never by extra colours. Navigation: a top bar (wordmark, back, search, Spaces, lock) and a glass Spaces panel; no sidebar, no dock. Motion uses springs described by response and damping, momentum projection and rubber-banding (`app/glow/motion.ts`); every card, sheet, scrubber and slider can be dragged and interrupted. The older Mobbin-scale pages below keep their layout inside this palette.
 
 ## Typeface
 
-Google Sans Flex (SIL OFL 1.1, from `@fontsource-variable/google-sans-flex`, bundled locally) — the open release of the Google Sans used on m3.material.io. The `opsz` build (weight + optical size, 120 KB for Latin) is loaded and `font-optical-sizing: auto` gives large text the display shapes and body text the text shapes, like Google Sans and Google Sans Text on that site. Weights follow m3.material.io: 475 headlines, 500 labels, buttons and emphasis, 400 text; no negative tracking; labels +0.1px.
+Google Sans Flex (SIL OFL 1.1, from `@fontsource-variable/google-sans-flex`, bundled locally) — the open release of the Google Sans used on m3.material.io. The full variable build (weight, optical size, width, roundness; about 1.3 MB for Latin, bundled locally) is loaded; the wordmark and orb initials use the roundness axis and `font-optical-sizing: auto` gives large text the display shapes and body text the text shapes, like Google Sans and Google Sans Text on that site. Weights follow m3.material.io: 475 headlines, 500 labels, buttons and emphasis, 400 text; no negative tracking; labels +0.1px.
 
 ## Scale
 
@@ -27,4 +29,4 @@ One series per chart, never two y-axes. Accent `#257de0` (dark `#338ced`, both v
 
 ## Themes and motion
 
-Light and dark tokens in `app/style.css`; dark is the default when the system prefers it. Motion is short and disabled for reduced-motion preferences. Layouts are checked at 375, 768 and 1440 px without sideways scrolling.
+Two looks, chosen in Settings → Appearance (Light / Dark / Auto) or with the sun/moon button; saved per browser (`studio:theme`), applied by `index.html` before the first paint and kept in step by `app/theme.tsx`. **Dark** (default): black, greys and one blue light (`app/glow.css`). **Light, "Sky"** (`app/sky.css`, every rule under `[data-theme=light]`): hero screens are a deep blue sky (#1846c2 → #3f78e3 → #a9c8f4) with SVG cumulus (`app/sky/`) and white type; whatever sits on clouds is frosted white glass (white 55–65%, 24px blur, white hairline) with navy ink #0b1a3a; the primary button is a white pill, the slider knob blue; pale pages use #eef3fb with white cards and blue #2459e8 for primary actions. Still one accent, blue. Text on the sky stays in the deep part (white on #2659d6 is 6:1); on frosted glass it is navy. Motion is short and disabled for reduced-motion preferences. Layouts are checked at 375, 768 and 1440 px without sideways scrolling.

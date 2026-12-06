@@ -53,14 +53,15 @@ export function pinLock({ file, disabled = false, now = () => Date.now() }) {
     return {
         /** What the app needs to decide between the PIN setup screen, the lock screen and the app. */
         status(req) {
-            return { required: !disabled, configured: !!state, unlocked: !active() || !!session(req), wait: wait(), autoLock: state?.autoLock ?? 15 };
+            // length (how many digits) lets the keypad open as soon as the PIN is complete, like a phone; 0 = not known yet.
+            return { required: !disabled, configured: !!state, unlocked: !active() || !!session(req), wait: wait(), autoLock: state?.autoLock ?? 15, length: active() ? state.length || 0 : 0 };
         },
         allowed: req => !active() || !!session(req),
         setup(pin) {
             if (disabled) throw fail('The PIN lock is switched off for this copy of My Studio', 400);
             if (state) throw fail('A PIN is already set', 409);
             if (!validPin(pin)) throw fail('Use 4 to 8 digits', 400);
-            state = { ...hashed(pin), created: new Date(now()).toISOString(), failures: 0, until: 0, autoLock: 15 };
+            state = { ...hashed(pin), length: pin.length, created: new Date(now()).toISOString(), failures: 0, until: 0, autoLock: 15 };
             write();
             return open();
         },
@@ -75,7 +76,8 @@ export function pinLock({ file, disabled = false, now = () => Date.now() }) {
                 write();
                 throw fail('Wrong PIN', 401, { wait: wait() });
             }
-            if (state.failures || state.until) { state.failures = 0; state.until = 0; write(); }
+            // A PIN set before the length was kept teaches it here, on its first right entry.
+            if (state.failures || state.until || state.length !== pin.length) { state.failures = 0; state.until = 0; state.length = pin.length; write(); }
             return open();
         },
         /** A new PIN ends every other session. */
@@ -83,7 +85,7 @@ export function pinLock({ file, disabled = false, now = () => Date.now() }) {
             if (!active() || !session(req)) throw fail('My Studio is locked', 401, { locked: true });
             if (!matches(current)) throw fail('The current PIN is wrong', 400);
             if (!validPin(pin)) throw fail('Use 4 to 8 digits', 400);
-            state = { ...state, ...hashed(pin), failures: 0, until: 0 };
+            state = { ...state, ...hashed(pin), length: pin.length, failures: 0, until: 0 };
             write();
             sessions.clear();
             return open();

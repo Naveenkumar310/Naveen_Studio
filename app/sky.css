@@ -1,0 +1,249 @@
+/*
+ * My Studio light mode, "Sky" (owner's reference, 6 Dec: a travel app over a blue sky with white clouds).
+ * Hero screens become a deep blue sky with real-looking cumulus (app/sky/*.svg) and white type; anything that
+ * sits on clouds is frosted white glass with navy ink; the main button is a white pill. Still one accent: blue.
+ * Every rule here is scoped to [data-theme=light], so the dark look in glow.css is untouched.
+ */
+[data-theme=light] {
+    --s-ink: #0b1a3a; --s-ink-2: rgba(11, 26, 58, .64); --s-ink-3: rgba(11, 26, 58, .44);
+    --s-blue: #2459e8; --s-page: #eef3fb;
+    --s-sky: radial-gradient(140% 55% at 50% 100%, rgba(214, 230, 255, .95), rgba(214, 230, 255, 0) 72%), linear-gradient(180deg, #1846c2 0%, #2659d6 28%, #3f78e3 58%, #7eaaee 88%, #a9c8f4 100%);
+    --s-deep: radial-gradient(120% 320px at 50% 100%, rgba(190, 214, 255, .75), rgba(190, 214, 255, 0) 100%), linear-gradient(180deg, #1846c2 0, #2659d6 360px, #3570e0 100%);
+    --s-frost-edge: inset 0 0 0 .5px rgba(255, 255, 255, .85), inset 0 1px 0 rgba(255, 255, 255, .9), 0 14px 34px -16px rgba(16, 48, 140, .4);
+    --s-lift: inset 0 1px 0 #fff, 0 1px 2px rgba(16, 48, 140, .08), 0 18px 40px -26px rgba(8, 30, 110, .55);
+    /* the pale pages (Tasks, Library, Settings, a project's details): navy ink, white cards, blue for primary */
+    --g-muted: var(--s-ink-2); --g-faint: var(--s-ink-3);
+    --text: #0b1a3a; --muted: #56627e; --faint: #8a95ad;
+    --bg: #eef3fb; --side: #e6edf9; --fill: rgba(11, 26, 58, .05); --fill-hover: rgba(11, 26, 58, .085); --chip: rgba(11, 26, 58, .065);
+    --line: rgba(11, 26, 58, .1); --card: #ffffff; --raised: #ffffff; --field: rgba(11, 26, 58, .05);
+    --accent: #2459e8; --accent-text: #ffffff; --overlay: rgba(14, 34, 84, .35);
+    --shadow-sm: 0 1px 2px rgba(16, 48, 140, .06), 0 0 0 1px rgba(11, 26, 58, .06); --shadow: 0 24px 60px rgba(16, 48, 140, .2);
+    --series-1: #2459e8; --context: #cdd8ec; --context-hover: #aebfdf; --grid: #e3eaf6; --baseline: #b9c6de;
+    --good: #1d4fd8; --warn: #2f6dff; --good-mark: #2f6dff; --warn-mark: #2f6dff;
+    --hatch: repeating-linear-gradient(135deg, rgba(11, 26, 58, .035) 0 1px, transparent 1px 7px);
+    color-scheme: light;
+}
+/* white type on the sky… */
+[data-theme=light] :is(.g-today, .g-projects, .g-all, .g-phero, .g-mhero, .g-lock, .g-top.over) { --g-muted: rgba(255, 255, 255, .82); --g-faint: rgba(255, 255, 255, .64); }
+/* …navy ink on frosted glass */
+[data-theme=light] :is(.g-card, .g-info, .g-story, .g-spaces, .g-ptile, .g-upd, .g-doc-row, .g-fc-card, .g-viewer, .g-sheet, .g-track, .g-control, .g-mcard, .g-keypad, .g-when) { --g-muted: var(--s-ink-2); --g-faint: var(--s-ink-3); }
+[data-theme=light] body, [data-theme=light] .studio { background: var(--s-page); }
+
+/* ---------- top bar ---------- */
+[data-theme=light] .g-top:not(.over) { background: linear-gradient(180deg, rgba(238, 243, 251, .94), rgba(238, 243, 251, .72) 70%, rgba(238, 243, 251, 0)); }
+[data-theme=light] .g-top:not(.over) .g-wordmark, [data-theme=light] .g-top-title { color: var(--s-ink); }
+[data-theme=light] .g-top:not(.over) .g-circle { background: rgba(11, 26, 58, .06); color: var(--s-ink); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08); }
+[data-theme=light] .g-top:not(.over) .g-circle:hover { background: rgba(11, 26, 58, .1); }
+[data-theme=light] .g-top.over .g-wordmark i { color: #cfe0ff; }
+[data-theme=light] .g-top.scrolled { background: linear-gradient(180deg, rgba(24, 70, 194, .92), rgba(24, 70, 194, .6) 70%, rgba(24, 70, 194, 0)); }
+/* a project and Morning Pull scroll from the sky into a pale page: there the bar turns frosted, like iOS */
+[data-theme=light] .studio:has(.g-phero, .g-mhero) .g-top.scrolled { --g-muted: var(--s-ink-2); background: linear-gradient(180deg, rgba(238, 243, 251, .94), rgba(238, 243, 251, .72) 70%, rgba(238, 243, 251, 0)); }
+[data-theme=light] .studio:has(.g-phero, .g-mhero) .g-top.scrolled .g-wordmark { color: var(--s-ink); }
+[data-theme=light] .studio:has(.g-phero, .g-mhero) .g-top.scrolled .g-wordmark i { color: #2f6dff; }
+[data-theme=light] .studio:has(.g-phero, .g-mhero) .g-top.scrolled .g-circle { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08); }
+[data-theme=light] .studio:has(.g-phero, .g-mhero) .g-top.scrolled .g-dot-badge { background: #2f6dff; box-shadow: 0 0 0 2px #fff; }
+[data-theme=light] .g-dot-badge { box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(47, 109, 255, .6); }
+[data-theme=light] .g-top.over .g-dot-badge { background: #fff; box-shadow: 0 0 0 2px #2a5cd6, 0 0 10px rgba(255, 255, 255, .85); }
+.g-spaces-tools { display: flex; gap: 8px; }
+@media (max-width: 699px) { .g-theme-top { display: none !important; } }
+
+/* ---------- shared pieces on the sky ---------- */
+[data-theme=light] .g-circle { background: rgba(255, 255, 255, .18); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .55), 0 8px 22px -10px rgba(12, 40, 130, .45); }
+[data-theme=light] .g-circle:hover { background: rgba(255, 255, 255, .28); }
+[data-theme=light] :is(.g-tag, .g-chip) { color: #fff; background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .55); }
+[data-theme=light] .g-chip.need { color: var(--s-blue); background: #fff; box-shadow: 0 8px 20px -10px rgba(12, 40, 130, .5); }
+[data-theme=light] .g-blue-dot { background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, .9); }
+[data-theme=light] .g-statement { color: #fff; text-shadow: 0 1px 30px rgba(10, 40, 140, .22); }
+[data-theme=light] .g-statement .l1 { color: rgba(255, 255, 255, .74); }
+[data-theme=light] .g-statement .dim { color: rgba(255, 255, 255, .5); }
+[data-theme=light] .g-grain { opacity: .2; }
+[data-theme=light] .g-dotgrid { background-image: radial-gradient(rgba(255, 255, 255, .16) 1px, transparent 1.4px); }
+[data-theme=light] .g-cta { color: var(--s-ink); background: #fff; box-shadow: 0 14px 32px -14px rgba(10, 36, 120, .55), inset 0 0 0 .5px rgba(11, 26, 58, .06); }
+[data-theme=light] .g-cta:hover { filter: none; background: #f5f8ff; }
+[data-theme=light] .g-orb.ring::before { background: linear-gradient(180deg, #dfe8fa, #f6f9ff); box-shadow: inset 0 3px 8px rgba(16, 48, 140, .35), 0 0 0 1px rgba(255, 255, 255, .5); }
+
+/* slide control: frosted track, blue knob, navy words */
+[data-theme=light] .g-track { background: rgba(255, 255, 255, .58); box-shadow: var(--s-frost-edge); }
+[data-theme=light] .g-knob { color: #fff; background: radial-gradient(120% 120% at 30% 25%, #77a1ff 0%, #2f6dff 45%, #1846e0 100%); box-shadow: 0 8px 20px -6px rgba(31, 80, 230, .6), inset 0 1px 0 rgba(255, 255, 255, .35); }
+[data-theme=light] .g-track-label { color: var(--s-ink); }
+[data-theme=light] .g-control .g-circle { color: var(--s-ink); background: rgba(255, 255, 255, .58); box-shadow: var(--s-frost-edge); }
+[data-theme=light] .g-control .g-circle:hover { background: rgba(255, 255, 255, .72); }
+
+/* ---------- the clouds ---------- */
+[data-theme=light] .g-glow > i, [data-theme=light] .g-fade, [data-theme=light] .g-haze, [data-theme=light] .g-lock-glow { display: none; }
+[data-theme=light] .g-glow::before, [data-theme=light] .g-lock::before {
+    content: ""; position: absolute; inset: -2% -6% 0; pointer-events: none;
+    background: url(./sky/clouds.svg) center bottom / cover no-repeat; transform-origin: 50% 100%; transition: transform 1.6s var(--g-ease); will-change: transform;
+}
+[data-theme=light] .g-glow[data-scene="1"]::before { transform: translateX(-3%); }
+[data-theme=light] .g-glow[data-scene="2"]::before { transform: translateX(2%) translateY(1.5%) scale(.98); }
+[data-theme=light] .g-glow[data-scene="3"]::before { transform: translateX(3.5%) scale(1.03); }
+[data-theme=light] :is(.g-all, .g-projects, .g-phero, .g-mhero)::after {
+    /* as tall as the picture at full width (never clipped at the top); on a phone it keeps 260px and crops the sides */
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 0; aspect-ratio: 1600 / 520; min-height: 260px; max-height: 70%; pointer-events: none;
+    background: linear-gradient(180deg, rgba(238, 243, 251, 0) 62%, var(--s-page) 100%), url(./sky/cloud-floor.svg) center bottom / cover no-repeat;
+}
+
+/* ---------- Today ---------- */
+[data-theme=light] .g-today { background: var(--s-sky); }
+[data-theme=light] .g-today-hero { top: 100px; bottom: auto; text-align: left; }
+[data-theme=light] .g-today-hero .g-sub { margin-left: 0; }
+[data-theme=light] .g-pager i { background: rgba(11, 26, 58, .22); }
+[data-theme=light] .g-pager i.on { background: var(--s-ink); }
+@media (min-width: 900px) {
+    [data-theme=light] .g-today-hero { top: clamp(108px, 15vh, 160px); bottom: auto; width: min(780px, 60vw); }
+    [data-theme=light] .g-today-hero .g-statement { font-size: clamp(64px, 6.6vw, 104px); line-height: .98; font-weight: 440; letter-spacing: -.045em; }
+    [data-theme=light] .g-story { color: var(--s-ink); background: rgba(255, 255, 255, .55); box-shadow: var(--s-frost-edge); }
+    [data-theme=light] .g-story:hover { background: rgba(255, 255, 255, .72); }
+    [data-theme=light] .g-story.on { background: rgba(255, 255, 255, .9); box-shadow: var(--s-frost-edge), inset 3px 0 0 #2f6dff; }
+}
+
+/* ---------- Spaces ---------- */
+[data-theme=light] .g-spaces-backdrop { background: rgba(14, 34, 84, .22); }
+[data-theme=light] .g-spaces { color: var(--s-ink); background: rgba(246, 249, 255, .86); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .9), inset 0 1px 0 #fff, 0 30px 80px -20px rgba(14, 40, 120, .45); }
+[data-theme=light] .g-spaces .g-circle, [data-theme=light] .g-spaces .g-chip { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: none; }
+[data-theme=light] .g-spaces .g-chip.need { color: #fff; background: #2f6dff; }
+[data-theme=light] .g-ws button { color: var(--s-ink-2); background: rgba(11, 26, 58, .05); }
+[data-theme=light] .g-ws button.on { color: #fff; background: var(--s-ink); }
+[data-theme=light] .g-space { background: rgba(255, 255, 255, .7); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .06), 0 1px 2px rgba(16, 48, 140, .05); }
+[data-theme=light] .g-space:hover { background: #fff; }
+[data-theme=light] .g-space.on { background: #fff; box-shadow: inset 0 0 0 1px rgba(47, 109, 255, .45); }
+[data-theme=light] .g-space-ic { color: var(--s-blue); background: rgba(47, 109, 255, .1); }
+[data-theme=light] .g-space.on .g-space-ic { color: #fff; background: #2f6dff; }
+[data-theme=light] .g-space-ic em { box-shadow: 0 0 0 2px #f6f9ff; }
+
+/* ---------- Projects: the fan, filters and views ---------- */
+[data-theme=light] :is(.g-projects, .g-all) { background: var(--s-deep); }
+[data-theme=light] .g-all { padding-bottom: clamp(220px, 30vh, 320px); }
+[data-theme=light] .g-seg, [data-theme=light] .g-views { background: rgba(255, 255, 255, .13); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .45); }
+[data-theme=light] .g-seg button, [data-theme=light] .g-views button { color: rgba(255, 255, 255, .86); }
+[data-theme=light] :is(.g-seg button.on, .g-fchip.on, .g-views button.on) { color: var(--s-ink); background: #fff; }
+[data-theme=light] :is(.g-fchip.on, .g-views button.on) em { color: var(--s-ink-3); }
+[data-theme=light] .g-fchip { color: #fff; background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .5); }
+[data-theme=light] .g-fchip:hover { background: rgba(255, 255, 255, .24); }
+[data-theme=light] .g-fchip.tool.lit { box-shadow: inset 0 0 0 1px #fff; }
+[data-theme=light] :is(.g-search, .g-select) { color: rgba(255, 255, 255, .8); background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .5); }
+[data-theme=light] .g-search input::placeholder { color: rgba(255, 255, 255, .7); }
+[data-theme=light] .g-search:focus-within { box-shadow: inset 0 0 0 1.5px #fff; }
+[data-theme=light] .g-select select option { color: var(--s-ink); background: #fff; }
+[data-theme=light] .g-fclear { color: #dfe9ff; }
+[data-theme=light] .g-fpanel { background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .35); }
+[data-theme=light] .g-all-loading { color: rgba(255, 255, 255, .86); }
+[data-theme=light] .g-card { background: linear-gradient(180deg, #ffffff, #edf3ff); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 .5px rgba(255, 255, 255, .9), 0 40px 70px -32px rgba(8, 30, 110, .6); }
+[data-theme=light] .g-card .nm { color: var(--s-ink); }
+/* the fan darkens cards behind the front one; on the sky that turns them grey, so they stay white and the far ones just fade */
+[data-theme=light] .g-card { filter: none !important; }
+[data-theme=light] :is(.g-panel, .g-ptile-visual, .g-mpanel) { background-color: #e6eefc; background-image: radial-gradient(rgba(36, 89, 232, .16) 1px, transparent 1.4px); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .06), inset 0 8px 22px rgba(16, 48, 140, .12); }
+[data-theme=light] .g-panel:has(.g-panel-shot)::after { background: linear-gradient(180deg, rgba(255, 255, 255, .3) 0%, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, .2)); }
+[data-theme=light] :is(.g-badge, .g-ws-tag) { color: var(--s-ink); background: rgba(255, 255, 255, .8); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08); }
+[data-theme=light] .g-badge-row { color: #fff; }
+[data-theme=light] .g-info { color: var(--s-ink); background: rgba(255, 255, 255, .64); box-shadow: var(--s-frost-edge); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
+[data-theme=light] :is(.g-info b, .g-info strong) { color: var(--s-ink); }
+[data-theme=light] .g-links i { background: rgba(255, 255, 255, .4); }
+/* cards and rows on the sky are near-solid white: at 82–88% the blue showed through and they read lavender-grey */
+[data-theme=light] :is(.g-ptile, .g-fc-card) { color: var(--s-ink); background: rgba(255, 255, 255, .95); box-shadow: var(--s-lift); }
+[data-theme=light] :is(.g-ptile, .g-fc-card):hover { box-shadow: inset 0 1px 0 #fff, 0 24px 48px -22px rgba(8, 30, 110, .6); }
+[data-theme=light] .g-ws-pill { color: var(--s-ink-2); background: rgba(11, 26, 58, .06); }
+[data-theme=light] .g-docs-group h3 { color: #fff; }
+[data-theme=light] :is(.g-upd, .g-doc-row) { color: var(--s-ink); background: rgba(255, 255, 255, .94); box-shadow: inset 0 1px 0 #fff, 0 10px 26px -18px rgba(8, 30, 110, .5); }
+[data-theme=light] :is(.g-upd, .g-doc-row):hover { background: #fff; }
+[data-theme=light] .g-upd-text { color: rgba(11, 26, 58, .82); }
+[data-theme=light] :is(.g-upd-git, .g-doc-row svg) { color: var(--s-blue); }
+[data-theme=light] .g-fc-icon { color: var(--s-blue); background: #e6eefc; }
+
+/* reader and flowchart viewer */
+[data-theme=light] .g-viewer-backdrop { background: rgba(14, 34, 84, .35); }
+[data-theme=light] .g-viewer { color: var(--s-ink); background: #f8faff; box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08), 0 40px 100px -20px rgba(8, 30, 110, .5); }
+[data-theme=light] :is(.g-viewer .g-circle, .g-viewer .g-chip) { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: none; }
+[data-theme=light] .g-viewer-head { border-bottom-color: rgba(11, 26, 58, .1); }
+[data-theme=light] .g-viewer-ic { color: var(--s-blue); background: rgba(47, 109, 255, .1); }
+[data-theme=light] .g-viewer-body.g-doc { color: rgba(11, 26, 58, .88); }
+[data-theme=light] .g-doc :is(h1, h2, h3) { color: var(--s-ink); }
+[data-theme=light] .g-doc a { color: var(--s-blue); }
+[data-theme=light] .g-doc code { background: rgba(11, 26, 58, .06); }
+[data-theme=light] .g-doc pre { background: rgba(11, 26, 58, .04); }
+[data-theme=light] .g-doc :is(th, td) { border-color: rgba(11, 26, 58, .14); }
+
+/* ---------- a project's top: dot sphere on the sky, frosted sheet ---------- */
+[data-theme=light] :is(.g-phero, .g-mhero, .g-lock) { background: var(--s-sky); }
+[data-theme=light] .g-when { z-index: 2; width: max-content; max-width: calc(100% - 40px); margin: 0 auto; padding: 5px 13px; border-radius: 999px; color: var(--s-ink); background: rgba(255, 255, 255, .62); box-shadow: var(--s-frost-edge); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+[data-theme=light] .g-sheet { color: var(--s-ink); background: rgba(247, 250, 255, .8); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 .5px rgba(255, 255, 255, .9), 0 -20px 60px -10px rgba(10, 40, 140, .35); }
+[data-theme=light] :is(.g-sheet, .g-mslide-sheet)::after { opacity: .1; }
+[data-theme=light] .g-handle { background: rgba(11, 26, 58, .22); }
+[data-theme=light] .g-stat span { color: var(--s-ink-2); }
+[data-theme=light] .g-mid svg { fill: var(--s-ink); }
+[data-theme=light] .g-rail { background-image: radial-gradient(circle, rgba(11, 26, 58, .35) 1px, transparent 1.3px); }
+[data-theme=light] .g-fill { background: linear-gradient(90deg, rgba(47, 109, 255, .12), #2f6dff); box-shadow: 0 0 10px rgba(47, 109, 255, .5); }
+[data-theme=light] .g-ticks i { background: rgba(11, 26, 58, .22); }
+[data-theme=light] .g-ticks i.past { background: #2f6dff; }
+[data-theme=light] .g-moon { background: radial-gradient(circle at 34% 30%, #a9c6ff 0%, #4a80ff 42%, #1a44e0 100%); box-shadow: 0 6px 16px rgba(31, 80, 230, .45), inset -3px -4px 8px rgba(8, 20, 90, .35); }
+[data-theme=light] .g-moon::before { border-color: rgba(47, 109, 255, .55); }
+[data-theme=light] .g-goal { border-color: rgba(11, 26, 58, .22); }
+[data-theme=light] .g-acts .g-circle { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08); }
+[data-theme=light] .g-pill-act { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08); }
+[data-theme=light] .g-pill-act small { color: var(--s-ink-2); }
+[data-theme=light] .g-wc { color: #fff; background: #2f6dff; }
+[data-theme=light] .g-summary { color: rgba(11, 26, 58, .9); }
+[data-theme=light] .g-commits { background: rgba(11, 26, 58, .04); }
+[data-theme=light] .g-commits li + li { border-top-color: rgba(11, 26, 58, .08); }
+[data-theme=light] .g-commits code { color: var(--s-ink-2); }
+[data-theme=light] .g-details-btn { color: var(--s-ink); background: rgba(11, 26, 58, .07); }
+[data-theme=light] .g-scroll-hint { color: var(--s-ink); background: rgba(255, 255, 255, .62); box-shadow: var(--s-frost-edge); }
+[data-theme=light] .g-shot { box-shadow: 0 0 0 .5px rgba(255, 255, 255, .6), 0 34px 70px -24px rgba(8, 30, 110, .6); }
+[data-theme=light] .g-shot-bar { background: #f3f6fc; }
+[data-theme=light] .g-shot-bar i { background: rgba(11, 26, 58, .18); }
+[data-theme=light] .g-shot-bar span { color: var(--s-ink-2); }
+
+/* ---------- Morning Pull ---------- */
+[data-theme=light] .g-mhero { padding-bottom: 64px; }
+[data-theme=light] .g-mhero > :not(.g-dotgrid) { position: relative; z-index: 1; }
+/* the line above is position: relative here, so the wide-screen offsets meant for a project's caption (bottom: 64px) must not move it onto the title */
+[data-theme=light] .g-mhero .g-when { inset: auto; margin: 6px auto 0; }
+[data-theme=light] .mp-av { background: #e3ecfc !important; color: var(--s-blue); }
+[data-theme=light] .mp-sun { color: var(--s-blue); background: rgba(47, 109, 255, .12); }
+
+/* ---------- PIN ---------- */
+[data-theme=light] .g-mcard { background: linear-gradient(180deg, rgba(255, 255, 255, .94), rgba(236, 243, 255, .82)); box-shadow: inset 0 1px 0 #fff, 0 30px 60px -24px rgba(8, 30, 110, .55); }
+[data-theme=light] .g-lockb { color: var(--s-ink); background: rgba(255, 255, 255, .8); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08); }
+[data-theme=light] .g-pin-error { color: #fff; font-weight: 550; }
+[data-theme=light] .g-key { color: var(--s-ink); background: rgba(255, 255, 255, .55); box-shadow: var(--s-frost-edge); }
+[data-theme=light] .g-key small { color: var(--s-ink-2); }
+[data-theme=light] .g-key:hover { background: rgba(255, 255, 255, .72); }
+[data-theme=light] .g-key.press { background: #fff; }
+[data-theme=light] .g-key.plain { color: var(--s-ink); background: transparent; box-shadow: none; }
+[data-theme=light] .g-key.ok { color: var(--s-ink-3); }
+[data-theme=light] .g-key.ok.ready { color: #fff; background: #2f6dff; box-shadow: 0 10px 30px -8px rgba(31, 80, 230, .6); }
+[data-theme=light] .g-pin-form .pin-field { color: rgba(255, 255, 255, .86); }
+[data-theme=light] .g-pin-form .pin-field input { color: #fff; background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .45); }
+[data-theme=light] .g-pin-form .pin-field input:focus { border-color: #fff; }
+
+/* ---------- the pale pages ---------- */
+[data-theme=light] :is(.canvas .hero h1, .canvas .hero.compact h1, .kb-head h1, .greeting h1) { color: var(--s-ink); }
+[data-theme=light] :is(.app-icon[class*="cover-"], .color-option[class*="cover-"]) { color: var(--s-blue); background: linear-gradient(180deg, #ffffff, #e8effc); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08), 0 1px 2px rgba(16, 48, 140, .08); }
+[data-theme=light] .link-chip { color: var(--s-ink); background: rgba(11, 26, 58, .04); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .07); }
+[data-theme=light] .link-chip:hover { background: rgba(11, 26, 58, .07); }
+[data-theme=light] .segmented button.active { background: #fff; }
+[data-theme=light] .skill-card { background: #fff; box-shadow: var(--shadow-sm); }
+/* every card on a pale page is white, like Tasks, Settings and Overview already were; grey stays for controls (fields, chips, buttons) and trays (task columns) */
+[data-theme=light] :is(.feature-card, .note-card, .empty-state.large, .link-picker, .notice, .mp-stats div, .mp-quiet > div) { background: #fff; box-shadow: var(--shadow-sm); }
+[data-theme=light] :is(.feature-card, .note-card):is(:hover, :focus-visible) { background: #fff; box-shadow: 0 1px 2px rgba(16, 48, 140, .06), 0 16px 36px -20px rgba(16, 48, 140, .35); }
+[data-theme=light] .feature-card .app-icon.xl { box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08), 0 10px 24px -12px rgba(16, 48, 140, .35); }
+[data-theme=light] .skill-card:hover { background: #fff; box-shadow: 0 1px 2px rgba(16, 48, 140, .06), 0 16px 36px -20px rgba(16, 48, 140, .35); }
+[data-theme=light] :is(.canvas:not(.bleed), .g-details, .mp, .dialog) :is(.g-circle, .g-chip, .g-tag) { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08); }
+[data-theme=light] :is(.canvas:not(.bleed), .g-details, .mp, .dialog) .g-circle:hover { background: rgba(11, 26, 58, .1); }
+/* Skills: light glass icons and folders */
+[data-theme=light] .skill-icon { color: var(--s-blue) !important; background: linear-gradient(160deg, #ffffff 0%, #e2eafb 100%) !important; box-shadow: inset 0 1px 0 #fff, inset 0 0 0 .5px rgba(11, 26, 58, .08), 0 2px 6px rgba(16, 48, 140, .1) !important; }
+[data-theme=light] .skill-icon svg { filter: drop-shadow(0 0 4px rgba(47, 109, 255, .3)) !important; }
+[data-theme=light] .skill-icon-orb { background: radial-gradient(circle, rgba(47, 109, 255, .16), rgba(47, 109, 255, 0) 70%) !important; }
+[data-theme=light] .fa { background: radial-gradient(120% 90% at 30% 0%, #ffffff 0%, #e9f0fc 62%, #d9e4f7 100%); box-shadow: inset 0 1.5px 0 #fff, inset 0 0 0 .5px rgba(11, 26, 58, .08), 0 22px 44px -22px rgba(8, 30, 110, .45); }
+[data-theme=light] .fa-paper { box-shadow: 0 6px 16px -8px rgba(16, 48, 140, .35), inset 0 1px 0 rgba(255, 255, 255, .7); }
+[data-theme=light] .fa-sticker { background: linear-gradient(160deg, #ffffff, #e6edfb); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .9), 0 2px 6px rgba(16, 48, 140, .2); }
+[data-theme=light] .fa-pocket { background: linear-gradient(180deg, rgba(255, 255, 255, .5) 0%, rgba(238, 243, 252, .85) 55%, rgba(226, 234, 248, .95) 100%); box-shadow: inset 0 1.5px 0 #fff, inset 0 -10px 18px rgba(16, 48, 140, .08); }
+[data-theme=light] .fa-mark { color: rgba(11, 26, 58, .85); }
+[data-theme=light] .fa-count { color: rgba(11, 26, 58, .5); }
+
+@media (prefers-reduced-transparency: reduce) {
+    [data-theme=light] :is(.g-circle, .g-tag, .g-chip, .g-fchip) { background: #2f62d8; }
+    [data-theme=light] :is(.g-track, .g-key, .g-story, .g-spaces, .g-info, .g-sheet, .g-when, .g-top:not(.over) .g-circle, .g-control .g-circle, .g-spaces .g-circle) { background: #f4f7fd; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { [data-theme=light] .g-glow::before { transition: none; } }

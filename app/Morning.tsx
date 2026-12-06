@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownToLine, Check, CircleX, Copy, Eye, GitBranch, GitMerge, MessageCircle, RefreshCw, Settings as SettingsIcon, Sun, TriangleAlert, Upload } from 'lucide-react';
 import { api, message, initials, type MorningFolder, type MorningHint, type MorningStatus } from './model';
+import { DotMatrix, DotSphere, Slider } from './glow/parts';
 
 // Morning Pull, one project at a time (idea B in docs/concepts/morning-pull.html): Studio asks about each
 // folder with new changes on GitHub — Pull, Merge for me, Check again, Show me, Skip — then shows a summary.
@@ -77,18 +78,26 @@ export function MorningPage({ openSettings, onPending }: { openSettings: () => v
     const hour = new Date().getHours();
     const segments = [...handled, ...queue];
 
-    return <div className="mp">
-        <header className="mp-head">
-            <div>
-                <p className="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-                <h1>{hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}</h1>
-                <p className="mp-sub">{m.checking ? `Checking GitHub… ${m.progress ? `${m.progress.done} of ${m.progress.total} folders` : ''}` : m.check ? <>Checked GitHub at {clock(m.check.at)} · {plural(folders.length, 'folder')} · your files change only when you choose</> : 'Not checked yet today'}</p>
-            </div>
-            <div className="button-row">
-                <button className="button" onClick={check} disabled={m.checking}><RefreshCw size={16} className={m.checking ? 'spin' : ''} /> {m.checking ? 'Checking…' : 'Check now'}</button>
-                <button className="icon" onClick={openSettings} aria-label="Morning Pull settings" title="Morning Pull settings"><SettingsIcon size={18} /></button>
-            </div>
-        </header>
+    const pull = folders.filter(f => f.status === 'ok' && (f.behind || 0) > 0).length, push = folders.filter(f => f.status === 'ok' && (f.ahead || 0) > 0).length;
+    const fresh = folders.filter(f => f.status === 'ok' && f.state === 'up-to-date').length;
+    const value = m.checking ? (m.progress?.done ?? 0) : queue.length ? queue.length : folders.length;
+    const label = m.checking ? 'checking GitHub…' : queue.length ? (queue.length === 1 ? 'project to decide' : 'projects to decide') : (folders.length === 1 ? 'folder checked' : 'folders checked');
+    const checkedAt = m.check ? (m.check.day === m.day ? `Checked at ${clock(m.check.at)}` : `Last check · ${new Date(m.check.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${clock(m.check.at)}`) : 'Not checked yet today';
+
+    return <>
+    <section className="g-mhero" aria-label="Morning Pull">
+        <div className="g-dotgrid" aria-hidden="true" />
+        <div className="g-phero-top">
+            <span className="g-circle-spacer" />
+            <h1 className="g-ttl">Morning Pull</h1>
+            <button className="g-circle" onClick={openSettings} aria-label="Morning Pull settings" title="Morning Pull settings"><SettingsIcon size={20} /></button>
+        </div>
+        <p className="g-when top">{m.checking ? `Checking GitHub… ${m.progress ? `${m.progress.done} of ${m.progress.total} folders` : ''}` : checkedAt}</p>
+        <div className="g-orbit"><div className="g-orbit-in"><DotSphere scanning={m.checking} /><div className="g-readout"><DotMatrix value={value} animate={!m.checking} label={`${value} ${label}`} /><span className="g-lbl">{label}</span></div></div></div>
+        {!!folders.length && <div className="g-chips"><span className="g-chip">{fresh} up to date</span><span className="g-chip">{push > 0 && <i className="g-blue-dot" />}{push} to push</span><span className="g-chip">{pull > 0 && <i className="g-blue-dot" />}{pull} to pull</span></div>}
+        <div className="g-mslide"><Slider label={m.checking ? 'Checking…' : 'Slide to check now'} onCommit={check} disabled={m.checking} hold={600} /></div>
+    </section>
+    <div className="mp">
         {!m.settings.enabled && <div className="notice"><span>Morning Pull is off. Switch it on to get a text every morning at {m.settings.time.replace(/^0/, '')}.</span><button className="button" onClick={openSettings}>Open settings</button></div>}
         {m.checkError && <div className="notice" role="alert"><span>The check didn’t finish: {m.checkError}</span></div>}
 
@@ -103,7 +112,7 @@ export function MorningPage({ openSettings, onPending }: { openSettings: () => v
             <p className="mp-keys">{handled.length + 1} of {segments.length} · Studio asks about one project at a time</p>
         </> : <Done m={m} folders={folders} handled={handled} title={title} act={act} show={show} />}
         {toast && <div className="mp-toast" role="status">{toast}</div>}
-    </div>;
+    </div></>;
 }
 
 function Card({ f, title, all, setAll, busy, act, show }: { f: MorningFolder; title: string; all: boolean; setAll: (fn: (a: boolean) => boolean) => void; busy: string; act: (f: MorningFolder, a: string) => void; show: (s: string) => void }) {

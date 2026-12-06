@@ -93,19 +93,19 @@ export function SkillsPage({ workspace, workspaceName, openProject, notify }: {
     const quick = folderCards(tree, mode); // every folder one click away, once inside one
     return <>
         <section className="kb-head">
-            <div><h1>Skills</h1><p>Every Claude skill in {workspaceName}’s projects and on this Mac.</p></div>
+            <div><h1>Skills</h1><p>What Claude can do for you, from your projects and from this Mac.</p></div>
             <div className="toolbar-end">
                 <div className="segmented" role="group" aria-label="Group skills by">{(['Sources', 'Kinds'] as const).map(m => <button key={m} className={mode === m ? 'active' : ''} onClick={() => { setMode(m); pick('all'); }}>{m}</button>)}</div>
                 <label className="search-field"><Search size={16} /><input aria-label="Find a skill" placeholder="Find a skill" value={query} onChange={e => setQuery(e.target.value)} /></label>
-                <button className="button" onClick={load} disabled={busy}><RefreshCw size={15} /> {busy ? 'Checking…' : 'Check again'}</button>
+                <button className="g-circle sm" onClick={load} disabled={busy} aria-label="Check again" title="Check again"><RefreshCw size={17} className={busy ? 'spin' : ''} /></button>
             </div>
         </section>
-        <nav className="path-bar" aria-label="Skill folders">{path.map((n, i) => <span key={n.id} className="path-step">
+        {path.length > 1 && <nav className="path-bar" aria-label="Skill folders">{path.map((n, i) => <span key={n.id} className="path-step">
             {i > 0 && <ChevronRight size={16} className="path-sep" />}
             <button className={i === path.length - 1 ? 'current' : ''} aria-current={i === path.length - 1 ? 'location' : undefined} onClick={() => pick(n.id)}>
                 {i === 0 ? <Library size={16} /> : i === path.length - 1 ? <FolderOpen size={16} /> : <Folder size={16} />}{n.label}<span className="tree-count">{n.groups.length}</span>
             </button>
-        </span>)}</nav>
+        </span>)}</nav>}
         {node.id !== 'all' && quick.length > 1 && <div className="folder-chips" role="group" aria-label="Switch folder">{quick.map(f => {
             const on = path.some(n => n.id === f.id);
             return <button key={f.id} className={on ? 'on' : ''} aria-pressed={on} onClick={() => pick(f.id)}>
@@ -116,13 +116,13 @@ export function SkillsPage({ workspace, workspaceName, openProject, notify }: {
         {!data && !error && <p className="muted">Reading skill folders…</p>}
         {data && <div className="kb-stage" key={`${mode}|${node.id}|${q ? 'q' : ''}`}>
             <p className="skills-note muted">
-                {node.id === 'all' ? <>{inProjects} in {data.folders.withSkills} of {data.folders.linked} linked {data.folders.linked === 1 ? 'folder' : 'folders'}, {data.skills.length - inProjects} in <code>{data.claudeDir}</code>. Read {ago(data.checked)}; nothing is copied or changed.</> : <>{node.hint || `${node.label} skills`} · read {ago(data.checked)}</>}
+                {node.id === 'all' ? <>{data.skills.length} skills: {inProjects} in your projects, {data.skills.length - inProjects} installed on this Mac. Checked {ago(data.checked)}; nothing is changed.</> : <>{node.hint || `${node.label} skills`} · read {ago(data.checked)}</>}
                 {data.folders.missing > 0 && <span className="warn"> {data.folders.missing} linked {data.folders.missing === 1 ? 'folder was' : 'folders were'} not found on this Mac.</span>}
             </p>
             {folders.length > 0 && <>
                 <h2 className="kb-section">Folders <span>{folders.length}</span></h2>
                 <div className="folder-grid">{folders.map((f, i) => <button key={f.id} className="folder-card rise" style={{ '--i': i } as CSSProperties} onClick={() => pick(f.id)}>
-                    <FolderArt skills={f.groups} />
+                    <FolderArt skills={f.groups} label={f.label} />
                     <b>{f.label}</b><small>{count(f.groups.length)}</small>
                 </button>)}</div>
             </>}

@@ -28,7 +28,7 @@ async function server(t, options = {}) {
 
 test('nothing is locked until a PIN is set; then every API call needs it', async t => {
     const { request, forget, root } = await server(t);
-    assert.deepEqual((await request('GET', '/api/lock')).body, { required: true, configured: false, unlocked: true, wait: 0, autoLock: 15 });
+    assert.deepEqual((await request('GET', '/api/lock')).body, { required: true, configured: false, unlocked: true, wait: 0, autoLock: 15, length: 0 });
     assert.equal((await request('GET', '/api/w/personal/state')).status, 200);
     assert.equal((await request('POST', '/api/lock/setup', { body: { pin: '12' } })).status, 400, 'too short');
     const set = await request('POST', '/api/lock/setup', { body: { pin: '482915' } });
@@ -110,4 +110,24 @@ test('a session ends after a few idle minutes and after 12 hours', () => {
     clock += 60000;
     assert.ok(!lock.allowed(req2), 'never longer than 12 hours');
     fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('the lock screen learns the PIN length, so a full PIN opens without OK', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-lock-length-'));
+    try {
+        const file = path.join(dir, 'lock.json');
+        const a = pinLock({ file });
+        a.setup('4826');
+        assert.equal(a.status({ headers: {} }).length, 4, 'kept when the PIN is set');
+        // A PIN saved before the length was kept: unknown until its first right entry.
+        const saved = JSON.parse(fs.readFileSync(file, 'utf8')); delete saved.length; fs.writeFileSync(file, JSON.stringify(saved));
+        const b = pinLock({ file });
+        assert.equal(b.status({ headers: {} }).length, 0);
+        assert.throws(() => b.unlock('1111'));
+        assert.equal(b.status({ headers: {} }).length, 0, 'a wrong PIN teaches nothing');
+        b.unlock('4826');
+        assert.equal(b.status({ headers: {} }).length, 4);
+        assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).length, 4);
+        assert.equal(pinLock({ file, disabled: true }).status({ headers: {} }).length, 0, 'nothing shown when the lock is off');
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

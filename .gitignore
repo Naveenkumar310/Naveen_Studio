@@ -1,11 +1,7 @@
 node_modules/
 dist/
 system/*.sqlite*
-system/configurations/indexing.json
-system/configurations/ingest-token
-system/configurations/lock.json
-system/configurations/*.tmp
-system/configurations/morning.json
+system/configurations/*
 system/morning/
 system/inbox/
 system/outbox/

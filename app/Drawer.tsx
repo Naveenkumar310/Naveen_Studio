@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowUpRight, Plus, Search, Inbox, X, FileText, Link as LinkIcon, GitBranch, Trash2, Copy, Maximize2, Columns2, ChevronLeft, ChevronRight } from 'lucide-react';
 import SafeMarkdown from './SafeMarkdown';
+import { ProjectHero } from './ProjectHero';
+import { FlowGrid, FlowViewer } from './Flowcharts';
 import { TaskBoard } from './Tasks';
 import { Sparkline, buckets } from './Charts';
 import {
     api, message, ago, asset, host, initials, shortHash, dateLabel, overdue, kinds, kindOf, liveOf, repoOf,
-    type Project, type Task, type Doc, type DrawerSummary, type InboxItem, type ProjectDrawer, type Deploy, type StudioState, type Snapshot
+    type Project, type Task, type Doc, type DrawerSummary, type InboxItem, type ProjectDrawer, type Deploy, type StudioState, type Snapshot, type Flowchart
 } from './model';
 
 const slug = (s: string) => s.toLowerCase().replaceAll(' ', '-');
@@ -96,11 +98,11 @@ export function DrawerHome({ workspace, projects, tasks, drawer, inbox, open, cr
     </>;
 }
 
-const tabs = ['Overview', 'Tasks', 'Timeline', 'Builds', 'Visuals', 'Docs', 'Notes'] as const;
+const tabs = ['Overview', 'Tasks', 'Timeline', 'Builds', 'Visuals', 'Flowcharts', 'Docs', 'Notes'] as const;
 type Tab = typeof tabs[number];
 
-export function ProjectPage({ workspace, project: p, summary, data, reporter, edit, addTask, editTask, updateTask, openDoc, linkDoc, notify, refresh }: {
-    workspace: string; project: Project; summary?: DrawerSummary; data: StudioState; reporter: string;
+export function ProjectPage({ workspace, project: p, summary, data, reporter, back, edit, addTask, editTask, updateTask, openDoc, linkDoc, notify, refresh }: {
+    workspace: string; project: Project; summary?: DrawerSummary; data: StudioState; reporter: string; back: () => void;
     edit: () => void; addTask: (status?: string) => void; editTask: (t: Task) => void; updateTask: (t: Task, s: string) => void;
     openDoc: (d: Doc) => void; linkDoc: (id: string, linked: boolean) => void; notify: (s: string) => void; refresh: () => Promise<void>;
 }) {
@@ -109,7 +111,10 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ed
     const [lightbox, setLightbox] = useState('');
     const [adding, setAdding] = useState(false);
     const [loadError, setLoadError] = useState('');
+    const [flows, setFlows] = useState<Flowchart[] | null>(null);
+    const [flow, setFlow] = useState<Flowchart | null>(null);
     const load = () => api(`/w/${workspace}/projects/${p.id}/drawer`).then(d => { setDrawer(d); setLoadError(''); }).catch(e => setLoadError(message(e)));
+    useEffect(() => { api(`/w/${workspace}/projects/${p.id}/flowcharts`).then(setFlows).catch(() => setFlows([])); }, [p.id, data.repos.length]);
     useEffect(() => { load(); }, [p.id, summary?.reported, data.repos.length]);
     // If the project's reports could not be loaded (for example while the service restarts), try again.
     useEffect(() => { if (!loadError) return; const t = setTimeout(load, 3000); return () => clearTimeout(t); }, [loadError]);
@@ -121,11 +126,14 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ed
         if (!window.confirm(`Unlink the folder “${name}”? Its past reports stay here; new reports from it will wait in the Inbox.`)) return;
         try { await api(`/w/${workspace}/repos/${id}/unlink`, {}); await refresh(); await load(); } catch (e) { notify(message(e)); }
     };
+    const details = () => document.getElementById('project-details')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     return <div className="project-page">
+        <ProjectHero workspace={workspace} project={p} summary={summary} drawer={drawer} live={live} repo={repo} edit={edit} details={details} />
+        <div className="g-wrap g-details" id="project-details">
         <header className="project-head">
             <AppIcon project={p} size="xl" />
             <div className="project-title">
-                <h1>{p.name}</h1>
+                <h2>{p.name}</h2>
                 <p>{p.description || 'No description yet.'}</p>
                 <div className="chips">
                     <span className={'chip status-' + slug(p.status)}>{p.status}</span>
@@ -143,7 +151,7 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ed
         </header>
         <nav className="text-tabs ruled" aria-label="Project sections">{tabs.map(t => <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}
             {t === 'Tasks' && <span>{tasks.length}</span>}{t === 'Timeline' && !!drawer?.snapshots.length && <span>{drawer.snapshots.length}</span>}
-            {t === 'Docs' && !!drawer?.docs.length && <span>{drawer.docs.length}</span>}{t === 'Notes' && <span>{data.links.filter(l => l.project === p.id).length}</span>}</button>)}</nav>
+            {t === 'Flowcharts' && !!flows?.length && <span>{flows.length}</span>}{t === 'Docs' && !!drawer?.docs.length && <span>{drawer.docs.length}</span>}{t === 'Notes' && <span>{data.links.filter(l => l.project === p.id).length}</span>}</button>)}</nav>
 
         {!drawer && !['Tasks', 'Notes'].includes(tab) && (loadError
             ? <div className="page-error" role="alert"><h2>Couldn’t load this project’s reports</h2><p className="muted">Retrying every few seconds. {loadError}</p><div className="button-row"><button className="button" onClick={load}>Retry now</button></div></div>
@@ -204,12 +212,18 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ed
 
         {tab === 'Visuals' && drawer && <Visuals workspace={workspace} drawer={drawer} view={setLightbox} />}
 
+        {tab === 'Flowcharts' && (flows === null ? <div className="loading">Looking through the project’s folders…</div> : flows.length
+            ? <FlowGrid items={flows} open={setFlow} />
+            : <div className="empty-state"><h2>No flowcharts yet</h2><p>Pages and pictures in this project’s folders show here when their name says flow, flowchart, workflow or diagram (for example <code>flowchart.html</code>). They are read live and never changed.</p></div>)}
+        {flow && <FlowViewer item={flow} title={p.name} close={() => setFlow(null)} />}
+
         {tab === 'Docs' && drawer && <RepoDocs workspace={workspace} drawer={drawer} notify={notify} />}
 
         {tab === 'Notes' && <Notes project={p} data={data} openDoc={openDoc} linkDoc={linkDoc} />}
 
         {adding && <AddLink close={() => setAdding(false)} save={async v => { await api(`/w/${workspace}/projects/${p.id}/links`, v); setAdding(false); await load(); await refresh(); }} />}
         {lightbox && <Lightbox src={lightbox} close={() => setLightbox('')} />}
+        </div>
     </div>;
 }
 

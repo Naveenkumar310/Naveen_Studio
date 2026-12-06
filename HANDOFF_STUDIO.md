@@ -1,6 +1,15 @@
 # Handoff — My Studio
 
-Last session: 3–4 Dec 2026. Version 0.3.4 plus unreleased “every note” change, branch `main`. Committed locally on 4 Dec; **not pushed** (see Not done).
+Last session: 6 Dec 2026. Version 0.4.0 (“Blue glow”), branch `main`. Not committed yet at the time of writing; nothing pushed (see Not done).
+
+## Status (6 Dec 2026)
+
+- **Blue glow (0.4.0, built):** the owner sent three references (dark paywall with fanned glass cards and glossy characters; breathing test with a dot sphere, dot-matrix number and glowing sheet; running app with one blue light, grain and a slide control) and asked for “app of the year” level. They chose: **blue** as the one colour (orange is gone), **iPhone + Mac**, **mock-up first**. Mock-up: `docs/concepts/blue-glow.html` (keys 1–5, D). Then “Ok implement”.
+- **What changed in the app:** `app/Today.tsx` (home), `app/Deck.tsx` (Projects cards; Grid = old Drawer), `app/ProjectHero.tsx` (top of every project page; old tabs below), Morning Pull hero in `app/Morning.tsx`, keypad PIN in `app/Lock.tsx`, `app/Spaces.tsx` (top bar + Spaces panel; `app/Dock.tsx` deleted), shared pieces in `app/glow/` (springs, dot-matrix, dot sphere, slider, orb, face), styles in `app/glow.css`. Dark by default; a light **Sky** look (blue sky, SVG clouds, frosted glass) was added the same day in `app/sky.css` + `app/theme.tsx` + `app/sky/*.svg` (Settings → Appearance: Light / Dark / Auto; sun/moon button in the top bar and Spaces). Not committed. Font import switched to the full variable build.
+- **Checked:** two throwaway servers (empty data on 4312, PIN-enabled on 4313), phone 393×852 and Mac 1440×900, all gestures; `npm test` 64/64, build, browser tests 4/4 (updated for Spaces). The owner's own service on 4310 serves the new build after a reload.
+- **Phone access (owner's request “deploy in Cloudflare”, real app):** My Studio can't run on Cloudflare (needs this Mac). The Wrangler login on this Mac is a different Cloudflare account from the one in the owner's dashboard link; the owner chose the signed-in one. No domains on that login, so the owner chose a **temporary trycloudflare link** (no Cloudflare login in front; only the PIN). Built `bin/studio-share.mjs` + `Share My Studio.command`; `server/app.js` accepts only the shared address (file `system/configurations/remote-origin`), only with a PIN, no ingest through it, Secure cookies. `brew install cloudflared` done (2026.12.0). Verified through the tunnel: app 200, locked 401 without PIN, ingest 403. The link changes on each share; it was started from Claude's session on 6 Dec, so it stops when that session ends; use the .command afterwards. Better later: a domain on Cloudflare + named tunnel + Cloudflare Access (email code), or Tailscale.
+- **All Projects (owner's request):** Projects shows all workspaces with remembered filters (workspace, status, type, search, sort) and views Cards / Grid / Updates / Flowcharts / Documents, plus **Update all** (forced auto-update of every linked folder). Flowcharts are read live from linked folders (`server/flowcharts.js`, name has flow/flowchart/workflow/diagram; 19 found on the owner's data) and shown sandboxed; project pages have a Flowcharts tab. Code: `app/AllProjects.tsx`, `app/Flowcharts.tsx`, `app/Deck.tsx` (now only the fan), `server/everywhere.js`, `server/flowcharts.js`, routes in `server/app.js`. Old flowchart copies in project `backups/` folders also show (dated); skip them if the owner finds that noisy.
+- **Next:** the owner tries 0.4.0 on their real data and says what to change; then give Tasks, Library, Skills, Overview and Settings the same treatment.
 
 ## Status (4 Dec 2026)
 
@@ -57,6 +66,9 @@ Last session: 3–4 Dec 2026. Version 0.3.4 plus unreleased “every note” cha
 
 ## Open questions for the owner
 
+- Blue glow 0.4.0: does it feel right on your real projects? Which screen needs work first? Then: restyle Tasks, Library, Skills, Overview and Settings the same way?
+- Light mode was removed with the new look. Bring it back?
+
 - iPhone/iPad navigation: A Home Screen, B Ask or C Spaces (`docs/concepts/ios-navigation.html`)? Build only the chosen one.
 - Fix the three review bugs before pushing, or push as is?
 - iOS feel: A Deck, B Feed or C Sheet? iPhone-style PIN keypad, yes or no?
@@ -70,6 +82,9 @@ Last session: 3–4 Dec 2026. Version 0.3.4 plus unreleased “every note” cha
 - For any layout or navigation change: show 2–3 directions as a local HTML mock-up first, build only the chosen one.
 
 ## Not done
+
+- **0.4.0 not committed or pushed** (unless a later close-session did it).
+- **Older pages** (Tasks, Library, Skills, Overview, Settings, Activity) only got the colour rule, not the new layout.
 
 - **Not pushed:** 0.3.2, the 28 Nov status commit, the 30 Nov Skills/navigation commit, the 3 Dec 0.3.4 commit (Morning Pull, PIN lock, Memory) and the 4 Dec “every note” commit are local only, ahead of `origin/main`.
 - **Review bugs:** the three listed under Status (4 Dec) are not fixed.
