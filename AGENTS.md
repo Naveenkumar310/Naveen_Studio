@@ -13,4 +13,5 @@ Use React/TypeScript for UI and the Node storage service for persistence. Preser
 - New modules follow docs/ARCHITECTURE.md §2: anything that thinks is scoped to one workspace, nothing heavy stays loaded, outside systems only through adapters with grants, and never fabricate status.
 - Never add code that commits, pushes, merges on a remote, deletes project files or edits agent instructions as an automatic step. Those stay owner actions or approvals.
 - Test UI and jobs on a throwaway instance (`STUDIO_DATA_DIR`, spare ports, `STUDIO_LOCK=off`). Never bypass the owner's PIN, and never press Pull or Merge against real folders.
+- Project memory lives in `memory/` (start with `memory/MEMORY.md`). Save durable notes there, not in a tool's own memory; `/close-session` updates it. It is in `.gitignore` because it names people, companies and folders.
 - Another Claude session may work in this folder at the same time. Check file times before overwriting, prefer small edits and new files, and do not restart services you did not start.

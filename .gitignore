@@ -21,3 +21,5 @@ playwright-report/
 coverage/
 # A teammate's starter kit, kept here for reference only; never part of this public repository.
 studio-starter-kit.zip
+# Project memory for agent sessions (memory/MEMORY.md). It names people, companies and folders, so it stays on this Mac and out of this public repository.
+/memory/

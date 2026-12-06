@@ -1,6 +1,15 @@
 # Handoff — Naveen Studio
 
-Last session: 6 Dec 2026. Version 0.4.0 (“Blue glow”), branch `main`. Not committed yet at the time of writing; nothing pushed (see Not done).
+Last session: 6 Dec 2026, late night. Branch `studio-os` (pushed); `main` is one commit behind it (the Mac app). **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
+
+## Status (6 Dec 2026, late night) — current
+
+- **Name:** the product is now **Naveen Studio** (was My Studio). Internal ids (`local.mystudio.*`, the package name) are unchanged.
+- **Built on `studio-os`:** phases 0, 1, 2, 3, 4, 5, 6a (voices: KAIRO, ATLAS, LYRA), 7 and 9; UI pass with motion (`app/motion.css`); the "Bite" logo with the "Write" entrance after the PIN; Home's AI sentence now uses the same facts as the Needs you list.
+- **Run:** the live app is http://127.0.0.1:4310 (Start at login). After changes: `npm run build`, then `node bin/studio-service.mjs restart`. Tests: `npm test` (136) and `PLAYWRIGHT_CHANNEL=chrome npx playwright test` (11).
+- **Several sessions share this folder.** Building ships everyone's uncommitted UI, so check `git status` first, and commit only your own lines. How: `memory/notes/coordination.md`.
+- **Mac app (committed 462e906, on `studio-os` only):** a Mac app wrapper with the Bite icon (`bin/studio-app.mjs`, `bin/studio-icons.mjs`, `bin/mac/`, `public/`). `main` on GitHub is one step behind, at f381ae0.
+- **Project memory:** `memory/` holds what every session needs (project, design rules, owner decisions, session logs). The `/close-session` skill updates it, in place of Claude's own memory.
 
 ## Status (6 Dec 2026, night) — studio-os
 
@@ -81,36 +90,19 @@ Last session: 6 Dec 2026. Version 0.4.0 (“Blue glow”), branch `main`. Not co
 
 ## Open questions for the owner
 
-- Blue glow 0.4.0: does it feel right on your real projects? Which screen needs work first? Then: restyle Tasks, Library, Skills, Overview and Settings the same way?
-- Light mode was removed with the new look. Bring it back?
-
-- iPhone/iPad navigation: A Home Screen, B Ask or C Spaces (`docs/concepts/ios-navigation.html`)? Build only the chosen one.
-- Fix the three review bugs before pushing, or push as is?
-- iOS feel: A Deck, B Feed or C Sheet? iPhone-style PIN keypad, yes or no?
-- Keep “Merge for me”? Open Naveen Studio on the Morning page when something is waiting? Keep the 15-minute auto-lock?
-- Private phone access with Tailscale (instead of a public domain)?
-- Which navigation: A Canvas, B Ask bar or C Spaces (or a mix)?
-- Is the Skills library design right?
-- Build MK II? If yes, which phase first?
-- Push to GitHub? Four local commits are waiting (0.3.2 → 0.3.4). Offered; not yet answered.
-- The 0.4.0 "calm" redesign was reverted on request and kept in `git stash` (`0.4.0 calm redesign (reverted on request)`). Keep or drop it?
-- For any layout or navigation change: show 2–3 directions as a local HTML mock-up first, build only the chosen one.
+- D4, the KAIRO voice assistant: test it on the Mac first, with push-to-talk first? D5, BuildLadder: what is it, and where does it live?
+- Voices: a Tamil voice (is Jaya good enough?); ask style A "Ask anyone" or B "Pick a name"; not yet tried on the phone.
+- Home with real data: does it work? Review the waiting memory suggestions and test the skill proposals; connect Claude Code profiles in Settings.
+- Phase 3b: a read-only GitHub token per workspace; Tailscale on the Mac and the phone. A fixed phone address: Tailscale or a domain?
+- For any layout or navigation change: show 2–3 directions as a local HTML mock-up first, and build only the chosen one.
 
 ## Not done
 
-- **0.4.0 not committed or pushed** (unless a later close-session did it).
-- **Older pages** (Tasks, Library, Skills, Overview, Settings, Activity) only got the colour rule, not the new layout.
-
-- **Not pushed:** 0.3.2, the 28 Nov status commit, the 30 Nov Skills/navigation commit, the 3 Dec 0.3.4 commit (Morning Pull, PIN lock, Memory) and the 4 Dec “every note” commit are local only, ahead of `origin/main`.
-- **Review bugs:** the three listed under Status (4 Dec) are not fixed.
-- **iOS navigation:** concept only; the app still uses the rejected dock.
-- **Morning Pull:** built but switched off until the owner saves their number and switches it on.
-- **iOS feel:** mock-ups only; nothing in the app changed yet.
-- **Navigation:** the dock is a placeholder until the owner picks A, B or C.
-- **MK II:** concept only; nothing built.
-- Cloudflare API access (needs a stored read-only token; the owner chose Wrangler output instead), Vercel API links, search across copied repo docs.
-- Guided backup restore, screen-reader audit, a lighter `/state` payload for large libraries.
-- The evening update runs only while Naveen Studio is open.
+- **Phases 3b, 6 (KAIRO listening), 8 (BuildLadder):** waiting on the owner (see above).
+- **Voices:** English only; Tamil not chosen; not tested on the phone.
+- **Morning Pull:** built, but off until the owner saves their number and switches it on.
+- Cloudflare API access (needs a stored read-only token; the owner chose Wrangler output instead), Vercel API links, search across copied repo docs, a lighter `/state` payload for large libraries.
+- The 0.4.0 "calm" redesign is still in `git stash` (reverted on request): keep or drop?
 
 ## Do not
 
