@@ -91,7 +91,13 @@ export function supported(question, cited) {
     return cited.some(s => { const hay = new Set((`${s.title} ${s.text}`.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).map(stem)); return words.filter(w => hay.has(w)).length / words.length >= 0.5; });
 }
 
-export function intelligence({ db, store, memories, events, llm, allow, settingsFile, now = () => new Date() }) {
+/**
+ * `health(w)` gives each project's git health exactly as Home's list shows it (drawer.summaries: the newest report of
+ * every linked folder, added up); `waiting(w)` gives the other things Home lists: approvals, Morning Pull decisions
+ * and skill changes. Both are read when the sentence is asked for, so the sentence and the list never disagree.
+ */
+export function intelligence({ db, store, memories, events, llm, allow, settingsFile, now = () => new Date(),
+    health = () => [], waiting = () => ({ approvals: [], morning: 0, proposals: 0 }) }) {
     let settings = { disabled: [] };
     try { settings = { disabled: [], ...JSON.parse(fs.readFileSync(settingsFile, 'utf8')) }; } catch { }
     const enabled = w => !settings.disabled.includes(w);
@@ -151,22 +157,29 @@ Rules:
     }
 
     // ---- the morning sentence ----
-    /** The facts behind Home's sentence, from this workspace's data (the same things Home lists). */
+    /** The facts behind Home's sentence: the same things, from the same sources and in the same order, as Home's
+     *  Needs you list (app/Home.tsx), so "Three things need you" and "12 commits" match the rows underneath. */
     function facts(w) {
         const out = [], context = [];
-        const sums = db.prepare(`SELECT s.project, s.dirty, s.unpushed FROM snapshots s WHERE s.workspace=? AND s.created=(SELECT MAX(created) FROM snapshots x WHERE x.project=s.project AND x.workspace=s.workspace)`).all(w);
-        for (const s of sums) {
+        const say = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+        const wait = waiting(w);
+        for (const a of wait.approvals || []) out.push(`Waiting for you in Automations: ${flat(a.subject || '').replace(/[.!?]+$/, '')}.`);
+        if (wait.morning > 0) out.push(`${say(wait.morning, 'folder')} on GitHub ${wait.morning === 1 ? 'has' : 'have'} new work to decide on in Morning Pull.`);
+        const rows = health(w).slice().sort((a, b) => (b.unpushed ?? 0) - (a.unpushed ?? 0) || b.dirty - a.dirty);
+        for (const s of rows) {
             const n = projectName(s.project); if (!n) continue;
-            if ((s.unpushed || 0) > 0) out.push(`${n} has ${s.unpushed} commit${s.unpushed === 1 ? '' : 's'} not pushed to GitHub.`);
-            else if (s.dirty > 0) out.push(`${n} has ${s.dirty} changed file${s.dirty === 1 ? '' : 's'} not committed.`);
+            if ((s.unpushed ?? 0) > 0) out.push(`${n} has ${say(s.unpushed, 'commit')} not pushed to GitHub${s.dirty ? ` and ${say(s.dirty, 'changed file')} not committed` : ''}.`);
+            else if (s.dirty > 0) out.push(`${n} has ${say(s.dirty, 'changed file')} not committed.`);
         }
         const inbox = db.prepare('SELECT COUNT(*) n FROM inbox').get().n;
-        if (inbox) out.push(`${inbox} new folder${inbox === 1 ? '' : 's'} wait${inbox === 1 ? 's' : ''} in the Inbox.`);
-        const today = now().toISOString().slice(0, 10);
-        const late = db.prepare("SELECT COUNT(*) n FROM tasks WHERE workspace=? AND status!='Done' AND due!='' AND due<?").get(w, today).n;
-        if (late) out.push(`${late} task${late === 1 ? ' is' : 's are'} overdue.`);
-        const waiting = db.prepare("SELECT COUNT(*) n FROM memory WHERE status='candidate' AND workspace IN (?, '')").get(w).n;
-        if (waiting) out.push(`${waiting} memory suggestion${waiting === 1 ? '' : 's'} wait${waiting === 1 ? 's' : ''} for a yes or no.`);
+        if (inbox) out.push(`${say(inbox, 'new folder')} wait${inbox === 1 ? 's' : ''} in the Inbox.`);
+        const memo = db.prepare("SELECT COUNT(*) n FROM memory WHERE status='candidate' AND workspace IN (?, '')").get(w).n;
+        if (memo) out.push(`${say(memo, 'memory suggestion')} wait${memo === 1 ? 's' : ''} for a yes or no.`);
+        if (wait.proposals > 0) out.push(`${say(wait.proposals, 'skill change')} from your corrections wait${wait.proposals === 1 ? 's' : ''} to be tested.`);
+        // Overdue as Home counts it: due before today on this Mac's calendar, and not Done or Complete.
+        const d = now(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const late = db.prepare("SELECT COUNT(*) n FROM tasks WHERE workspace=? AND status NOT IN ('Done','Complete') AND due!='' AND due<?").get(w, today).n;
+        if (late) out.push(`${late === 1 ? 'One task is' : late + ' tasks are'} overdue.`);
         const latest = db.prepare("SELECT project, summary, created FROM snapshots WHERE workspace=? AND summary!='' ORDER BY created DESC LIMIT 1").get(w);
         if (latest && now() - Date.parse(latest.created) < 2 * 864e5) context.push(`Latest report: ${projectName(latest.project)}, “${flat(latest.summary).split(/(?<=[.!?])\s/)[0].slice(0, 140)}”`);
         const since = new Date(now().getTime() - 864e5).toISOString();

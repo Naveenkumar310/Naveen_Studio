@@ -147,7 +147,6 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     const [waiting, setWaiting] = useState(0);
     useEffect(() => { let alive = true; api(`/w/${workspace}/memory/summary`).then(s => alive && setWaiting(s.waiting)).catch(() => { }); return () => { alive = false; }; }, [workspace, stamp]);
     const name = useMemo(() => { const m = new Map(data.projects.map(p => [p.id, p.name])); return (id: string) => m.get(id) || ''; }, [data.projects]);
-    useEffect(() => { loadBrief(); }, [workspace, stamp, waiting, morning?.pending, asks.length, data.inbox.length]);
 
     // Needs you: things only the owner can do, most time-sensitive first; each row has one action.
     const needs = useMemo(() => {
@@ -166,6 +165,9 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
         if (late.length) rows.push({ key: 'late', ini: '!', title: late.length === 1 ? 'One task is overdue' : `${late.length} tasks are overdue`, line: late.slice(0, 2).map(t => t.title).join(' · '), action: 'Tasks', run: openTasks });
         return rows;
     }, [data, morning, name, asks, waiting, proposals]);
+    // The sentence is asked for again whenever a row above changes, so its count and numbers follow the list.
+    const needsKey = needs.map(r => r.key + ':' + r.title).join('|');
+    useEffect(() => { loadBrief(); }, [workspace, stamp, needsKey]);
 
     // The project that moved last, with its real screenshot when it has one.
     const latest = useMemo(() => {

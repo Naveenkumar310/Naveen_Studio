@@ -73,7 +73,11 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     // Phase 5: the local model (Ollama on this Mac), its resource guard, and what it is used for (server/intelligence.js).
     const llm = llmOverride || ollama();
     const allow = allowOverride || governor({ state: machine });
-    const ai = intelligence({ db, store, memories, events, llm, allow, settingsFile: path.join(root, 'system/configurations/ai.json') });
+    // Home's sentence reads the same git health and waiting items as Home's list (morning and proposals are created
+    // further down; these are only read when the sentence is asked for).
+    const ai = intelligence({ db, store, memories, events, llm, allow, settingsFile: path.join(root, 'system/configurations/ai.json'),
+        health: w => drawer.summaries(w),
+        waiting: w => ({ approvals: asks.list(w), morning: morning.summary().pending, proposals: proposals.summary(w).open }) });
     // Phase 6a: KAIRO, ATLAS and LYRA speak with Kokoro, made on this Mac (server/voice.js, docs/VOICE_PLAN.md).
     const voice = voiceStudio({ root, events, machine, audit, engine: voiceEngine });
     // Phase 7: skill changes proposed from repeated corrections; installed only into personal skills folders (server/proposals.js).

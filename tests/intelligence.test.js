@@ -133,6 +133,33 @@ test('the morning sentence: written once per set of facts, checked, and left out
     assert.equal((await request('GET', '/api/ai')).body.workspaces.find(w => w.id === 'personal').enabled, false);
 });
 
+test('the morning sentence counts what Home lists: every linked folder of a project added up, plus approvals, from the same sources', async t => {
+    const llm = fakeModel(req => req.user.match(/Begin with exactly "([^"]+)"/)[1] + ': USkulpt Design has 12 commits not pushed to GitHub.');
+    const { request, db } = await server(t, { llm });
+    const at = new Date().toISOString(), older = new Date(Date.now() - 60000).toISOString();
+    db.prepare("INSERT INTO projects(id,workspace,name,description,status,created) VALUES('u','personal','USkulpt Design','','Planned',?)").run(at);
+    // One project, two linked folders: the newest report of each says 10 and 2 commits not pushed. Home shows 12.
+    db.prepare("INSERT INTO repo_links(id,workspace,project,path,name,created) VALUES('l1','personal','u','/x/design','design',?),('l2','personal','u','/x/build','build',?)").run(at, at);
+    db.prepare("INSERT INTO snapshots(id,workspace,project,repo,created,source,summary,unpushed,dirty) VALUES('a','personal','u','/x/design',?,'report','Icon set.',10,0),('b','personal','u','/x/build',?,'report','',2,3)").run(older, at);
+    db.prepare("INSERT INTO approvals(id,workspace,kind,subject,requested_at) VALUES('q','personal','job','Backup stopped after 3 failures',?)").run(at);
+    const state = (await request('GET', '/api/w/personal/state')).body;
+    assert.equal(state.drawer[0].unpushed, 12, 'Home’s row');
+    await request('GET', '/api/w/personal/briefing'); await new Promise(r => setTimeout(r, 30));
+    const done = (await request('GET', '/api/w/personal/briefing')).body;
+    const ask = llm.calls[0].user;
+    assert.match(ask, /USkulpt Design has 12 commits not pushed to GitHub and 3 changed files not committed/, 'both folders, as Home adds them up');
+    assert.doesNotMatch(ask, /has 10 commits|has 2 commits/);
+    assert.match(ask, /Waiting for you in Automations: Backup stopped after 3 failures/);
+    assert.match(ask, /Begin with exactly "Two things need you"/, 'the approval row and the push row: two, as Home lists');
+    assert.equal(done.text, 'Two things need you: USkulpt Design has 12 commits not pushed to GitHub.');
+    // A third row on Home (an overdue task) changes the facts, so the sentence is written again with the new count.
+    db.prepare("INSERT INTO tasks(id,workspace,project,title,status,priority,due,created,updated) VALUES('t','personal','u','Ship it','To do','Medium','2020-01-01',?,?)").run(at, at);
+    await request('GET', '/api/w/personal/briefing'); await new Promise(r => setTimeout(r, 30));
+    assert.equal(llm.calls.length, 2);
+    assert.match(llm.calls[1].user, /Begin with exactly "Three things need you"/);
+    assert.match(llm.calls[1].user, /One task is overdue/);
+});
+
 test('the Ollama adapter asks without “thinking”, lets go after 2 minutes, and runs one request at a time', async () => {
     const bodies = []; let open = 0, most = 0;
     const fetchImpl = async (url, init) => {

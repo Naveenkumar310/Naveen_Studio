@@ -12,6 +12,10 @@
 
 **Settings → Voices.** Download the voice model (92 MB, once, from Hugging Face, checked file by file), or remove it; voices on or off; "Read the briefing when I open Studio" (off by default); a voice and a speed for each name, with a Hear button. The model loads only to speak and is let go 2 minutes after the last sentence.
 
+## Unreleased — Home's sentence matches its list (2026-12-06, branch `studio-os`)
+
+**Same numbers.** The local model's sentence on Home said "10 commits not pushed" while the row under it said "Push 12 commits". The sentence read only one folder's latest report; the row adds up every folder linked to the project. Now the sentence takes its facts from the same place as the list. It also counts what it used to leave out (Morning Pull decisions, skill changes waiting to be tested, approvals), so "Five things need you" matches the rows. It is written again whenever a row changes.
+
 ## Unreleased — UI pass and motion (2026-12-06, branch `studio-os`)
 
 **Opens on Home.** My Studio no longer jumps to Morning Pull when decisions are waiting; they stay at the top of Needs you on Home.
