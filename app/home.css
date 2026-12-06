@@ -123,7 +123,11 @@
 [data-theme=light] .h-light::after { background: linear-gradient(180deg, rgba(238, 243, 251, 0), var(--s-page)); }
 [data-theme=light] .h-left { --g-muted: rgba(255, 255, 255, .86); }
 [data-theme=light] .h-statement em { color: #fff; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: rgba(255, 255, 255, .55); }
-[data-theme=light] .h-src::before { background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, .9); }
+/* Light: the clouds drift behind the left column, so the sentence gets a soft blue halo and the source line sits on
+   frosted glass (as the first-day hint does); white on a white cloud was unreadable. */
+[data-theme=light] .h-statement { text-shadow: 0 1px 2px rgba(8, 30, 110, .12), 0 4px 32px rgba(10, 40, 150, .38); }
+[data-theme=light] .h-src { width: fit-content; padding: 6px 14px 6px 12px; border-radius: 999px; color: var(--s-ink-2); background: rgba(255, 255, 255, .72); box-shadow: var(--s-frost-edge); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); }
+[data-theme=light] .h-src::before { background: var(--s-blue); box-shadow: none; }
 [data-theme=light] :is(.h-rows, .h-cont, .h-show, .h-rp) { color: var(--s-ink); background: rgba(255, 255, 255, .7); box-shadow: var(--s-frost-edge); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); --g-muted: var(--s-ink-2); --g-faint: var(--s-ink-3); }
 [data-theme=light] :is(.h-row-t b, .h-rp-read b) { color: var(--s-ink); }
 [data-theme=light] :is(.h-row + .h-row, .h-more) { border-color: rgba(11, 26, 58, .08); }
@@ -152,8 +156,20 @@
 [data-theme=light] .h-week .on i { background: var(--s-blue); box-shadow: none; }
 [data-theme=light] .h-track:focus-visible { outline-color: var(--s-blue); }
 
-/* Spaces: the four places as small headings across the grid */
-.g-space-group { grid-column: 1 / -1; margin: 10px 2px 0; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--g-muted); }
+/* Spaces: the four places as small headings over two columns of compact rows (icon left, name and hint right),
+   so the whole panel, footer included, fits a 1440×900 screen and a phone without scrolling. */
+.g-space-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.g-space { grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; row-gap: 0; align-items: center; justify-items: stretch; padding: 8px 10px 8px 8px; border-radius: 16px; }
+.g-space-ic { grid-row: 1 / span 2; width: 32px; height: 32px; margin: 0; border-radius: 10px; }
+.g-space-ic svg { width: 18px; height: 18px; }
+.g-space b, .g-space small { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.g-space b { align-self: end; font-size: 14px; line-height: 17px; }
+.g-space small { align-self: start; font-size: 12px; line-height: 15px; }
+.g-space-group { grid-column: 1 / -1; margin: 8px 2px 0; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--g-muted); }
 .g-space-group:first-child { margin-top: 0; }
+.g-spaces .g-ws { margin: 12px 0 10px; }
+.g-spaces .g-spaces-foot { margin-top: 12px; }
+@media (min-width: 900px) { .g-spaces { width: 500px; } }
+@media (max-width: 520px) { .g-space { column-gap: 8px; padding-right: 6px; } .g-space b { font-size: 13px; } }
 .h-story { margin: 12px 0 4px; }
 .h-story p { margin: 0; padding: 12px 14px; border-radius: 16px; font-size: 15px; line-height: 22px; background: var(--fill); }

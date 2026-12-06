@@ -27,6 +27,10 @@ function when(iso: string) {
 const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const AGENT: Record<string, string> = { 'claude-code': 'Claude', codex: 'Codex' };
 
+/** Entries My Studio writes for itself (the local model's own answers and briefings, every tool call) stay out of the day's story. */
+const INTERNAL = new Set(['tool.used', 'ai.answer', 'briefing.created']);
+export const shown = (e: StudioEvent) => !INTERNAL.has(e.kind);
+
 /** What one event says, in words, for the replay line. */
 export function eventWords(e: StudioEvent, name: (id: string) => string) {
     const who = name(e.project);
@@ -38,6 +42,7 @@ export function eventWords(e: StudioEvent, name: (id: string) => string) {
     if (e.kind === 'morning.pull') return { title: 'Pulled from GitHub', line: [who, e.subject].filter(Boolean).join(' · ') };
     if (e.kind === 'morning.merge') return { title: 'Merged from GitHub', line: [who, e.subject].filter(Boolean).join(' · ') };
     if (e.kind === 'morning.skip') return { title: 'Skipped today', line: who };
+    if (e.kind === 'day.summary') return { title: 'Day summary', line: e.subject || '' };
     return { title: e.subject || e.kind, line: who };
 }
 
@@ -48,6 +53,7 @@ function marks(events: StudioEvent[], name: (id: string) => string): Mark[] {
     for (const e of events) {
         const sid = typeof e.payload.session === 'string' && e.actor in AGENT ? e.actor + ':' + e.payload.session : '';
         if (sid) { (sessions.get(sid) || sessions.set(sid, []).get(sid)!).push(e); continue; }
+        if (!shown(e)) continue;
         const w = eventWords(e, name);
         out.push({ at: Date.parse(e.at), kind: e.kind === 'report.received' ? 'r' : e.kind.startsWith('morning.') ? 'm' : 'a', title: w.title, line: w.line });
     }
@@ -101,7 +107,7 @@ export function DayTrack({ day, events, name, title, aside }: { day: Date; event
 
 function WeekBars({ events, end }: { events: StudioEvent[]; end: Date }) {
     const days = [...Array(7)].map((_, i) => { const d = startOfDay(end); d.setDate(d.getDate() - 6 + i); return d; });
-    const n = days.map(d => events.filter(e => e.kind !== 'tool.used' && Date.parse(e.at) >= d.getTime() && Date.parse(e.at) < d.getTime() + DAY).length);
+    const n = days.map(d => events.filter(e => shown(e) && Date.parse(e.at) >= d.getTime() && Date.parse(e.at) < d.getTime() + DAY).length);
     const max = Math.max(1, ...n);
     return <div className="h-week" role="img" aria-label={`This week: ${n.reduce((a, b) => a + b, 0)} events`}>{days.map((d, i) => <div key={i} className={i === 6 ? 'on' : ''}>
         <i style={{ height: 6 + n[i] / max * 52 }} /><span>{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>)}</div>;
@@ -184,7 +190,7 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     // The day to replay: today once something happened today, otherwise yesterday.
     const today = startOfDay(new Date()), yesterday = new Date(today.getTime() - DAY);
     const todays = events.filter(e => Date.parse(e.at) >= today.getTime());
-    const replayDay = todays.some(e => e.kind !== 'tool.used') ? today : yesterday;
+    const replayDay = todays.some(shown) ? today : yesterday;
     const dayEvents = events.filter(e => Date.parse(e.at) >= replayDay.getTime() && Date.parse(e.at) < replayDay.getTime() + DAY);
     const dayTitle = replayDay === today ? 'Today' : 'Yesterday';
 
@@ -219,7 +225,7 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     const replay = events.length > 0 && <section className="h-sec" aria-label="Replay">
         {mode === 'day'
             ? <DayTrack day={replayDay} events={dayEvents} name={name} title={dayTitle} aside={<ReplayToggle mode={mode} setMode={setMode} />} />
-            : <div className="h-rp"><div className="h-rp-top"><div className="h-rp-read"><b>This week</b><span>{count(events.filter(e => e.kind !== 'tool.used').length, 'event')} in {data.projects.length ? 'this workspace' : 'here'}</span></div><ReplayToggle mode={mode} setMode={setMode} /></div><WeekBars events={events} end={today} /></div>}
+            : <div className="h-rp"><div className="h-rp-top"><div className="h-rp-read"><b>This week</b><span>{count(events.filter(shown).length, 'event')} in {data.projects.length ? 'this workspace' : 'here'}</span></div><ReplayToggle mode={mode} setMode={setMode} /></div><WeekBars events={events} end={today} /></div>}
         <button className="h-link" onClick={openReplay}>The whole day <ChevronRight size={15} /></button>
     </section>;
 
@@ -229,7 +235,7 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
             <div className="h-grid">
                 <div className="h-left">
                     <span className="g-tag">{dateTag}</span>
-                    <h1 className="g-statement h-statement"><span className="l1">{greeting()}.</span><span className="l2">{first ? <>Link a project folder and your studio <em>fills itself</em>.</> : written ? brief!.text : lead}</span></h1>
+                    <h1 className="g-statement h-statement"><span className="l1">{greeting()}.</span><span className="l2" key={first ? 'first' : written ? 'ai' : 'lead'}>{first ? <>Link a project folder and your studio <em>fills itself</em>.</> : written ? brief!.text : lead}</span></h1>
                     {!first && <p className="h-src">{source}</p>}
                     {first && <><div className="h-first"><button className="h-pill white" onClick={openGuide}>See how</button></div>
                         <p className="h-hint">Run the end-of-day report in a project folder, then choose its project in the Inbox. Reports, agent sessions and the morning check then appear here by themselves.</p></>}
@@ -268,7 +274,7 @@ export function ReplayDay({ workspace, data }: { workspace: string; data: Studio
     }, [workspace, day.getTime(), data.drawer.length]);
     const isToday = day.getTime() === startOfDay(new Date()).getTime();
     const title = isToday ? 'Today' : day.getTime() === startOfDay(new Date()).getTime() - DAY ? 'Yesterday' : day.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-    const list = events.filter(e => e.kind !== 'tool.used').slice().reverse();
+    const list = events.filter(shown).slice().reverse();
     const [story, setStory] = useState<{ text: string; day: number; busy?: boolean } | null>(null);
     const tell = () => { setStory({ text: '', day: day.getTime(), busy: true }); api(`/w/${workspace}/replay/story`, { day: day.toISOString() }).then(r => setStory({ text: r.text, day: day.getTime() })).catch(e => setStory({ text: String(e.message || e), day: day.getTime() })); };
     const step = (d: number) => setDay(x => { const y = new Date(x); y.setDate(y.getDate() + d); return startOfDay(y); });

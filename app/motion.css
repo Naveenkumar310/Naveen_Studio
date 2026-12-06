@@ -1,0 +1,89 @@
+/*
+ * Motion (owner, 6 Dec: "Fix the UI first … also animations and all").
+ * One feel everywhere: things arrive with a short fade and a small rise, in reading order, and settle without
+ * bouncing; presses give a slight squeeze. Nothing loops and nothing moves on its own after arriving.
+ * Durations: 240–520 ms in, 30–70 ms between neighbours. Only opacity and transform are animated (cheap on an
+ * M2 with 8 GB, no layout work). Every rule here is switched off by the reduced-motion rule in style.css.
+ * Imported last, after flat.css.
+ */
+:root { --m-out: cubic-bezier(.2, .8, .25, 1); }
+
+/* 1. Changing page: the new page fades in. Only opacity on the page itself, so fixed sheets inside it never jump. */
+.canvas { animation: m-fade .28s var(--m-out) backwards; }
+/* … and on ordinary pages its sections rise in one after another. */
+.canvas:not(.bleed) > * { animation: m-rise .42s var(--m-out) backwards; }
+.canvas:not(.bleed) > :nth-child(2) { animation-delay: 40ms; }
+.canvas:not(.bleed) > :nth-child(3) { animation-delay: 80ms; }
+.canvas:not(.bleed) > :nth-child(4) { animation-delay: 120ms; }
+.canvas:not(.bleed) > :nth-child(5) { animation-delay: 160ms; }
+.canvas:not(.bleed) > :nth-child(n+6) { animation-delay: 200ms; }
+
+/* 2. Home: date, sentence, source, what needs you, then the right column. The sentence crossfades when the local
+   model's version arrives. */
+.h-left > *, .h-right > *, .h-only-wide > * { animation: m-rise .52s var(--m-out) backwards; }
+.h-left > :nth-child(2) { animation-delay: 60ms; }
+.h-left > :nth-child(3) { animation-delay: 120ms; }
+.h-left > :nth-child(4) { animation-delay: 170ms; }
+.h-left > :nth-child(n+5) { animation-delay: 220ms; }
+.h-right > :nth-child(1) { animation-delay: 160ms; }
+.h-right > :nth-child(2) { animation-delay: 240ms; }
+.h-only-wide > * { animation-delay: 300ms; }
+.h-statement .l2 { animation: m-fade .6s var(--m-out) backwards; }
+.h-row { animation: m-rise .44s var(--m-out) backwards; }
+.h-row:nth-child(2) { animation-delay: 220ms; }
+.h-row:nth-child(3) { animation-delay: 270ms; }
+.h-row:nth-child(n+4) { animation-delay: 320ms; }
+.h-row:first-child { animation-delay: 170ms; }
+.h-cont { animation: m-rise .44s var(--m-out) backwards; }
+.h-cont:nth-child(2) { animation-delay: 50ms; }
+.h-cont:nth-child(3) { animation-delay: 100ms; }
+.h-cont:nth-child(n+4) { animation-delay: 150ms; }
+.h-show img { transition: scale .6s var(--m-out); }
+.h-show:hover img { scale: 1.025; }
+
+/* 3. Charts draw in: the week's bars grow from the floor, the day's marks pop onto the line. */
+.h-week i { transform-origin: 50% 100%; animation: m-grow .6s var(--m-out) backwards; }
+.h-week div:nth-child(2) i { animation-delay: 30ms; }
+.h-week div:nth-child(3) i { animation-delay: 60ms; }
+.h-week div:nth-child(4) i { animation-delay: 90ms; }
+.h-week div:nth-child(5) i { animation-delay: 120ms; }
+.h-week div:nth-child(6) i { animation-delay: 150ms; }
+.h-week div:nth-child(7) i { animation-delay: 180ms; }
+.h-ev { animation: m-fade .5s var(--m-out) backwards; animation-delay: .15s; }
+.h-day-list li { animation: m-rise .38s var(--m-out) backwards; }
+.h-day-list li:nth-child(2) { animation-delay: 30ms; }
+.h-day-list li:nth-child(3) { animation-delay: 60ms; }
+.h-day-list li:nth-child(4) { animation-delay: 90ms; }
+.h-day-list li:nth-child(5) { animation-delay: 120ms; }
+.h-day-list li:nth-child(n+6) { animation-delay: 150ms; }
+.h-story p { animation: m-rise .4s var(--m-out) backwards; }
+
+/* 4. Lists rise in: jobs, proposals, memory rows, workspaces, backups. */
+:is(.job-list > li, .proposal, .memory-row, .ws-list > li) { animation: m-rise .42s var(--m-out) backwards; }
+:is(.job-list > li, .proposal, .memory-row, .ws-list > li):nth-child(2) { animation-delay: 35ms; }
+:is(.job-list > li, .proposal, .memory-row, .ws-list > li):nth-child(3) { animation-delay: 70ms; }
+:is(.job-list > li, .proposal, .memory-row, .ws-list > li):nth-child(4) { animation-delay: 105ms; }
+:is(.job-list > li, .proposal, .memory-row, .ws-list > li):nth-child(5) { animation-delay: 140ms; }
+:is(.job-list > li, .proposal, .memory-row, .ws-list > li):nth-child(n+6) { animation-delay: 175ms; }
+.proposal-body { animation: m-rise .3s var(--m-out) backwards; }
+.proposal-head svg { transition: rotate .25s var(--m-out); }
+.proposal-head[aria-expanded=true] svg { rotate: 180deg; }
+
+/* 5. Spaces: the tiles follow the panel in, top to bottom. */
+.g-space-grid > * { animation: m-rise .36s var(--m-out) backwards; animation-delay: 60ms; }
+.g-space-grid > :nth-child(n+3) { animation-delay: 80ms; }
+.g-space-grid > :nth-child(n+5) { animation-delay: 100ms; }
+.g-space-grid > :nth-child(n+7) { animation-delay: 120ms; }
+.g-space-grid > :nth-child(n+9) { animation-delay: 140ms; }
+.g-space-grid > :nth-child(n+11) { animation-delay: 160ms; }
+.g-space-grid > :nth-child(n+13) { animation-delay: 180ms; }
+.g-space-grid > :nth-child(n+15) { animation-delay: 200ms; }
+.g-spaces-foot { animation: m-fade .4s var(--m-out) backwards; animation-delay: 220ms; }
+
+/* 6. Presses: a slight squeeze on the things that did not have one yet. Instant down, quick release. */
+:is(.ws-row, .proposal-head, .g-ptile, .g-upd, .g-doc-row, .g-fc-card, .g-ws button, .h-mini button, .g-fchip, .g-pill-act, .link-chip, .h-link, .link-button):active { scale: .97; }
+.notice { animation: m-rise .3s var(--m-out) backwards; }
+
+@keyframes m-fade { from { opacity: 0; } }
+@keyframes m-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes m-grow { from { opacity: 0; transform: scaleY(.2); } }

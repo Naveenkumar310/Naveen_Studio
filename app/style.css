@@ -866,8 +866,19 @@ kbd { font: 12px/1 var(--font); color: var(--muted); padding: 4px 6px; border-ra
 .event-list li span, .event-list li small { color: var(--muted); font-size: 13px; }
 .event-list li b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hidden-workspaces { display: grid; gap: 8px; margin-top: 12px; }
-.feature:has(> .ws-hide) { position: relative; }
-.ws-hide { position: absolute; bottom: 14px; right: 14px; height: 32px; padding: 0 12px; font-size: 13px; }
+/* Workspaces: one compact row each — icon, name, what a click does — with Hide beside it */
+.ws-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.ws-list li { display: flex; align-items: center; gap: 8px; padding-right: 12px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow-sm); }
+.ws-row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 20px; text-align: left; transition: background .2s, transform 140ms ease; }
+.ws-row:hover { background: var(--fill); }
+.ws-row-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ws-row-text b { font-size: 16px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-row-text small { font-size: 13px; color: var(--muted); }
+.ws-list li.on .ws-row-text small { color: #7ea6ff; }
+[data-theme=light] .ws-list li.on .ws-row-text small { color: var(--accent); }
+.ws-list li.on { padding-right: 0; }
+.ws-row-go { color: var(--muted); flex-shrink: 0; }
+.ws-hide { flex-shrink: 0; }
 .ws-hidden { margin-top: 24px; }
 .hidden-workspaces .button-row { justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--line); }
 

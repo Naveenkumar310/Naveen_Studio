@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — UI pass and motion (2026-12-06, branch `studio-os`)
+
+**Opens on Home.** My Studio no longer jumps to Morning Pull when decisions are waiting; they stay at the top of Needs you on Home.
+
+**Spaces fits.** The menu now shows two columns of compact rows (icon, name and hint), so every page and the Studio Agent and New project buttons fit on a 1440×900 screen and on a phone without scrolling. Before, Settings, Guide and Developer Tools were cut off.
+
+**Replay reads like a day.** My Studio's own entries (the local model's answers and briefings) no longer appear as "briefing.created" in Replay, the week chart or Home's replay; the evening line shows as "Day summary".
+
+**Workspaces.** Compact rows instead of big empty cards, with Hide beside each one.
+
+**Light mode.** On Home, the "Written on this Mac…" line sits on frosted glass and the sentence has a soft halo, because white text over a white cloud was unreadable.
+
+**Motion.** A short fade on each page change, sections rising in one after another, Home arriving in reading order with the local model's sentence fading in when it is written, Replay's bars growing and its events rising in, lists (jobs, proposals, memory, workspaces) rising in, Spaces tiles following the panel, a slight squeeze on press, and proposals' arrows turning. Only fade and movement are animated, nothing loops, and it all switches off when the Mac's "Reduce motion" setting is on.
+
 ## Unreleased — studio-os Phase 9: hardening (2026-12-06, branch `studio-os`)
 
 **Browser rules.** The app page now tells the browser to run only My Studio's own code (and the one small script that picks dark or light before the first paint), never to show the app inside another page, to send no referrer, and to keep the camera, microphone and location off. API answers are never cached by the browser.

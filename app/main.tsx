@@ -2,7 +2,7 @@ import '@fontsource-variable/google-sans-flex/full.css';
 import { Component, useState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-    Search, X, ArrowRight, Check, Circle, Clock, FileText, Folder, Sun, RefreshCw, Pause, Play, Shield, Bot, Layers, Copy,
+    Search, X, ArrowRight, Check, Circle, Clock, FileText, Folder, Sun, RefreshCw, Pause, Play, Shield, Bot, Layers, Copy, ChevronRight,
     LayoutDashboard, Archive, ListChecks, BookOpen, Settings as SettingsIcon, Code, Plus, CircleHelp, Wand2, Sunrise, Brain, House, History, CalendarClock
 } from 'lucide-react';
 import guide from '../docs/GUIDE.md?raw';
@@ -28,6 +28,7 @@ import './glow.css';
 import './sky.css';
 import './home.css';
 import './flat.css';
+import './motion.css';
 
 type Page = 'Today' | 'Replay' | 'Automations' | 'Projects' | 'Morning' | 'Tasks' | 'Library' | 'Skills' | 'Memory' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
 type Form = { kind: 'project'; item?: Project } | { kind: 'task'; project: string; item?: Task; status?: string } | { kind: 'workspace' };
@@ -89,7 +90,6 @@ function App() {
     const [loading, setLoading] = useState(true);
     const [offline, setOffline] = useState('');
     const [morning, setMorning] = useState({ pending: 0, checking: false });
-    const landed = useRef(false);
     const offlineRef = useRef('');
     const active = useRef(workspace);
     const generation = useRef(0);
@@ -103,8 +103,6 @@ function App() {
         const version = ++generation.current;
         const [state, health, mp] = await Promise.all([api(wpath + '/state'), api('/sync'), api('/morning/summary')]);
         setMorning(mp);
-        // Opening My Studio with Morning Pull decisions waiting goes straight to them.
-        if (!landed.current) { landed.current = true; if (mp.pending > 0) setPage(p => p === 'Today' ? 'Morning' : p); }
         if (active.current !== workspace || generation.current !== version) return;
         setData({ ...emptyState, ...state }); setSync(health); setLoading(false);
     };
@@ -222,7 +220,7 @@ function App() {
         <div className="main">
             <TopBar title={glow ? undefined : selectedDoc && page === 'Library' ? selectedDoc.title : label(page)} back={back} home={() => go('Today')} search={() => setPalette(true)}
                 spaces={() => setSpacesOpen(true)} lock={lockable ? lockNow : undefined} badge={morning.pending + data.inbox.length} overGlow={glow} />
-            <main className={'canvas' + (glow ? ' bleed' : '')}>
+            <main key={page} className={'canvas' + (glow ? ' bleed' : '')}>
                 {notice && <div className="notice" role="status"><span>{notice}</span><button className="icon" onClick={() => setNotice('')} aria-label="Dismiss notice"><X size={16} /></button></div>}
                 {offline && !loading && <div className="notice offline" role="status"><span>Lost the connection to My Studio’s local service. Showing the last loaded data and retrying every few seconds.</span><button className="button" onClick={retryNow}>Retry now</button></div>}
                 {loading ? (offline
@@ -249,12 +247,16 @@ function App() {
                     {page === 'Library' && <Library key={workspace} workspace={workspace} documents={data.documents} selected={selectedDoc} onSelect={setSelectedDoc} refresh={refresh} notify={setNotice} onDirtyChange={d => { dirty.current = d; }} />}
                     {page === 'Skills' && <SkillsPage key={workspace} workspace={workspace} workspaceName={workspaceName} openProject={id => go('Projects', id)} notify={setNotice} />}
                     {page === 'Workspaces' && <><PageHead title="Workspaces" description="Each workspace keeps its projects, tasks, documents and reports separate." action={<button className="button dark" onClick={() => setForm({ kind: 'workspace' })}><Plus size={16} /> New workspace</button>} />
-                        <div className="feature-grid size-M">{visible.map((w, i) => <div className="feature" key={w.id}><button className="feature-card" onClick={() => { if (changeWorkspace(w.id) || w.id === workspace) go('Today'); }}>
-                            <span className="feature-head"><b>{w.name}</b><small>{workspace === w.id ? 'Current workspace' : 'Open workspace'}</small></span>
-                            <span className="feature-visual centered"><span className={`app-icon xl cover-${colors[i % colors.length]}`}><Layers size={30} /></span></span>
-                        </button>{w.id !== workspace && visible.length > 1 && <button className="button ws-hide" onClick={() => setHidden(w.id, true)} aria-label={`Hide ${w.name}`}>Hide</button>}</div>)}</div>
+                        <ul className="ws-list">{visible.map((w, i) => <li key={w.id} className={w.id === workspace ? 'on' : ''}>
+                            <button className="ws-row" onClick={() => { if (changeWorkspace(w.id) || w.id === workspace) go('Today'); }} aria-current={w.id === workspace ? 'true' : undefined}>
+                                <span className={`app-icon large cover-${colors[i % colors.length]}`}><Layers size={22} /></span>
+                                <span className="ws-row-text"><b>{w.name}</b><small>{w.id === workspace ? 'Open now' : 'Switch to it'}</small></span>
+                                {w.id !== workspace && <ChevronRight size={18} className="ws-row-go" />}
+                            </button>
+                            {w.id !== workspace && visible.length > 1 && <button className="button sm ws-hide" onClick={() => setHidden(w.id, true)} aria-label={`Hide ${w.name}`}>Hide</button>}
+                        </li>)}</ul>
                         {hidden.length > 0 && <section className="card wide ws-hidden"><h3>Hidden</h3><p className="muted">Hidden workspaces keep everything. They are left out of the switcher and All Projects until you show them again.</p>
-                            <div className="hidden-workspaces">{hidden.map(w => <div className="button-row" key={w.id}><b>{w.name}</b><button className="button" onClick={() => setHidden(w.id, false)} aria-label={`Show ${w.name} again`}>Show again</button></div>)}</div></section>}</>}
+                            <div className="hidden-workspaces">{hidden.map(w => <div className="button-row" key={w.id}><b>{w.name}</b><button className="button sm" onClick={() => setHidden(w.id, false)} aria-label={`Show ${w.name} again`}>Show again</button></div>)}</div></section>}</>}
                     {page === 'AI Agents' && <><PageHead title="AI Agents" description="What is connected to My Studio. It never starts an AI tool by itself." /><AgentsPage openSettings={() => go('Settings')} /></>}
                     {page === 'Settings' && <Settings sync={sync} setSync={setSync} data={data} workspace={workspace} run={run} notify={setNotice} refresh={refresh} />}
                     {page === 'Guide' && <article className="card guide"><SafeMarkdown>{guide}</SafeMarkdown></article>}
