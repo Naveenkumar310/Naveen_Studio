@@ -92,3 +92,30 @@ export function applyPendingRestore(root, now = () => new Date()) {
 export function lastRestore(root) {
     try { return JSON.parse(fs.readFileSync(resultFile(root), 'utf8')); } catch { return null; }
 }
+
+/**
+ * The daily backup job: a checked copy of the database and documents in backups/auto-<day>/. Keeps the 7 newest
+ * daily copies, and Sunday copies for 4 weeks. Copies the owner made, and the safety copies from upgrades and
+ * restores, are never touched here.
+ */
+export async function autoBackup({ db, root, now = new Date() }) {
+    const dir = path.join(root, 'backups');
+    const day = now.toISOString().slice(0, 10);
+    const target = path.join(dir, `auto-${day}`);
+    fs.mkdirSync(target, { recursive: true });
+    const file = path.join(target, 'studio.sqlite');
+    await db.backup(file);
+    const docs = path.join(root, 'workspaces');
+    if (fs.existsSync(docs)) { fs.rmSync(path.join(target, 'workspaces'), { recursive: true, force: true }); fs.cpSync(docs, path.join(target, 'workspaces'), { recursive: true }); }
+    const check = checkFile(file);
+    if (check !== 'ok') throw Error(`Today's backup failed its check (${check})`);
+    const autos = entries(dir).filter(e => e.isDirectory() && /^auto-\d{4}-\d{2}-\d{2}$/.test(e.name)).map(e => e.name).sort().reverse();
+    let removed = 0;
+    autos.forEach((name, i) => {
+        if (i < 7) return;
+        const d = new Date(name.slice(5) + 'T12:00:00Z');
+        if (d.getUTCDay() === 0 && now - d < 29 * 86400000) return;
+        fs.rmSync(path.join(dir, name), { recursive: true, force: true }); removed++;
+    });
+    return { name: `auto-${day}`, kept: autos.length - removed, removed };
+}

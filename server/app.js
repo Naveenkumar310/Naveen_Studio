@@ -8,15 +8,16 @@ import { fileURLToPath } from 'node:url';
 import { createStore } from './store.js';
 import { projectManagement } from './projects.js';
 import { drawerManagement } from './drawer.js';
-import { autoUpdater, validTime } from './auto-update.js';
+import { autoUpdater, validTime, runReporter, dayKey } from './auto-update.js';
 import { skillsManagement } from './skills.js';
 import { pinLock } from './lock.js';
-import { morningPull } from './morning-pull.js';
+import { morningPull, morningJob, readSettings as morningSettings, readJSON, writeJSON, morningPaths } from './morning-pull.js';
 import { memoryNotes } from './memory.js';
 import { flowcharts as flowchartFiles } from './flowcharts.js';
 import { everywhere } from './everywhere.js';
 import { migrate } from './migrate.js';
-import { listBackups, requestRestore, lastRestore } from './restore.js';
+import { listBackups, requestRestore, lastRestore, autoBackup } from './restore.js';
+import { jobEngine, dailyDue, auditLog, approvals } from './jobs.js';
 import { eventLog } from './events.js';
 import { sourcesManagement } from './sources.js';
 import { coreService } from './mac.js';
@@ -56,6 +57,12 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     sources = sourcesManagement({ db, root, codeRoot, port, home, events });
     const core = service || coreService({ root, codeRoot, port });
     const quit = exit || (() => { stop(); process.exit(0); });
+    // Phase 3: every action outside My Studio's own data is written down; things waiting for the owner go to Needs you.
+    const audit = auditLog(db);
+    const asks = approvals(db);
+    const engine = jobEngine({ db, audit, asks, settingsFile: path.join(root, 'system/configurations/automations.json') });
+    // The engine runs the morning check only in the background copy (Start at login); otherwise the separate timer does.
+    const byEngine = () => core.managed;
     /** A report is stored by drawer.js; a report that reached a project is also an event. */
     const fileReport = (result, workspace = undefined) => {
         const s = result?.snapshot && db.prepare('SELECT workspace, project, summary, branch FROM snapshots WHERE id=?').get(result.snapshot);
@@ -157,7 +164,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const sync = { schema: schema.to, paused: config.paused, interval: config.interval, lastScan: null, error: null, outbox: null, reporter: `node "${path.join(codeRoot, 'bin/studio-report.mjs')}"`, autoUpdate: autoSettings };
     const saveConfig = () => fs.writeFileSync(configPath, JSON.stringify({ paused: sync.paused, interval: sync.interval, autoUpdate: autoSettings }));
     const auto = autoUpdater({ db, root, port, settings: autoSettings, save: saveConfig });
-    const morning = morningPull({ root, db, codeRoot, onEvent: e => events.record({ source: 'morning', actor: 'you', ...e }), ...(morningAgent ? { agent: morningAgent } : {}), ...(morningActions ? { actions: morningActions } : {}) });
+    const morning = morningPull({ root, db, codeRoot, engine: byEngine, onEvent: e => { events.record({ source: 'morning', actor: 'you', ...e }); if (e.kind !== 'morning.skip') audit('you', e.kind === 'morning.merge' ? 'merged from GitHub' : 'pulled from GitHub', e.folder, e.subject); }, ...(morningAgent ? { agent: morningAgent } : {}), ...(morningActions ? { actions: morningActions } : {}) });
     const memory = memoryNotes({ claudeDirs, home });
 
     function importOutbox() {
@@ -190,8 +197,73 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
             .on('all', () => scan()).on('error', e => { sync.error = e.message; })
         : null;
     if (watch) schedule();
-    // Evening auto-update: checked once a minute; runs once per day after the chosen time.
-    const autoTimer = watch ? setInterval(() => { if (auto.due()) auto.runAll().catch(e => { sync.error = e.message; }); }, 60000) : null;
+    // The jobs (docs/AUTOMATIONS.md §2). The engine checks them every 15 seconds; Settings and Automations show them.
+    const agentFile = morningPaths(root).agent;
+    engine.register({
+        id: 'morning', label: 'Morning check', about: 'Checks GitHub for every linked folder and texts you the counts. Nothing changes until you choose.',
+        schedule: () => { const m = morningSettings(root); return !m.enabled ? 'Off — switch Morning Pull on in Settings' : byEngine() ? `Every day at ${m.time}` : `Every day at ${m.time}, by the separate Mac timer`; },
+        due: (j, t) => { const m = morningSettings(root); return byEngine() && m.enabled ? dailyDue(m.time, readJSON(agentFile, {}).lastScheduledDay, t) : null; },
+        done: t => writeJSON(agentFile, { ...readJSON(agentFile, {}), lastScheduledDay: dayKey(t) }),
+        canRun: () => morningSettings(root).enabled,
+        timeout: 40 * 60000, run: ({ now, signal }) => morningJob({ root, db, now, signal }),
+    });
+    engine.register({
+        id: 'evening-update', label: 'Evening update', about: 'Every linked folder that has not reported today sends a fresh report.',
+        schedule: () => autoSettings.enabled ? `Every day at ${autoSettings.time}` : 'Off — switch it on in Settings',
+        due: (j, t) => autoSettings.enabled ? dailyDue(autoSettings.time, autoSettings.lastDay, t) : null,
+        done: t => { autoSettings.lastDay = dayKey(t); saveConfig(); },
+        timeout: 60 * 60000,
+        run: async ({ now, input }) => {
+            const r = await auto.runAll(now, { force: input?.force === true });
+            if (r.busy) throw Error('An update was already running');
+            if (r.failed.length && !r.updated) throw Error(`${r.failed.length} folder${r.failed.length === 1 ? '' : 's'} failed: ${r.failed[0].error}`);
+            return { summary: `${r.updated} updated · ${r.skipped} had already reported · ${r.failed.length} failed` };
+        },
+    });
+    engine.register({
+        id: 'backup', label: 'Backup', about: 'A checked copy of the database and documents. Seven daily and four weekly copies are kept.',
+        schedule: () => 'Every day after 2:00, or when the Mac is next awake',
+        due: (j, t) => j.last_day !== dayKey(t) && t.getHours() >= 2 ? 'run' : null,
+        timeout: 10 * 60000,
+        run: async ({ now }) => { const r = await autoBackup({ db, root, now }); engine.tidy(); return { summary: `Saved and checked · ${r.kept} daily ${r.kept === 1 ? 'copy' : 'copies'} kept${r.removed ? `, ${r.removed} older removed` : ''}` }; },
+    });
+    engine.register({
+        id: 'day-summary', label: 'Day summary', about: 'At the end of the day, one line per workspace for Replay and the weekly summary.',
+        schedule: () => 'Every day at 23:30',
+        due: (j, t) => dailyDue('23:30', j.last_day, t),
+        run: async ({ now }) => {
+            const start = new Date(now); start.setHours(0, 0, 0, 0);
+            let n = 0;
+            for (const w of db.prepare("SELECT id FROM workspaces WHERE archived=''").all()) {
+                const list = events.list(w.id, { since: start.toISOString(), limit: 1000 }).filter(e => e.kind !== 'tool.used' && e.kind !== 'day.summary');
+                if (!list.length) continue;
+                const sessions = new Set(list.filter(e => e.payload.session).map(e => e.actor + e.payload.session)).size;
+                const reports = list.filter(e => e.kind === 'report.received').length, decisions = list.filter(e => e.kind.startsWith('morning.')).length;
+                const say = (k, one) => k ? `${k} ${one}${k === 1 ? '' : 's'}` : '';
+                events.record({ source: 'jobs', kind: 'day.summary', workspace: w.id, subject: [say(sessions, 'agent session'), say(reports, 'report'), say(decisions, 'Morning decision')].filter(Boolean).join(' · ') || say(list.length, 'event'), payload: { sessions, reports, decisions, events: list.length }, dedupe: `day:${w.id}:${dayKey(now)}` });
+                n++;
+            }
+            return { summary: n ? `${n} workspace${n === 1 ? '' : 's'} summarised` : 'Nothing happened today' };
+        },
+    });
+    engine.register({
+        id: 'session-report', label: 'Session reports', about: 'When a connected agent session ends, its project folder sends a fresh report.', manual: false,
+        schedule: () => 'After each connected agent session ends',
+        triggers: ['session.end'], wants: e => !!e.workspace && typeof e.payload.folder === 'string',
+        run: async ({ input, signal }) => {
+            const folder = String(input.payload.folder);
+            const link = db.prepare('SELECT * FROM repo_links').all().filter(l => folder === l.path || folder.startsWith(l.path.replace(/\/+$/, '') + '/')).sort((a, b) => b.path.length - a.path.length)[0];
+            if (!link) return { summary: 'That folder is not linked to a project' };
+            if (db.prepare('SELECT 1 FROM snapshots WHERE repo=? AND created>=?').get(link.path, new Date(Date.now() - 10 * 60000).toISOString())) return { summary: `${link.name} had just reported` };
+            await runReporter(link.path, { root, port, source: 'session-end', signal });
+            return { summary: `Reported ${link.name}` };
+        },
+    });
+    engine.recover();
+    const stopEvents = events.onAny(e => engine.onEvent(e));
+    const engineTimer = watch ? setInterval(() => engine.check(), 15000) : null;
+    // The background copy took over the morning check: the separate timer is no longer needed.
+    if (watch && byEngine()) morning.dropTimer().then(done => done && audit('studio', 'removed the separate Morning Pull timer', 'local.mystudio.morning-pull', 'the morning check now runs inside My Studio')).catch(() => { });
     scan();
 
     const workspaceList = () => db.prepare('SELECT id, name, archived FROM workspaces').all().map(w => ({ id: w.id, name: w.name, archived: !!w.archived }));
@@ -224,8 +296,25 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         res.json({ ...sync, autoRunning: auto.isRunning() });
     });
     app.post('/api/auto-update/run', async (req, res, next) => {
-        try { res.json(await auto.runAll(new Date(), { force: req.body?.force === true })); } catch (e) { next(e); }
+        try { await engine.start('evening-update', { trigger: 'manual', input: { force: req.body?.force === true } }); res.json(autoSettings.lastResult); } catch (e) { next(e); }
     });
+    // Automations (server/jobs.js): every job, its history, pause, run now, and Quiet mode.
+    const automations = () => ({ quiet: engine.isQuiet(), jobs: engine.list() });
+    app.get('/api/automations', (req, res) => res.json(automations()));
+    app.post('/api/automations/quiet', (req, res) => { engine.setQuiet(req.body?.quiet === true); res.json(automations()); });
+    app.get('/api/automations/:id/runs', (req, res) => res.json(engine.runs(req.params.id, Number(req.query.limit) || 20)));
+    app.post('/api/automations/:id/pause', (req, res, next) => { try { engine.setPaused(req.params.id, req.body?.paused === true); res.json(automations()); } catch (e) { next(e); } });
+    app.post('/api/automations/:id/run', (req, res, next) => {
+        const job = engine.list().find(j => j.id === req.params.id);
+        if (!job) return next(Object.assign(Error('Unknown job'), { status: 404 }));
+        if (!job.manual) return next(Object.assign(Error('This job runs only after its event'), { status: 400 }));
+        if (engine.isQuiet()) return next(Object.assign(Error('Quiet mode is on'), { status: 409 }));
+        if (job.running) return next(Object.assign(Error('Already running'), { status: 409 }));
+        engine.start(job.id, { trigger: 'manual' }).catch(() => { });
+        audit('you', 'ran a job now', job.label);
+        res.json(automations());
+    });
+    app.get('/api/approvals', (req, res) => res.json(asks.list(String(req.query.workspace || ''))));
     // All Projects: every workspace at once, read-only.
     app.get('/api/all', (req, res) => res.json(all.state(req.query.days)));
     app.get('/api/all/docs', (req, res) => res.json(all.docs()));
@@ -302,7 +391,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     // One-click restore: check the backup, leave a request, restart; the new process restores before opening the database.
     app.post('/api/backups/:name/restore', localOnly, (req, res, next) => {
         if (!core.managed) return res.status(409).json({ error: 'Restoring from here needs Start at login, so My Studio can restart itself. Or stop My Studio and run node bin/studio-restore.mjs.' });
-        try { requestRestore(root, req.params.name); } catch (e) { return next(e); }
+        try { requestRestore(root, req.params.name); audit('you', 'asked to restore a backup', req.params.name); } catch (e) { return next(e); }
         res.json({ ok: true, restarting: true });
         setTimeout(quit, 300);
     });
@@ -311,9 +400,12 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.get('/api/service', (req, res) => res.json(serviceStatus()));
     app.post('/api/service', localOnly, async (req, res, next) => {
         try {
-            if (req.body?.enabled === true) { if (!core.installed()) await core.install(); return res.json(serviceStatus()); }
+            if (req.body?.enabled === true) { if (!core.installed()) { await core.install(); audit('you', 'turned Start at login on', 'local.mystudio.core'); } return res.json(serviceStatus()); }
             if (req.body?.enabled === false) {
                 const self = core.managed;
+                // The separate timer takes the morning check back before the background copy stops.
+                await morning.fallbackTimer().catch(() => { });
+                audit('you', 'turned Start at login off', 'local.mystudio.core');
                 res.json({ installed: false, managed: self, stopping: self });
                 return void setTimeout(() => core.uninstall().catch(() => { }), self ? 300 : 0);
             }
@@ -327,8 +419,8 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     });
     // Claude Code and Codex: which are on this Mac, which are connected; connecting adds My Studio's hook entries.
     app.get('/api/sources', (req, res) => res.json(sources.overview()));
-    app.post('/api/sources/:id/connect', localOnly, (req, res, next) => { try { res.json(sources.connect(req.params.id)); } catch (e) { next(e); } });
-    app.post('/api/sources/:id/disconnect', localOnly, (req, res, next) => { try { res.json(sources.disconnect(req.params.id)); } catch (e) { next(e); } });
+    app.post('/api/sources/:id/connect', localOnly, (req, res, next) => { try { const o = sources.connect(req.params.id); audit('you', 'connected a source', o.sources.find(s => s.id === req.params.id)?.label || req.params.id, 'hook entry added to its settings'); res.json(o); } catch (e) { next(e); } });
+    app.post('/api/sources/:id/disconnect', localOnly, (req, res, next) => { try { const o = sources.disconnect(req.params.id); audit('you', 'disconnected a source', req.params.id, 'hook entry removed'); res.json(o); } catch (e) { next(e); } });
     app.post('/api/backup', (req, res, next) => {
         const target = path.join(root, 'backups', `studio-${Date.now()}`);
         try {
@@ -351,9 +443,11 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
 
     function stop() {
         clearInterval(timer);
-        clearInterval(autoTimer);
+        clearInterval(engineTimer);
+        engine.stop();
+        stopEvents();
         watcher?.close();
         db.close();
     }
-    return { app, store, drawer, key, stop };
+    return { app, store, drawer, key, stop, engine };
 }

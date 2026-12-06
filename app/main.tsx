@@ -3,7 +3,7 @@ import { Component, useState, useEffect, useRef, type FormEvent, type ReactNode 
 import { createRoot } from 'react-dom/client';
 import {
     Search, X, ArrowRight, Check, Circle, Clock, FileText, Folder, Sun, RefreshCw, Pause, Play, Shield, Bot, Layers, Copy,
-    LayoutDashboard, Archive, ListChecks, BookOpen, Settings as SettingsIcon, Code, Plus, CircleHelp, Wand2, Sunrise, Brain, House, History
+    LayoutDashboard, Archive, ListChecks, BookOpen, Settings as SettingsIcon, Code, Plus, CircleHelp, Wand2, Sunrise, Brain, House, History, CalendarClock
 } from 'lucide-react';
 import guide from '../docs/GUIDE.md?raw';
 import SafeMarkdown from './SafeMarkdown';
@@ -13,6 +13,7 @@ import { Overview } from './Overview';
 import { TaskHome } from './Tasks';
 import { SkillsPage } from './Skills';
 import { Home, ReplayDay } from './Home';
+import { AutomationsPage } from './Automations';
 import { AllProjects } from './AllProjects';
 import { TopBar, SpacesSheet, type Space } from './Spaces';
 import { MorningPage } from './Morning';
@@ -27,7 +28,7 @@ import './glow.css';
 import './sky.css';
 import './home.css';
 
-type Page = 'Today' | 'Replay' | 'Projects' | 'Morning' | 'Tasks' | 'Library' | 'Skills' | 'Memory' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
+type Page = 'Today' | 'Replay' | 'Automations' | 'Projects' | 'Morning' | 'Tasks' | 'Library' | 'Skills' | 'Memory' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
 type Form = { kind: 'project'; item?: Project } | { kind: 'task'; project: string; item?: Task; status?: string } | { kind: 'workspace' };
 type AutoResult = { at: string; updated: number; skipped: number; failed: { name: string; error: string }[] };
 type Sync = {
@@ -39,7 +40,7 @@ const SPACES: [Page, typeof LayoutDashboard, string, string][] = [
     ['Today', House, 'What needs you', 'Home'], ['Replay', History, 'Day by day, charts', 'Home'],
     ['Projects', Archive, 'All workspaces', 'Projects'], ['Morning', Sunrise, 'GitHub each morning', 'Projects'], ['Tasks', ListChecks, 'To do, all projects', 'Projects'],
     ['Library', BookOpen, 'Your documents', 'Knowledge'], ['Memory', Brain, 'Claude’s notes', 'Knowledge'], ['Skills', Wand2, 'Claude skills', 'Knowledge'],
-    ['AI Agents', Bot, 'Not connected', 'Studio'], ['Workspaces', Layers, 'Switch or add', 'Studio'], ['Settings', SettingsIcon, 'PIN, sources, backups', 'Studio'],
+    ['Automations', CalendarClock, 'What runs by itself', 'Studio'], ['AI Agents', Bot, 'Not connected', 'Studio'], ['Workspaces', Layers, 'Switch or add', 'Studio'], ['Settings', SettingsIcon, 'PIN, sources, backups', 'Studio'],
     ['Guide', CircleHelp, 'How it works', 'Studio'], ['Developer Tools', Code, 'Files and commands', 'Studio'],
 ];
 const allPages: Page[] = SPACES.map(([p]) => p);
@@ -228,7 +229,8 @@ function App() {
                     {page === 'Morning' && <MorningPage onPending={pending => setMorning(x => ({ ...x, pending }))} openSettings={() => { go('Settings'); setTimeout(() => document.getElementById('morning-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} />}
                     {page === 'Memory' && <MemoryPage />}
                     {page === 'Today' && <Home workspace={workspace} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')}
-                        openMorning={() => go('Morning')} openGuide={() => go('Guide')} openReplay={() => go('Replay')} />}
+                        openMorning={() => go('Morning')} openGuide={() => go('Guide')} openReplay={() => go('Replay')} openAutomations={() => go('Automations')} />}
+                    {page === 'Automations' && <><PageHead title="Automations" description="What My Studio does by itself, and how each run went." /><AutomationsPage notify={setNotice} /></>}
                     {page === 'Replay' && <><PageHead title="Replay" description={`What happened in ${workspaceName}, day by day.`} />
                         <ReplayDay workspace={workspace} data={data} />
                         <Overview embedded workspace={workspace} workspaceName={workspaceName} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')} notify={setNotice} /></>}

@@ -107,8 +107,8 @@ function WeekBars({ events, end }: { events: StudioEvent[]; end: Date }) {
         <i style={{ height: 6 + n[i] / max * 52 }} /><span>{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>)}</div>;
 }
 
-export function Home({ workspace, data, openProject, openInbox, openTasks, openMorning, openGuide, openReplay }: {
-    workspace: string; data: StudioState;
+export function Home({ workspace, data, openProject, openInbox, openTasks, openMorning, openGuide, openReplay, openAutomations }: {
+    workspace: string; data: StudioState; openAutomations: () => void;
     openProject: (id: string) => void; openInbox: () => void; openTasks: () => void; openMorning: () => void; openGuide: () => void; openReplay: () => void;
 }) {
     const [activity, setActivity] = useState<Activity | null>(null);
@@ -127,11 +127,15 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     const stamp = data.drawer.map(s => s.reported).sort().at(-1) || '';
     useEffect(() => { let alive = true; api(`/w/${workspace}/activity?days=30`).then(a => alive && setActivity(a)).catch(() => { }); return () => { alive = false; }; }, [workspace, stamp]);
     useEffect(() => { let alive = true; api('/morning').then(m => alive && setMorning(m)).catch(() => { }); return () => { alive = false; }; }, [stamp]);
+    // Things the engine is waiting on you for (a job that stopped after three failures).
+    const [asks, setAsks] = useState<{ id: string; subject: string; payload: { error?: string } }[]>([]);
+    useEffect(() => { let alive = true; api(`/approvals?workspace=${workspace}`).then(a => alive && setAsks(a)).catch(() => { }); return () => { alive = false; }; }, [workspace, stamp]);
     const name = useMemo(() => { const m = new Map(data.projects.map(p => [p.id, p.name])); return (id: string) => m.get(id) || ''; }, [data.projects]);
 
     // Needs you: things only the owner can do, most time-sensitive first; each row has one action.
     const needs = useMemo(() => {
         const rows: { key: string; ini: string; title: string; line: string; action: string; run: () => void }[] = [];
+        for (const a of asks) rows.push({ key: 'ask' + a.id, ini: '!', title: a.subject, line: a.payload.error || 'Waiting for you in Automations', action: 'Open', run: openAutomations });
         if (morning && morning.pending > 0) rows.push({ key: 'morning', ini: '↓', title: `Decide on ${count(morning.pending, 'folder')}`, line: 'GitHub has new work · nothing changes until you choose', action: 'Decide', run: openMorning });
         for (const s of [...data.drawer].sort((a, b) => (b.unpushed ?? 0) - (a.unpushed ?? 0) || b.dirty - a.dirty)) {
             const n = name(s.project); if (!n) continue;
@@ -142,7 +146,7 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
         const late = data.tasks.filter(t => overdue(t.due, t.status));
         if (late.length) rows.push({ key: 'late', ini: '!', title: late.length === 1 ? 'One task is overdue' : `${late.length} tasks are overdue`, line: late.slice(0, 2).map(t => t.title).join(' · '), action: 'Tasks', run: openTasks });
         return rows;
-    }, [data, morning, name]);
+    }, [data, morning, name, asks]);
 
     // The project that moved last, with its real screenshot when it has one.
     const latest = useMemo(() => {

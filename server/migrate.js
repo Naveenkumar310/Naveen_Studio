@@ -35,6 +35,25 @@ export const MIGRATIONS = [
                 status TEXT NOT NULL DEFAULT 'active', granted_at TEXT NOT NULL, revoked_at TEXT NOT NULL DEFAULT '', last_event_at TEXT NOT NULL DEFAULT '',
                 UNIQUE(kind, location));`)
     },
+    {
+        // Phase 3: the job engine (server/jobs.js), things waiting for the owner, and a record of every action.
+        version: 4, name: 'jobs, approvals and audit log', up: db => db.exec(`
+            CREATE TABLE IF NOT EXISTS jobs (
+                id TEXT PRIMARY KEY, kind TEXT NOT NULL, workspace TEXT NOT NULL DEFAULT '', label TEXT NOT NULL,
+                paused TEXT NOT NULL DEFAULT '', paused_reason TEXT NOT NULL DEFAULT '', failures INTEGER NOT NULL DEFAULT 0,
+                retry_at TEXT NOT NULL DEFAULT '', last_day TEXT NOT NULL DEFAULT '', last_run TEXT NOT NULL DEFAULT '');
+            CREATE TABLE IF NOT EXISTS job_runs (
+                id INTEGER PRIMARY KEY, job TEXT NOT NULL, workspace TEXT NOT NULL DEFAULT '', attempt INTEGER NOT NULL DEFAULT 1,
+                trigger TEXT NOT NULL DEFAULT 'schedule', status TEXT NOT NULL, started TEXT NOT NULL, finished TEXT NOT NULL DEFAULT '',
+                summary TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '');
+            CREATE INDEX IF NOT EXISTS job_runs_job ON job_runs(job, started);
+            CREATE TABLE IF NOT EXISTS approvals (
+                id TEXT PRIMARY KEY, workspace TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, subject TEXT NOT NULL, payload TEXT NOT NULL DEFAULT '{}',
+                requested_by TEXT NOT NULL DEFAULT '', requested_at TEXT NOT NULL, decision TEXT NOT NULL DEFAULT '', decided_at TEXT NOT NULL DEFAULT '');
+            CREATE TABLE IF NOT EXISTS audit_log (
+                id INTEGER PRIMARY KEY, at TEXT NOT NULL, actor TEXT NOT NULL, workspace TEXT NOT NULL DEFAULT '',
+                action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', result TEXT NOT NULL DEFAULT '');`)
+    },
 ];
 
 const OWNER_DATA = ['projects', 'tasks', 'documents', 'snapshots', 'repo_links'];

@@ -121,7 +121,38 @@ export function tidy(root, now = new Date()) {
 }
 
 /** What the app uses: today's check and decisions, actions per folder, and the settings (which install or remove the timer). */
-export function morningPull({ root, db, codeRoot, agent = launchAgent({ root, codeRoot }), now = () => new Date(), actions = { pull, merge, inspect }, onEvent = () => { } }) {
+/**
+ * The daily morning check as a job of the engine (server/jobs.js), used while My Studio runs by itself (Start at
+ * login). Same steps as bin/studio-morning.mjs --scheduled, which the LaunchAgent runs otherwise: mark the day
+ * first (so a second wake-up never sends a second text), check with retries, send the counts-only text, tidy up.
+ */
+export async function morningJob({ root, db, now = new Date(), signal, send = sendText }) {
+    const p = morningPaths(root), s = readSettings(root);
+    fs.mkdirSync(p.dir, { recursive: true });
+    writeJSON(p.agent, { ...readJSON(p.agent, {}), lastScheduledDay: dayKey(now) });
+    let check = null, lastError = null;
+    for (let attempt = 0; attempt < 3 && !check && !signal?.aborted; attempt++) {
+        try { check = await runCheck({ root, folders: watchedFolders(db), now, retries: 3, retryDelay: 30000 }); }
+        catch (e) {
+            lastError = e;
+            if (e.status !== 409) break;
+            await new Promise(r => setTimeout(r, 60000));   // a check from the app is running; use its result
+            check = readJSON(p.check(dayKey(now)), null);
+        }
+    }
+    if (!check) { writeJSON(p.agent, { ...readJSON(p.agent, {}), lastScheduledDay: '' }); throw lastError || Error('The check did not finish'); }
+    if (signal?.aborted) return { summary: `${check.folders.length} folders checked; no text (stopped)` };
+    let sent = 'no number set, so no text';
+    if (s.phone) {
+        try { await send(s.phone, messageText(check)); sent = 'text sent'; writeJSON(p.agent, { ...readJSON(p.agent, {}), lastSend: { at: new Date().toISOString(), ok: true, kind: 'morning' } }); }
+        catch (e) { writeJSON(p.agent, { ...readJSON(p.agent, {}), lastSend: { at: new Date().toISOString(), ok: false, kind: 'morning', error: e.message } }); throw Object.assign(Error('Checked, but the text failed: ' + e.message), { permanent: /not allowed|not signed in/i.test(e.message) }); }
+    }
+    tidy(root, now);
+    const pending = pendingCount(check, readJSON(p.decisions(dayKey(now)), {}));
+    return { summary: `${check.folders.length} folders checked · ${pending ? `${pending} to decide` : 'nothing to decide'} · ${sent}` };
+}
+
+export function morningPull({ root, db, codeRoot, agent = launchAgent({ root, codeRoot }), now = () => new Date(), actions = { pull, merge, inspect }, onEvent = () => { }, engine = () => false }) {
     const p = morningPaths(root);
     let checking = null, checkError = null, progress = null;
     const busy = new Set();
@@ -133,7 +164,7 @@ export function morningPull({ root, db, codeRoot, agent = launchAgent({ root, co
     function status() {
         const s = readSettings(root), t = today(), a = readJSON(p.agent, {});
         return {
-            settings: { ...s, installed: agent.installed() }, day: t.day, check: t.check, decisions: t.decisions,
+            settings: { ...s, installed: engine() ? s.enabled : agent.installed(), byEngine: engine() }, day: t.day, check: t.check, decisions: t.decisions,
             checking: !!checking, progress, checkError, busy: [...busy], lastSend: a.lastSend || null, lastRunDay: a.lastScheduledDay || '',
             pending: t.check ? pendingCount(t.check, t.decisions) : 0, message: t.check ? messageText(t.check) : '', whatsappApp: whatsappInstalled()
         };
@@ -183,7 +214,12 @@ export function morningPull({ root, db, codeRoot, agent = launchAgent({ root, co
         if (patch.phone !== undefined) s.phone = cleanRecipient(patch.phone);
         if (patch.time !== undefined) { if (!validTime(patch.time)) throw Object.assign(Error('Invalid time'), { status: 400 }); s.time = patch.time; }
         if (patch.enabled !== undefined) s.enabled = patch.enabled === true;
-        if (s.enabled && (patch.enabled !== undefined || patch.time !== undefined || !agent.installed())) {
+        if (engine()) {
+            // My Studio runs by itself, so its job engine does the morning check; the separate timer is not needed.
+            const a = readJSON(p.agent, {});
+            if (s.enabled && (patch.enabled !== undefined || patch.time !== undefined) && pastTime(s.time, now()) && a.lastScheduledDay !== dayKey(now())) writeJSON(p.agent, { ...a, lastScheduledDay: dayKey(now()) });
+            if (agent.installed()) await agent.uninstall();
+        } else if (s.enabled && (patch.enabled !== undefined || patch.time !== undefined || !agent.installed())) {
             // The timer also runs when it is loaded. If today's time has already passed, count today as done,
             // so switching on (or moving the time) does not send a text straight away.
             const a = readJSON(p.agent, {});
@@ -197,7 +233,13 @@ export function morningPull({ root, db, codeRoot, agent = launchAgent({ root, co
     async function test() {
         const s = readSettings(root);
         if (!s.phone) throw Object.assign(Error('Add your number first'), { status: 400 });
-        if (!s.enabled || !agent.installed()) throw Object.assign(Error('Switch Morning Pull on first'), { status: 400 });
+        if (!s.enabled || (!engine() && !agent.installed())) throw Object.assign(Error('Switch Morning Pull on first'), { status: 400 });
+        if (engine()) {
+            // Sent by the same background process that sends every morning, so macOS asks about Messages for it.
+            try { await sendText(s.phone, TEST_TEXT); writeJSON(p.agent, { ...readJSON(p.agent, {}), lastSend: { at: now().toISOString(), ok: true, kind: 'test' } }); }
+            catch (e) { writeJSON(p.agent, { ...readJSON(p.agent, {}), lastSend: { at: now().toISOString(), ok: false, kind: 'test', error: e.message } }); throw Object.assign(e, { status: 400 }); }
+            return status();
+        }
         writeJSON(p.request, { action: 'test', at: now().toISOString() });
         await agent.kick();
         return status();
@@ -206,7 +248,18 @@ export function morningPull({ root, db, codeRoot, agent = launchAgent({ root, co
         const t = today();
         return { day: t.day, checked: !!t.check, checking: !!checking, pending: t.check ? pendingCount(t.check, t.decisions) : 0 };
     }
-    return { status, summary, startCheck, act, update, test, isChecking: () => !!checking };
+    /** Start at login turned off: the separate timer takes the morning check back (if Morning Pull is on). */
+    async function fallbackTimer() {
+        const s = readSettings(root);
+        if (!s.enabled || agent.installed()) return false;
+        const a = readJSON(p.agent, {});
+        if (pastTime(s.time, now()) && a.lastScheduledDay !== dayKey(now())) writeJSON(p.agent, { ...a, lastScheduledDay: dayKey(now()) });
+        await agent.install(s.time);
+        return true;
+    }
+    /** The engine took over: remove the separate timer. */
+    async function dropTimer() { if (!agent.installed()) return false; await agent.uninstall(); return true; }
+    return { status, summary, startCheck, act, update, test, fallbackTimer, dropTimer, isChecking: () => !!checking };
 }
 
 export { sendText };

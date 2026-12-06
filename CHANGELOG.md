@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — studio-os Phase 3: one scheduler (2026-12-06, branch `studio-os`)
+
+**Automations.** One scheduler inside My Studio runs everything that happens by itself, with a history of every run. New page Studio → **Automations**: each job with its schedule, what happened last time, **Run now**, **Pause** and its history, and **Quiet mode**, which stops everything at once. A failed run is tried again after 1, 5 and 30 minutes; after three failures in a row the job pauses and shows in Home's **Needs you**. A run missed while the Mac slept runs once when it wakes, if it is less than 12 hours late; a run cut off by a restart counts as failed and is tried again.
+
+**The jobs.** Morning check (now inside My Studio while it runs from login; the separate Mac timer is removed, and comes back if Start at login is turned off), Evening update, a daily **Backup** (checked; 7 daily and 4 weekly copies kept), a **Day summary** per workspace at 23:30, and a **report after each agent session** ends.
+
+**Safety.** One git guard: My Studio never pushes, commits, rebases or resets, and only your own Pull or Merge press can merge. Actions outside My Studio's own data are written to an audit log. Nine new unit tests (96); `npm test` stops any test that hangs.
+
 ## Unreleased — studio-os Phase 2: the Briefing home (2026-12-06, branch `studio-os`)
 
 **Home.** The home page is now variation 1 "Briefing" (`docs/concepts/home-os.html`). One sentence over the blue light (the sky in light mode) says what matters — how many things need you and which project moved — with a line saying where it came from. Below it: **Needs you**, one row per thing only you can do (decide on Morning Pull, push or commit, file a new folder, overdue tasks), each with one button; **Continue**, the projects you last worked on; the **project that moved last** with its real screenshot; and **the day on a line** you can drag, click or step through with the arrow keys (Day / Week). New session events appear as they happen. Anything without data is left out; a first day shows one sentence and one button. The sentence is put together from your data, not written by a model.

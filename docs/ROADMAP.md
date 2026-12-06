@@ -30,9 +30,11 @@ The master plan turns My Studio into a local personal AI system. Read `docs/AUDI
 - **Accept when:** screenshots at 375, 768 and 1440 px, dark and light, on real data, are approved by the owner. With an empty database no heading or empty box shows. Home's first paint is under 1 second from the built app. No console errors. Everything works by keyboard; reduced motion is respected.
 
 ### Phase 3 — Job engine and automations (about 2 weeks)
-- [ ] `jobs`, `job_runs`, `approvals`, `grants`, `audit_log`; an Automations page with history, pause and Quiet mode.
-- [ ] Morning Pull and the evening update become jobs; the Morning LaunchAgent is removed (the rollback reinstalls it). Morning preparation, session reports, daily replay (without AI), maintenance. GitHub checks with a read-only token per workspace via the Keychain helper.
-- [ ] Remote access per decision D6 (Tailscale or Cloudflare Access, plus a passkey).
+- [x] `jobs`, `job_runs`, `approvals`, `audit_log` (schema version 4) and the engine (`server/jobs.js`); an Automations page (Studio → Automations) with history, Run now, Pause and Quiet mode. Jobs stopped after three failures appear in Home's Needs you.
+- [x] Jobs: Morning check (inside My Studio while it runs at login; the separate timer is removed then and comes back when Start at login is turned off), Evening update, Backup (7 daily, 4 weekly, checked), Day summary (one line per workspace at 23:30), Session reports (after an agent session ends). A git guard in `server/morning.js`: nothing pushes, commits, rebases or resets; a merge only for the owner's press.
+- [ ] GitHub checks with a read-only token per workspace through a Keychain helper (`grants` table then). Needs the owner to create the tokens.
+- [ ] Remote access per decision D6: Tailscale plus a passkey. Needs Tailscale installed and signed in on the Mac and the phone.
+- **Checked 6 Dec:** 96 unit tests (kill half-way → failed and retried; three failures → paused + Needs you; slept through 9:00 → once on wake, 13 h late → skipped; Quiet mode stops runs in well under 5 s, even a run that ignores the stop; push/commit/rebase refused and no commit made), 7 browser tests. On the owner's Mac: schema 4 (copy in `backups/pre-v4-…`), first backup done and checked, the morning timer removed and audited; today's text is not repeated (the day was already marked).
 - **Accept when:** a run killed half-way is marked failed and retried by the policy. Three failures pause the job and show it in Needs you. Sleeping through 9:00 runs the job once on wake (simulated clock). Quiet mode stops every job within 5 seconds. No job path can commit, push or merge on a remote (adapter refusal test). Tokens never appear in logs, job output or the process list. Without the second factor, the remote address shows nothing but the sign-in.
 
 ### Phase 4 — Memory (about 2 weeks)

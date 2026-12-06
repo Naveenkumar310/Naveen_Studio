@@ -78,6 +78,10 @@ Under **Spaces → Memory**: the notes Claude Code keeps on this Mac (`~/.claude
 
 A report contains: branch, latest commit, commits since the last report, unpushed and uncommitted counts, version, stack, copies of the project’s docs, deploy links, and a screenshot of the live link. Live links are shown only when a project has one — from its own README or handoff note, from Cloudflare deploy output, or added by you.
 
+## 8b. Automations
+
+Studio → **Automations** lists what My Studio does by itself: the Morning check, the Evening update, a daily Backup, the Day summary and a report after each agent session. Each shows when it runs and how the last run went; **Run now** starts it, **Pause** stops it until you resume, and **History** lists the last runs. **Quiet mode** stops everything at once. If a job fails three times in a row it pauses and appears under **Needs you** on Home. My Studio never pushes, commits or merges by itself.
+
 ## 9. Tasks and Library
 
 - **Tasks:** every task in the workspace with Open, Due today, Overdue, Done and All filters.

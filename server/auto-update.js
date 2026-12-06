@@ -10,15 +10,20 @@ export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMont
 const midnight = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).toISOString();
 export const validTime = (t) => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 
-export function autoUpdater({ db, root, port, settings, save, run }) {
-    const report = run || ((repo, { screenshot, live }) => new Promise((resolve, reject) => {
-        const args = [reporter, '--repo', repo, '--source', 'auto-update', '--since', '7 days ago', '--data', root, '--api', `http://127.0.0.1:${port}`, '--json'];
+/** Runs the reporter for one linked folder (read-only), as the evening update and session reports do. */
+export function runReporter(repo, { root, port, source = 'auto-update', screenshot = false, live = '', signal } = {}) {
+    return new Promise((resolve, reject) => {
+        const args = [reporter, '--repo', repo, '--source', source, '--since', '7 days ago', '--data', root, '--api', `http://127.0.0.1:${port}`, '--json'];
         if (!screenshot) args.push('--no-screenshot'); else if (live) args.push('--screenshot', live);
-        execFile(process.execPath, args, { timeout: 180000 }, (error, stdout, stderr) => {
+        execFile(process.execPath, args, { timeout: 180000, signal }, (error, stdout, stderr) => {
             if (error) return reject(new Error((stderr || error.message).trim().split('\n').pop()));
             resolve(stdout);
         });
-    }));
+    });
+}
+
+export function autoUpdater({ db, root, port, settings, save, run }) {
+    const report = run || ((repo, { screenshot, live }) => runReporter(repo, { root, port, screenshot, live }));
     let running = false;
 
     function due(now = new Date()) {

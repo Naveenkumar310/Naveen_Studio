@@ -3,6 +3,10 @@
 
 
 
+
+## 2026-12-06 — Phase 3: the job engine
+
+Owner: "start Phase 3". Built `server/jobs.js` (engine, audit log, approvals; schema 4), five jobs in `server/app.js`, `morningJob` and engine mode in `server/morning-pull.js`, `runReporter` in `server/auto-update.js`, `autoBackup` in `server/restore.js`, the git guard in `server/morning.js`, `app/Automations.tsx`, and stopped jobs in Home's Needs you. Found and fixed on the way: a stuck run could not be stopped (now let go of on Quiet mode, timeout or shutdown). Verified: `npm test` 96/96, build, browser tests 7/7; Automations and Home checked on a throwaway copy at 1440 dark and 390 light. On the owner's Mac: schema 4, first backup done and checked, the separate morning timer removed (audited), today's text not repeated. Not done (owner steps first): GitHub checks with read-only tokens; Tailscale plus passkey for the phone.
 ## 2026-12-06 — Phase 2: the Briefing home
 
 Owner: "start Phase 2". Built `app/Home.tsx` + `app/home.css` (Home and Replay), four-place Spaces (`app/Spaces.tsx`, `app/main.tsx`), events by time window (`server/events.js`), Overview embedded in Replay; `app/Today.tsx` removed. Checked on throwaway copies through Vite (sample personal projects with a screenshot, an Inbox report, an overdue task and agent sessions; and an empty copy) at 390/768/1440 in dark and light: no console errors, no sideways scroll; fixed on the way: the glow's fade sat over the content, the phone column did not shrink, the hint was unreadable on clouds, reports showed twice in Replay. `npm test` 87/87, build, browser tests 7/7. The owner's background copy was rebuilt and restarted.

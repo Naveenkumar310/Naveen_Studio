@@ -1,6 +1,6 @@
 # Automations
 
-**Proposed for `studio-os`; nothing here is built yet.** Today there are two separate timers: Morning Pull (LaunchAgent, 9:00) and the evening update (`setInterval` in the service, 19:00, only while My Studio runs). Both move into one job engine inside `studio-core`, which runs at login (ARCHITECTURE.md §3).
+**Built (Phase 3, 6 Dec):** the engine (`server/jobs.js`) and five jobs — Morning check, Evening update, Backup, Day summary, Session reports — shown in Studio → Automations. **Still planned:** GitHub checks (need the owner's read-only tokens), learning reviews and weekly summary (Phases 5 and 8). While Start at login is on, the Morning check runs inside My Studio and its separate LaunchAgent is removed; turning Start at login off reinstalls it, so the check never stops.
 
 ## 1. Job engine
 

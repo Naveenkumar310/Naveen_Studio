@@ -15,7 +15,19 @@ const BASE_ENV = {
 };
 const SSH = 'ssh -o BatchMode=yes -o ConnectTimeout=15';
 
-export function git(cwd, args, { timeout = 30000, env = {} } = {}) {
+// What My Studio may ask git to do. Checking only reads (and fetches remote-tracking refs). Nothing ever pushes,
+// commits, rebases, resets or deletes; a merge happens only for the owner's own Pull or Merge press (owner: true).
+// Scheduled jobs reach git only through inspect(), which never passes owner, so a job cannot change a folder.
+const READ_ONLY = new Set(['fetch', 'rev-parse', 'symbolic-ref', 'remote', 'status', 'rev-list', 'log', 'diff', 'for-each-ref', 'config']);
+export function gitAllowed(args, { owner = false } = {}) {
+    const sub = String(args[0] || '');
+    if (sub === 'config') return args.length === 2 && !args[1].startsWith('-') || args.some(a => ['--get', '--get-all', '--get-regexp', '--list'].includes(a));
+    if (READ_ONLY.has(sub)) return true;
+    return owner && sub === 'merge';
+}
+
+export function git(cwd, args, { timeout = 30000, env = {}, owner = false } = {}) {
+    if (!gitAllowed(args, { owner })) return Promise.resolve({ ok: false, stdout: '', stderr: `My Studio does not run "git ${args[0]}"`, timedOut: false, refused: true });
     return new Promise(resolve => {
         execFile('git', ['-c', 'core.quotePath=false', ...args], {
             cwd, timeout, maxBuffer: 32 * 1024 * 1024,
@@ -225,7 +237,7 @@ export async function pull(dir, { expect } = {}) {
     if (moved) return moved;
     if (before.state === 'up-to-date' || before.state === 'ahead') return { ok: true, pulled: 0, message: 'Already up to date', inspect: before };
     if (before.state !== 'safe') return { ok: false, message: before.state === 'clash' ? 'You are editing files that also changed on GitHub' : 'Your branch and GitHub have both moved; this needs a merge', inspect: before };
-    const r = await git(dir, ['merge', '--ff-only', before.upstreamHead], { timeout: 120000 });
+    const r = await git(dir, ['merge', '--ff-only', before.upstreamHead], { timeout: 120000, owner: true });
     if (!r.ok) return { ok: false, message: lastLine(r.stderr) || 'git refused to pull', inspect: await inspect(dir, { fetch: false }) };
     return { ok: true, pulled: before.behind, from: before.head, hints: before.hints, message: `Pulled ${before.behind} change${before.behind === 1 ? '' : 's'}`, inspect: await inspect(dir, { fetch: false }) };
 }
@@ -239,11 +251,11 @@ export async function merge(dir, { expect } = {}) {
     if (before.state === 'safe') return pull(dir, { expect: before.upstreamHead });
     if (before.state === 'diverged-dirty') return { ok: false, message: 'Commit your unfinished changes first, then merge', inspect: before };
     if (before.state !== 'diverged') return { ok: true, pulled: 0, message: 'Nothing to merge', inspect: before };
-    const r = await git(dir, ['merge', '--no-edit', before.upstreamHead], { timeout: 120000 });
+    const r = await git(dir, ['merge', '--no-edit', before.upstreamHead], { timeout: 120000, owner: true });
     if (!r.ok) {
         const conflicted = lines((await git(dir, ['diff', '--name-only', '--diff-filter=U'])).stdout);
         const merging = (await git(dir, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'])).ok;
-        if (merging) await git(dir, ['merge', '--abort']);
+        if (merging) await git(dir, ['merge', '--abort'], { owner: true });
         return {
             ok: false, conflicted,
             message: conflicted.length ? `They clash in ${conflicted.length} file${conflicted.length === 1 ? '' : 's'} — undone, nothing changed` : (lastLine(r.stderr) || 'git refused to merge') + (merging ? ' — undone' : ''),

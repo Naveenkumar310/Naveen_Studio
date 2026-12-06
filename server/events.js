@@ -82,7 +82,10 @@ export function eventLog({ db, now = () => new Date() }) {
         return () => bus.off('event', handler);
     }
 
+    /** Every new event, any workspace (for the job engine's event-triggered jobs). */
+    const onAny = fn => { bus.on('event', fn); return () => bus.off('event', fn); };
+
     const unfiled = (days = 30) => db.prepare("SELECT COUNT(*) n FROM events WHERE workspace='' AND at>=?").get(new Date(now().getTime() - days * DAY).toISOString()).n;
 
-    return { record, list, subscribe, place, unfiled };
+    return { record, list, subscribe, onAny, place, unfiled };
 }
