@@ -1,6 +1,6 @@
 # Handoff — Naveen Studio
 
-Last session: 6 Dec 2026, late night. Branch `studio-os` (pushed); `main` is one commit behind it (the Mac app). **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
+Last session: 6 Dec 2026, late night. Branch `studio-os`: GitHub has it up to 462e906 (the Mac app); the handoff and memory commits after that are on this Mac only. `main` on GitHub is at f381ae0, without the Mac app. **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
 
 ## Status (6 Dec 2026, late night) — current
 
@@ -8,7 +8,8 @@ Last session: 6 Dec 2026, late night. Branch `studio-os` (pushed); `main` is one
 - **Built on `studio-os`:** phases 0, 1, 2, 3, 4, 5, 6a (voices: KAIRO, ATLAS, LYRA), 7 and 9; UI pass with motion (`app/motion.css`); the "Bite" logo with the "Write" entrance after the PIN; Home's AI sentence now uses the same facts as the Needs you list.
 - **Run:** the live app is http://127.0.0.1:4310 (Start at login). After changes: `npm run build`, then `node bin/studio-service.mjs restart`. Tests: `npm test` (136) and `PLAYWRIGHT_CHANNEL=chrome npx playwright test` (11).
 - **Several sessions share this folder.** Building ships everyone's uncommitted UI, so check `git status` first, and commit only your own lines. How: `memory/notes/coordination.md`.
-- **Mac app (committed 462e906, on `studio-os` only):** a Mac app wrapper with the Bite icon (`bin/studio-app.mjs`, `bin/studio-icons.mjs`, `bin/mac/`, `public/`). `main` on GitHub is one step behind, at f381ae0.
+- **Logo and entrance:** `app/Brand.tsx` + `app/brand.css` (BiteLogo, BrandWord, Entrance). The entrance plays only after a correct PIN: the full one on the first unlock of the day, a 1-second one after that; any tap or key skips it; it never plays when the lock is off. Designs the owner chose from: `docs/concepts/studio-logo.html`, `docs/concepts/studio-mark.html`.
+- **Mac app (committed 462e906, on `studio-os` only):** `node bin/studio-app.mjs` makes `~/Applications/Naveen Studio.app` with the Bite icon (it opens the studio, or starts it first) and gives the two .command launchers the same icon; `--remove` undoes it. It is installed on the owner's Mac. `node bin/studio-icons.mjs` redraws the icons (`bin/mac/*.icns`, `public/`). The app icon is a full-bleed square because macOS 26 puts pre-rounded app icons in a grey frame.
 - **Project memory:** `memory/` holds what every session needs (project, design rules, owner decisions, session logs). The `/close-session` skill updates it, in place of Claude's own memory.
 
 ## Status (6 Dec 2026, night) — studio-os
