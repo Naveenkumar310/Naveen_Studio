@@ -17,9 +17,9 @@ If a page says *My Studio’s local service isn’t answering*, the service is s
 
 My Studio has two looks: **Dark** (black, greys and one blue light) and **Light** (a blue sky with clouds and frosted glass). Switch with the sun/moon button in the top bar or in Spaces, or pick Light, Dark or Auto (follows your Mac or phone) in Settings → Appearance; each browser remembers its own choice. There is no sidebar and no dock.
 
-- **Top bar:** **studio.** goes to Today; ← goes back (from a project or a document); the magnifier opens search (⌘K); the grid button opens **Spaces**; the lock locks My Studio at once.
-- **Spaces:** every page (Today, Projects, Morning Pull, Tasks, Library, Skills, Overview, Activity, Memory, Workspaces, Settings, this Guide, AI Agents, Developer Tools), the workspace switch (each workspace keeps its projects, reports, tasks and documents separate), Studio Agent, New project and the Inbox. A blue dot on the grid button means something is waiting.
-- **Today** (the home page): one statement at a time with a blue light behind it — what needs you, the latest report, Morning Pull, and the whole workspace. Tap the white circle for the next one, swipe, or use ← →; slide the circle to the right (or tap the word next to it) to open it. On a wide screen all four are listed on the right.
+- **Top bar:** **studio.** goes Home; ← goes back (from a project or a document); the magnifier opens search (⌘K); the grid button opens **Spaces**; the lock locks My Studio at once.
+- **Spaces:** every page in four places — **Home** (Home, Replay), **Projects** (Projects, Morning Pull, Tasks), **Knowledge** (Library, Memory, Skills) and **Studio** (AI Agents, Workspaces, Settings, this Guide, Developer Tools) — the workspace switch (each workspace keeps its projects, reports, tasks and documents separate), Studio Agent, New project and the Inbox. A blue dot on the grid button means something is waiting.
+- **Home:** one sentence says what matters (how many things need you, which project moved) and, underneath, where it came from. Then **Needs you** — one row per thing only you can do, each with one button — **Continue** (the projects you last worked on), the project that moved last with its screenshot, and the day on a line: drag it, click it or use ← → to see what happened when; Day / Week switches the range. Anything with nothing to show is left out.
 
 ## 3. Morning Pull — what your teammates pushed
 
@@ -37,7 +37,9 @@ My Studio has two looks: **Dark** (black, greys and one blue light) and **Light*
 
 Under **Spaces → Memory**: the notes Claude Code keeps on this Mac (`~/.claude/projects/*/memory`), grouped by the folder they belong to, with search across all of them. Read-only; My Studio never changes them.
 
-## 5. Overview — what moved this week
+## 5. Replay — day by day, and what moved this week
+
+- **The day:** the arrows step from day to day; the line shows agent sessions as bars, reports as blue diamonds and Morning decisions as rings; the list below gives every event of that day in order.
 
 - **Commits, Reports, Deploys, Open tasks:** this week’s numbers, with the last 7 days as small bars and a comparison with last week. Hover a bar to read a day.
 - **Chart:** choose Commits, Reports, Deploys or Tasks, and 7, 30 or 90 days. Hover or use the arrow keys to read each day; *Show as table* lists every value.
@@ -76,11 +78,10 @@ Under **Spaces → Memory**: the notes Claude Code keeps on this Mac (`~/.claude
 
 A report contains: branch, latest commit, commits since the last report, unpushed and uncommitted counts, version, stack, copies of the project’s docs, deploy links, and a screenshot of the live link. Live links are shown only when a project has one — from its own README or handoff note, from Cloudflare deploy output, or added by you.
 
-## 9. Tasks, Library and Activity
+## 9. Tasks and Library
 
 - **Tasks:** every task in the workspace with Open, Due today, Overdue, Done and All filters.
 - **Library:** Markdown documents with a live preview. Saving an existing document asks first and keeps the previous version in **History**. If the file changed outside the editor, you choose which version to keep.
-- **Activity:** a log of changes made in My Studio.
 
 ## 10. Skills
 

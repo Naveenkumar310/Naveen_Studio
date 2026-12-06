@@ -10,7 +10,8 @@ Last session: 6 Dec 2026. Version 0.4.0 (“Blue glow”), branch `main`. Not co
 - **Phase 0 built:** `server/migrate.js` (real database now version 2; checked copy in `backups/pre-v2-…`), `server/restore.js` + `bin/studio-restore.mjs` + Settings list, hidden workspaces, the three review fixes. Tests 77/77, build, browser 6/6.
 - **Start at login is ON** on the owner's Mac (`local.mystudio.core`): My Studio always answers at http://127.0.0.1:4310 (built app). After server or UI changes: `npm run build` then `node bin/studio-service.mjs restart`. `npm run dev` starts only Vite while it runs. One-click restore is in Settings → Backups.
 - **Phase 1 built (committed after Phase 0):** event log (schema 3), Claude Code / Codex connections in Settings (session details only). **No profile connected yet**: the owner presses Connect for the ones they want.
-- **Next:** owner connects profiles and checks a real session; commit; then Phase 2 (the Briefing home).
+- **Phase 2 built (committed after Phase 1):** Home = variation 1 "Briefing" (`app/Home.tsx`, `app/home.css`), Replay page (day line + former Overview), Spaces in four places. Live on 4310 after a rebuild. Learn stays hidden until Phase 8.
+- **Next:** owner's verdict on the new Home with real data; connect profiles; commit; then Phase 3 (job engine).
 
 
 - **Blue glow (0.4.0, built):** the owner sent three references (dark paywall with fanned glass cards and glossy characters; breathing test with a dot sphere, dot-matrix number and glowing sheet; running app with one blue light, grain and a slide control) and asked for “app of the year” level. They chose: **blue** as the one colour (orange is gone), **iPhone + Mac**, **mock-up first**. Mock-up: `docs/concepts/blue-glow.html` (keys 1–5, D). Then “Ok implement”.

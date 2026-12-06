@@ -199,5 +199,6 @@ test('reports that reach a project and My Studio’s own activity are events too
     assert.equal(filed.project, 'site');
     assert.equal(filed.subject, 'Built the hero');
     assert.ok(list.some(e => e.kind === 'activity' && /Fresh/.test(e.subject)));
+    assert.ok(!list.some(e => e.kind === 'activity' && /End-of-day report received/.test(e.subject)), 'a report is one event, not two');
     assert.ok(!(await request('GET', '/api/w/professional/events?limit=100')).body.some(e => e.kind === 'report.received'));
 });

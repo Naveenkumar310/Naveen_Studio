@@ -15,7 +15,9 @@ test('project lifecycle, task board, notes, unsaved-edit guard and workspace iso
     page.on('pageerror', e => errors.push(e.message));
     await page.goto('/');
     await expect(page.getByRole('heading', { name: greeting })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeVisible();
+    // A first day: one sentence and one button, and no empty boxes (no Needs you, Continue, showcase or replay).
+    await expect(page.getByRole('button', { name: 'See how' })).toBeVisible();
+    await expect(page.locator('.h-rows, .h-cont, .h-show, .h-rp')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('overview-empty.png'), fullPage: true });
 
     await go(page, 'Projects');
@@ -72,7 +74,7 @@ test('project lifecycle, task board, notes, unsaved-edit guard and workspace iso
     // Unsaved edits: leaving through Spaces asks first, and declining keeps the editor open.
     await page.getByRole('textbox', { name: 'Markdown editor' }).fill('# Project brief\n\nUnsaved thought.');
     page.once('dialog', dialog => { expect(dialog.message()).toContain('unsaved'); dialog.dismiss(); });
-    await go(page, 'Overview');
+    await go(page, 'Replay');
     await expect(page.getByRole('textbox', { name: 'Markdown editor' })).toHaveValue(/Unsaved thought/);
     page.once('dialog', dialog => dialog.accept());
     await go(page, 'Projects');
@@ -122,7 +124,7 @@ test('an end-of-day report waits in the Inbox, then fills the project drawer', a
     await expect(page.locator('.doc-view')).toContainText('Sunrise alarm.');
     const again = await request.post('http://127.0.0.1:4311/api/ingest', { data: { ...report, summary: 'Day two' }, headers: { Authorization: `Bearer ${key}` } });
     expect((await again.json()).status).toBe('linked');
-    await go(page, 'Overview');
+    await go(page, 'Replay');
     await expect(page.locator('.attention')).toContainText('1 commit not pushed');
 });
 
@@ -189,4 +191,23 @@ test('a new “Lock after” time applies straight away, without unlocking again
     await expect.poll(() => autoLock).toBe(5);
     await page.clock.fastForward('06:00');
     await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible();
+});
+
+test('Home leads with one sentence; Replay shows the day and steps through it with the keyboard', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: greeting })).toBeVisible();
+    await expect(page.locator('.h-src')).toContainText(/^From /);
+    await go(page, 'Replay');
+    await expect(page.getByRole('heading', { name: 'Replay', level: 1 })).toBeVisible();
+    const line = page.getByRole('slider', { name: /^Today: step through/ });
+    await expect(line).toBeVisible();
+    await expect(page.locator('.h-day-list li').first()).toBeVisible();
+    await line.focus();
+    const before = await page.locator('.h-rp-read').first().innerText();
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(() => page.locator('.h-rp-read').first().innerText()).not.toBe(before);
+    await expect(page.locator('.kpi-row')).toBeVisible();
+    expect(errors).toEqual([]);
 });

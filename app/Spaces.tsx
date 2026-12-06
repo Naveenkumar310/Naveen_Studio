@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, LayoutGrid, Lock, Search, Sparkles, X, Plus, Inbox } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { ThemeButton } from './theme';
@@ -6,7 +6,7 @@ import { ThemeButton } from './theme';
 // Navigation without a sidebar or dock: a quiet top bar (wordmark home, search, Spaces, lock) and a
 // glass "Spaces" panel that opens from the grid button with every page, the workspace and quick actions.
 
-export type Space = { id: string; label: string; hint: string; Icon: LucideIcon; badge?: number };
+export type Space = { id: string; label: string; hint: string; Icon: LucideIcon; badge?: number; group?: string };
 
 export function TopBar({ title, back, home, search, spaces, lock, badge, overGlow }: {
     title?: string; back?: { label: string; run: () => void }; home: () => void; search: () => void; spaces: () => void; lock?: () => void; badge: number; overGlow: boolean;
@@ -16,7 +16,7 @@ export function TopBar({ title, back, home, search, spaces, lock, badge, overGlo
     return <header className={'g-top' + (overGlow ? ' over' : '') + (overGlow && scrolled ? ' scrolled' : '')}>
         <div className="g-top-start">
             {back && <button className="g-circle" onClick={back.run} aria-label={back.label}><ArrowLeft size={21} /></button>}
-            <button className="g-wordmark" onClick={home} aria-label="Today" title="Today">studio<i>.</i></button>
+            <button className="g-wordmark" onClick={home} aria-label="Home" title="Home">studio<i>.</i></button>
         </div>
         {title && <span className="g-top-title">{title}</span>}
         <div className="g-top-end">
@@ -48,10 +48,12 @@ export function SpacesSheet({ spaces, current, go, close, workspaces, workspace,
                 <div className="g-spaces-tools"><ThemeButton className="g-circle sm" /><button className="g-circle sm" onClick={close} aria-label="Close spaces"><X size={18} /></button></div>
             </div>
             <div className="g-ws" role="radiogroup" aria-label="Workspace">{workspaces.map(w => <button key={w.id} role="radio" aria-checked={w.id === workspace} className={w.id === workspace ? 'on' : ''} onClick={() => changeWorkspace(w.id)}>{w.name.replace(/ Workspace$/, '')}</button>)}</div>
-            <nav className="g-space-grid" aria-label="Main navigation">{spaces.map(s => <button key={s.id} className={'g-space' + (s.id === current ? ' on' : '')} onClick={() => go(s.id)} aria-label={s.label} aria-current={s.id === current ? 'page' : undefined}>
-                <span className="g-space-ic"><s.Icon size={20} />{!!s.badge && <em>{s.badge}</em>}</span>
-                <b>{s.label}</b><small>{s.hint}</small>
-            </button>)}</nav>
+            <nav className="g-space-grid" aria-label="Main navigation">{spaces.map((s, i) => <Fragment key={s.id}>
+                {s.group && s.group !== spaces[i - 1]?.group && <h3 className="g-space-group">{s.group}</h3>}
+                <button className={'g-space' + (s.id === current ? ' on' : '')} onClick={() => go(s.id)} aria-label={s.label} aria-current={s.id === current ? 'page' : undefined}>
+                    <span className="g-space-ic"><s.Icon size={20} />{!!s.badge && <em>{s.badge}</em>}</span>
+                    <b>{s.label}</b><small>{s.hint}</small>
+                </button></Fragment>)}</nav>
             <div className="g-spaces-foot">
                 <button className="g-chip" onClick={agent}><Sparkles size={15} /> Studio Agent</button>
                 <button className="g-chip" onClick={newProject}><Plus size={15} /> New project</button>

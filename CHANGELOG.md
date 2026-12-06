@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — studio-os Phase 2: the Briefing home (2026-12-06, branch `studio-os`)
+
+**Home.** The home page is now variation 1 "Briefing" (`docs/concepts/home-os.html`). One sentence over the blue light (the sky in light mode) says what matters — how many things need you and which project moved — with a line saying where it came from. Below it: **Needs you**, one row per thing only you can do (decide on Morning Pull, push or commit, file a new folder, overdue tasks), each with one button; **Continue**, the projects you last worked on; the **project that moved last** with its real screenshot; and **the day on a line** you can drag, click or step through with the arrow keys (Day / Week). New session events appear as they happen. Anything without data is left out; a first day shows one sentence and one button. The sentence is put together from your data, not written by a model.
+
+**Replay** replaces Overview and Activity: any day on the line, that day's events in order, then the charts, Needs attention, latest screens and recent reports. **Spaces** is grouped into four places: Home, Projects, Knowledge and Studio. A report is one event, no longer two.
+
+One new browser test (7).
+
 ## Unreleased — studio-os Phase 1 and Start at login (2026-12-06, branch `studio-os`)
 
 **Start at login.** My Studio can run by itself from login and starts again within seconds if it stops (LaunchAgent `local.mystudio.core`). Settings → Start at login, or `node bin/studio-service.mjs on|off|restart`. While another copy holds the port, the background copy waits and takes over when it stops. `npm run dev` now starts only Vite when My Studio already runs in the background.

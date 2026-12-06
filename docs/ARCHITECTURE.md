@@ -12,7 +12,7 @@ The browser runs a React/TypeScript app (Vite in development, `dist/` served by 
 
 **Reporter.** `bin/studio-report.mjs` with `reporter/collect.js` runs inside one project folder: git metadata (`GIT_OPTIONAL_LOCKS=0`), package.json, every Markdown note, Wrangler output, an optional screenshot. It posts with the key, or writes to `system/outbox/`.
 
-**Client.** `app/main.tsx` is the shell: top bar and Spaces panel (`app/Spaces.tsx`), ⌘K palette, forms, unsaved-edit guard. Pages: `Today.tsx` (home), `AllProjects.tsx` + `Deck.tsx` + `Drawer.tsx` + `ProjectHero.tsx` (projects), `Morning.tsx`, `Tasks.tsx`, `Library.tsx`, `Skills.tsx`, `Memory.tsx`, `Overview.tsx`, `Flowcharts.tsx`, `Lock.tsx`. Shared motion and parts in `app/glow/`. Looks: `app/glow.css` (dark), `app/sky.css` (light, all under `[data-theme=light]`), `app/theme.tsx`. The client polls `/state` every 10 seconds.
+**Client.** `app/main.tsx` is the shell: top bar and Spaces panel (`app/Spaces.tsx`), ⌘K palette, forms, unsaved-edit guard. Pages: `Home.tsx` (home, variation 1 "Briefing", and the Replay day view; styles in `home.css`), `AllProjects.tsx` + `Deck.tsx` + `Drawer.tsx` + `ProjectHero.tsx` (projects), `Morning.tsx`, `Tasks.tsx`, `Library.tsx`, `Skills.tsx`, `Memory.tsx`, `Overview.tsx`, `Flowcharts.tsx`, `Lock.tsx`. Shared motion and parts in `app/glow/`. Looks: `app/glow.css` (dark), `app/sky.css` (light, all under `[data-theme=light]`), `app/theme.tsx`. The client polls `/state` every 10 seconds; Home and Settings also listen to `/api/w/:w/events/stream`.
 
 **Scheduled work.** Morning Pull: LaunchAgent `local.mystudio.morning-pull` at 9:00. Evening update: `setInterval` in the service at 19:00, only while it runs.
 

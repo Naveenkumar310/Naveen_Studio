@@ -51,7 +51,8 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const schema = migrate(db, { backupDir: path.join(root, 'backups') });
     // Phase 1: the event log. My Studio's own activity, reports, Morning decisions and connected agents write here.
     const events = eventLog({ db });
-    store.onLog((w, message) => events.record({ source: 'studio', kind: 'activity', workspace: w, subject: message }));
+    // A report already becomes its own event (with its summary), so its activity line is not logged twice.
+    store.onLog((w, message) => { if (!message.startsWith('End-of-day report received')) events.record({ source: 'studio', kind: 'activity', workspace: w, subject: message }); });
     sources = sourcesManagement({ db, root, codeRoot, port, home, events });
     const core = service || coreService({ root, codeRoot, port });
     const quit = exit || (() => { stop(); process.exit(0); });
@@ -264,7 +265,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.patch('/api/w/:w/projects/:id', (req, res) => res.json(pm.saveProject(req.params.w, req.body, req.params.id)));
     app.get('/api/w/:w/activity', (req, res) => res.json(drawer.activity(req.params.w, req.query.days)));
     // The event log of one workspace: newest first, and live as server-sent events (only this workspace's events).
-    app.get('/api/w/:w/events', (req, res) => res.json(events.list(req.params.w, { limit: req.query.limit, project: String(req.query.project || '') })));
+    app.get('/api/w/:w/events', (req, res) => res.json(events.list(req.params.w, { limit: req.query.limit, project: String(req.query.project || ''), since: String(req.query.since || ''), until: String(req.query.until || '') })));
     app.get('/api/w/:w/events/stream', (req, res) => {
         res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
         res.flushHeaders();

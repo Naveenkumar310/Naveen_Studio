@@ -2,6 +2,10 @@
 
 
 
+
+## 2026-12-06 — Phase 2: the Briefing home
+
+Owner: "start Phase 2". Built `app/Home.tsx` + `app/home.css` (Home and Replay), four-place Spaces (`app/Spaces.tsx`, `app/main.tsx`), events by time window (`server/events.js`), Overview embedded in Replay; `app/Today.tsx` removed. Checked on throwaway copies through Vite (sample personal projects with a screenshot, an Inbox report, an overdue task and agent sessions; and an empty copy) at 390/768/1440 in dark and light: no console errors, no sideways scroll; fixed on the way: the glow's fade sat over the content, the phone column did not shrink, the hint was unreadable on clouds, reports showed twice in Replay. `npm test` 87/87, build, browser tests 7/7. The owner's background copy was rebuilt and restarted.
 ## 2026-12-06 — Start at login, one-click restore, Phase 1 event log
 
 Owner: "yes do both, start Phase 1". Built Start at login (`server/mac.js` coreService, `bin/studio-service.mjs`, waiting for the port in `server/index.js`, `bin/dev.mjs`), one-click restore (`server/restore.js` request + apply at start), the event log (`server/events.js`, schema 3) and Claude Code / Codex connections (`server/sources.js`, `bin/studio-hook.mjs`, Settings cards in `app/Sources.tsx`). Verified: `npm test` 87/87, build, browser tests 6/6; hook median 63 ms; Settings checked on a throwaway copy with a fake home folder at 1440 dark and 390 light. On the owner's Mac: Start at login switched on, the background copy took over port 4310, upgraded the database to version 3 (copy in `backups/pre-v3-…`), came back 0.3 s after a forced quit, 64 MB. No Claude or Codex profile was connected: the owner chooses in Settings.

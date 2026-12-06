@@ -17,8 +17,8 @@ function greeting() {
 }
 const firstLine = (s: string) => s.replace(/[#*_`>]/g, '').split('\n').map(x => x.trim()).find(Boolean) || '';
 
-export function Overview({ workspace, workspaceName, data, openProject, openInbox, openTasks, notify }: {
-    workspace: string; workspaceName: string; data: StudioState;
+export function Overview({ workspace, workspaceName, data, openProject, openInbox, openTasks, notify, embedded }: {
+    workspace: string; workspaceName: string; data: StudioState; embedded?: boolean;
     openProject: (id: string) => void; openInbox: () => void; openTasks: () => void; notify: (s: string) => void;
 }) {
     const [activity, setActivity] = useState<Activity | null>(null);
@@ -57,10 +57,10 @@ export function Overview({ workspace, workspaceName, data, openProject, openInbo
     const screens = data.drawer.filter(s => s.screenshot).sort((a, b) => b.reported.localeCompare(a.reported));
 
     return <div className="overview-page">
-        <div className="greeting">
+        {!embedded && <div className="greeting">
             <h1>{greeting()}.</h1>
             <p>Here’s what moved in {workspaceName} this week.</p>
-        </div>
+        </div>}
         <div className={'kpi-row' + (loading && activity ? ' refreshing' : '')}>
             <StatTile label="Commits" icon={<GitCommitHorizontal size={17} />} value={commits.current} delta={commits} trend={commits.trend} unit="commits" />
             <StatTile label="Reports" icon={<FileClock size={17} />} value={reports.current} delta={reports} trend={reports.trend} unit="reports" />

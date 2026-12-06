@@ -64,13 +64,15 @@ export function eventLog({ db, now = () => new Date() }) {
         return event;
     }
 
-    /** Newest first, one workspace only. */
-    function list(workspace, { limit = 50, project = '' } = {}) {
-        const n = Math.max(1, Math.min(200, Number(limit) || 50));
-        const rows = project
-            ? db.prepare('SELECT * FROM events WHERE workspace=? AND project=? ORDER BY at DESC, id DESC LIMIT ?').all(workspace, project, n)
-            : db.prepare('SELECT * FROM events WHERE workspace=? ORDER BY at DESC, id DESC LIMIT ?').all(workspace, n);
-        return rows.map(shape);
+    /** Newest first, one workspace only; optionally one project, and a time window [since, until). */
+    function list(workspace, { limit = 50, project = '', since = '', until = '' } = {}) {
+        const n = Math.max(1, Math.min(1000, Number(limit) || 50));
+        const iso = v => { const t = Date.parse(v); return Number.isFinite(t) ? new Date(t).toISOString() : ''; };
+        const where = ['workspace=?'], args = [workspace];
+        if (project) { where.push('project=?'); args.push(project); }
+        if (iso(since)) { where.push('at>=?'); args.push(iso(since)); }
+        if (iso(until)) { where.push('at<?'); args.push(iso(until)); }
+        return db.prepare(`SELECT * FROM events WHERE ${where.join(' AND ')} ORDER BY at DESC, id DESC LIMIT ?`).all(...args, n).map(shape);
     }
 
     /** Calls `fn` for each new event of one workspace; returns the function that stops it. */
