@@ -1,0 +1,55 @@
+/* Naveen Studio brand: the Bite logo, the "naveen studio." wordmark and the Write entrance (app/Brand.tsx).
+ * Flat on purpose: no shine, glow or gradient on the logo itself. Light-mode rules live in this file too.
+ * Loaded before glow.css/sky.css (it is imported from components), so top-bar rules use .g-top to win. */
+
+/* ---------- logo ---------- */
+.bite { display: block; overflow: visible; }
+.bite-tile { fill: var(--logo-tile, #2f6dff); transform-box: fill-box; transform-origin: 50% 50%; }
+.bite-n { fill: var(--logo-ink, #fff); stroke: var(--logo-ink, #fff); }
+.bite-dot { fill: var(--logo-dot, #fff); }
+
+/* ---------- wordmark ---------- */
+.brand-word { display: inline-block; font-weight: 650; letter-spacing: -.035em; line-height: 1; white-space: nowrap; font-variation-settings: "ROND" 100; }
+.brand-word b { font-weight: inherit; }
+.brand-word em { font-style: normal; font-weight: 420; margin-left: .24em; color: color-mix(in srgb, currentColor 60%, transparent); }
+.brand-word i { font-style: normal; color: var(--g-blue, #2f6dff); }
+
+/* ---------- top bar: logo + name, the home button ---------- */
+.g-top .g-wordmark { display: inline-flex; align-items: center; gap: 10px; font-size: 19px; padding: 4px; border-radius: 12px; }
+.g-top .g-wordmark .bite { width: 34px; height: 34px; flex: none; }
+.g-top .g-wordmark .brand-word { font-size: inherit; }
+@media (max-width: 560px) { .g-top .g-wordmark .brand-word { display: none; } }
+/* over the light sky the tile turns white with a navy N and a blue dot; on pale pages it stays blue */
+[data-theme=light] .g-top.over .bite { --logo-tile: #fff; --logo-ink: #0b1a3a; --logo-dot: #2f6dff; }
+[data-theme=light] .studio:has(.g-phero, .g-mhero) .g-top.scrolled .bite { --logo-tile: #2f6dff; --logo-ink: #fff; --logo-dot: #fff; }
+/* while the entrance flies in, the real one waits underneath */
+.studio-entering .g-top .g-wordmark { visibility: hidden; }
+
+/* ---------- entrance ---------- */
+.ent { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: hidden; color: #fff; cursor: pointer; -webkit-user-select: none; user-select: none;
+    --mk: min(24vmin, 168px, 19vw); }
+.ent-bg { position: absolute; inset: 0; background: #000; }
+.ent-bg > * { position: absolute; pointer-events: none; }
+/* the same light as the PIN screen (.g-lock-glow), so unlocking flows straight into the entrance */
+.ent-glow { left: 50%; top: -60vw; width: 140vw; height: 140vw; margin-left: -70vw; border-radius: 50%; filter: blur(10px);
+    background: radial-gradient(closest-side, rgba(47, 109, 255, .5), rgba(20, 60, 230, .16) 55%, rgba(0, 0, 0, 0)); }
+@media (min-width: 900px) { .ent-glow { width: 90vw; height: 90vw; margin-left: -45vw; top: -62vw; } }
+.ent-bloom { left: 50%; top: 50%; width: 120vmin; height: 120vmin; margin: -60vmin 0 0 -60vmin; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(47, 109, 255, .42), rgba(30, 80, 240, .12) 52%, rgba(0, 0, 0, 0)); }
+.ent-grain { inset: 0; background-image: var(--g-noise); background-size: 200px; mix-blend-mode: overlay; opacity: .5; }
+.ent-center { position: relative; display: grid; place-items: center; pointer-events: none; }
+.ent-lockup { display: flex; align-items: center; gap: calc(var(--mk) * .2); }
+.ent-logo { width: var(--mk); height: var(--mk); flex: none; transform-origin: 0 0; }
+.ent-word { font-size: min(calc(var(--mk) * .46), 9vw); transform-origin: 0 0; }
+.ent-word em { color: rgba(235, 235, 245, .6); }
+.ent-word .ch { display: inline-block; white-space: pre; }
+.ent-hint { position: absolute; left: 0; right: 0; bottom: max(28px, 4vh); text-align: center; font-size: 13px; color: rgba(235, 235, 245, .4); opacity: 0; }
+
+[data-theme=light] .ent-bg { background: var(--s-sky, linear-gradient(180deg, #1846c2, #7eaaee)); }
+[data-theme=light] .ent-bg::before { content: ""; position: absolute; inset: -2% -6% 0; background: url(./sky/clouds.svg) center bottom / cover no-repeat; pointer-events: none; }
+[data-theme=light] .ent-glow { background: radial-gradient(closest-side, rgba(255, 255, 255, .34), rgba(255, 255, 255, .08) 55%, rgba(255, 255, 255, 0)); }
+[data-theme=light] .ent-bloom { background: radial-gradient(closest-side, rgba(255, 255, 255, .42), rgba(255, 255, 255, .1) 52%, rgba(255, 255, 255, 0)); }
+[data-theme=light] .ent-grain { opacity: .25; }
+[data-theme=light] .ent-word em { color: rgba(255, 255, 255, .78); }
+[data-theme=light] .ent-word i { color: #cfe0ff; }
+[data-theme=light] .ent-hint { color: rgba(255, 255, 255, .7); }

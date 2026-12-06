@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, LayoutGrid, Lock, Search, Sparkles, X, Plus, Inbox } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { ThemeButton } from './theme';
+import { BiteLogo, BrandWord } from './Brand';
 
 // Navigation without a sidebar or dock: a quiet top bar (wordmark home, search, Spaces, lock) and a
 // glass "Spaces" panel that opens from the grid button with every page, the workspace and quick actions.
@@ -16,7 +17,7 @@ export function TopBar({ title, back, home, search, spaces, lock, badge, overGlo
     return <header className={'g-top' + (overGlow ? ' over' : '') + (overGlow && scrolled ? ' scrolled' : '')}>
         <div className="g-top-start">
             {back && <button className="g-circle" onClick={back.run} aria-label={back.label}><ArrowLeft size={21} /></button>}
-            <button className="g-wordmark" onClick={home} aria-label="Home" title="Home">studio<i>.</i></button>
+            <button className="g-wordmark" onClick={home} aria-label="Home" title="Home"><BiteLogo /><BrandWord /></button>
         </div>
         {title && <span className="g-top-title">{title}</span>}
         <div className="g-top-end">

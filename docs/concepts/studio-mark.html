@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naveen Studio · entrance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wdth,wght,ROND@6..144,25..151,1..1000,0..100&display=swap">
+<link rel="icon" id="fav" href="data:,">
+<!--
+  Concept only (not wired into the app). The chosen "Bite" logo (docs/concepts/studio-logo.html) and three
+  ways it can animate when you enter the studio after the PIN. Flat: no shine, no glow on the logo.
+  Keys: 1 2 3 entrance · Space replay · S slow motion · D Mac/iPhone · L light/dark.
+-->
+<style>
+:root {
+    --blue: #2f6dff; --ice: #dfe9ff; --ink: #0b1a3a;
+    --muted: rgba(235, 235, 245, .6); --faint: rgba(235, 235, 245, .32);
+    --fill: #1c1c1e; --fill2: #2c2c2e; --card: #111113;
+    --font: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --noise: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+html[data-theme=light] { --muted: #5d6679; --faint: #8b93a5; --fill: #fff; --fill2: #e6ebf3; --card: #fff; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #000; color: #fff; font-family: var(--font); -webkit-font-smoothing: antialiased; }
+html[data-theme=light] { background: #eef3fb; color: var(--ink); }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; background: none; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 26px 24px 90px; }
+
+.top { display: flex; align-items: center; gap: 14px; }
+.top .lk { display: flex; align-items: center; gap: 10px; }
+.top .lk svg { width: 34px; height: 34px; display: block; }
+.top .word { font-size: 19px; }
+.top .keys { margin-left: auto; font-size: 13px; color: var(--faint); }
+.intro { margin-top: 34px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { margin-top: 8px; font-size: 44px; font-weight: 700; letter-spacing: -.03em; line-height: 1.05; }
+h1 .dim { color: var(--faint); }
+.intro p { margin-top: 10px; font-size: 17px; line-height: 1.45; color: var(--muted); max-width: 660px; }
+
+.dirs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 26px; }
+.dir { position: relative; padding: 16px 18px; border-radius: 22px; background: var(--card); text-align: left; transition: background .2s, transform .2s; }
+.dir:hover { transform: translateY(-1px); }
+.dir.on { background: var(--fill2); }
+html[data-theme=light] .dir { box-shadow: 0 8px 24px -16px rgba(20, 40, 90, .35); }
+html[data-theme=light] .dir.on { background: #fff; box-shadow: 0 16px 36px -18px rgba(20, 50, 120, .55); }
+.dir .t { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; }
+.dir .t small { font-size: 13px; font-weight: 600; color: var(--faint); }
+.dir p { margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--muted); padding-right: 14px; }
+.dir .pick { font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 10px; color: #9dbbff; background: rgba(47, 109, 255, .18); }
+html[data-theme=light] .dir .pick { color: #1f55d6; background: rgba(47, 109, 255, .12); }
+.dir .sel { position: absolute; top: 16px; right: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); opacity: 0; transition: opacity .2s; }
+.dir.on .sel { opacity: 1; }
+
+/* the stage */
+.stage { position: relative; container-type: size; overflow: hidden; isolation: isolate; margin: 22px auto 0; width: min(100%, calc(70vh * 1.6)); aspect-ratio: 16 / 10; border-radius: 30px; background: #000; cursor: pointer; -webkit-user-select: none; user-select: none;
+    --mk: min(24cqmin, 168px, 19cqw); --wd: min(calc(var(--mk) * .46), 9cqw); --fm: clamp(30px, 6cqmin, 46px); }
+.stage.phone { width: calc(min(740px, 80vh) * 9 / 19.5); aspect-ratio: 9 / 19.5; border-radius: 48px; }
+.stage > * { position: absolute; }
+.sky, .clouds, .pale { opacity: 0; }
+.sky { inset: 0; background: linear-gradient(180deg, #1a56dc 0%, #2f6ff0 36%, #6ea3ff 72%, #b9d4ff 100%); }
+.clouds { left: -6%; right: -6%; bottom: -3%; height: 46%; background: url('../../app/sky/cloud-floor.svg') center bottom / cover no-repeat; }
+.pale { inset: 0; background: linear-gradient(180deg, rgba(238, 243, 251, 0) 0 50%, #eef3fb 63%); }
+.stage[data-theme=light] { background: #1d5fe6; }
+.stage[data-theme=light] .sky { opacity: 1; }
+.stage[data-theme=light] .clouds { opacity: .95; }
+.topglow { left: 50%; top: -62cqw; width: 140cqw; height: 140cqw; margin-left: -70cqw; border-radius: 50%; filter: blur(10px);
+    background: radial-gradient(closest-side, rgba(47, 109, 255, .55), rgba(20, 60, 230, .16) 55%, rgba(0, 0, 0, 0)); }
+.stage.phone .topglow { top: -110cqw; width: 210cqw; height: 210cqw; margin-left: -105cqw; }
+.bloom { left: 50%; top: 50%; width: 120cqmin; height: 120cqmin; margin: -60cqmin 0 0 -60cqmin; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(47, 109, 255, .42), rgba(30, 80, 240, .12) 52%, rgba(0, 0, 0, 0)); }
+.stage[data-theme=light] .topglow { background: radial-gradient(closest-side, rgba(255, 255, 255, .34), rgba(255, 255, 255, .08) 55%, rgba(255, 255, 255, 0)); }
+.stage[data-theme=light] .bloom { background: radial-gradient(closest-side, rgba(255, 255, 255, .42), rgba(255, 255, 255, .1) 52%, rgba(255, 255, 255, 0)); }
+.grain { inset: 0; pointer-events: none; background-image: var(--noise); background-size: 200px; mix-blend-mode: overlay; opacity: .5; }
+.stage[data-theme=light] .grain { opacity: .25; }
+
+.home { inset: 0; z-index: 2; }
+.bar { position: absolute; left: 4.5cqw; right: 4.5cqw; top: 4cqh; height: var(--fm); display: flex; align-items: center; gap: calc(var(--fm) * .3); }
+.slot { width: var(--fm); height: var(--fm); flex: none; }
+.bar .sp { flex: 1; }
+.bar .ic { width: var(--fm); height: var(--fm); border-radius: 50%; background: rgba(255, 255, 255, .1); flex: none; }
+.hl { position: absolute; left: 4.5cqw; right: 4.5cqw; top: 19cqh; }
+.hl .k { font-size: clamp(11px, 1.6cqmin, 13px); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(235, 235, 245, .6); }
+.hl h2 { margin-top: 1.2cqmin; font-size: clamp(22px, 5.4cqmin, 48px); font-weight: 500; letter-spacing: -.025em; line-height: 1.08; }
+.hl h2 b { font-weight: 500; color: var(--blue); }
+.hl .sub { margin-top: 1.4cqmin; font-size: clamp(13px, 2cqmin, 17px); color: rgba(235, 235, 245, .6); }
+.cards { position: absolute; left: 4.5cqw; right: 4.5cqw; bottom: 5cqh; height: 33cqh; display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 1.8cqmin; }
+.card { border-radius: clamp(16px, 2.6cqmin, 24px); background: #1c1c1e; padding: clamp(14px, 2.2cqmin, 22px); display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
+.card i { display: block; height: clamp(7px, 1.1cqmin, 10px); border-radius: 5px; background: rgba(255, 255, 255, .1); }
+.card i:nth-of-type(1) { width: 42%; background: rgba(255, 255, 255, .2); }
+.card i:nth-of-type(2) { width: 82%; }
+.card i:nth-of-type(3) { width: 58%; }
+.card .pic { flex: 1; margin-bottom: 6px; border-radius: clamp(10px, 1.6cqmin, 14px); background: radial-gradient(120% 90% at 80% 0%, rgba(47, 109, 255, .45), rgba(47, 109, 255, 0) 60%), #232326; }
+.stage[data-theme=light] .hl, .stage[data-theme=light] .hl .k, .stage[data-theme=light] .hl .sub { color: #fff; }
+.stage[data-theme=light] .hl .k, .stage[data-theme=light] .hl .sub { opacity: .8; }
+.stage[data-theme=light] .hl h2 b { color: #cfe0ff; }
+.stage[data-theme=light] .bar .ic { background: rgba(255, 255, 255, .9); }
+.stage[data-theme=light] .card { background: #fff; box-shadow: 0 12px 30px -16px rgba(20, 50, 120, .35); }
+.stage[data-theme=light] .card i { background: #e9eef6; }
+.stage[data-theme=light] .card i:nth-of-type(1) { background: #d3dcea; }
+.stage[data-theme=light] .card .pic { background: radial-gradient(120% 90% at 80% 0%, rgba(47, 109, 255, .35), rgba(47, 109, 255, 0) 60%), #eef3fb; }
+@container (max-width: 560px) {
+    .bar { top: 6.5cqh; }
+    .bar .ic3 { display: none; }
+    .hl { top: 16cqh; }
+    .cards { grid-template-columns: 1fr; height: 42cqh; }
+    .card:nth-child(3) { display: none; }
+}
+
+.center { inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; }
+.fly { display: inline-flex; transform-origin: 0 0; }
+.lockup { display: flex; align-items: center; gap: calc(var(--mk) * .2); }
+.mk { position: relative; width: var(--mk); height: var(--mk); flex: none; }
+.mk svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.eye { position: absolute; background: #fff; border-radius: 999px; }
+.word { font-size: var(--wd); font-weight: 650; line-height: 1; letter-spacing: -.035em; white-space: nowrap; color: #fff; font-variation-settings: "ROND" 100; }
+.word .w2 { font-weight: 420; color: var(--muted); margin-left: .24em; }
+.word .pd { color: var(--blue); }
+.stage .word .w2 { color: rgba(235, 235, 245, .6); }
+.stage[data-theme=light] .word .w2 { color: rgba(255, 255, 255, .78); }
+.stage[data-theme=light] .word .pd { color: var(--ice); }
+.ch { display: inline-block; white-space: pre; }
+html[data-theme=light] .top .word, .panel.light .word { color: var(--ink); }
+html[data-theme=light] .top .word .w2, .panel.light .word .w2 { color: #6b7488; }
+canvas.cv { inset: 0; width: 100%; height: 100%; z-index: 7; pointer-events: none; }
+.hint { left: 0; right: 0; bottom: 3.6cqh; z-index: 8; text-align: center; font-size: 13px; color: rgba(235, 235, 245, .4); }
+.stage[data-theme=light] .hint { color: rgba(11, 26, 58, .45); }
+.tile, .dot { transform-box: fill-box; transform-origin: 50% 50%; }
+
+.ctrl { display: flex; align-items: center; gap: 10px; margin: 14px auto 0; flex-wrap: wrap; width: min(100%, calc(70vh * 1.6)); }
+.btn { height: 36px; padding: 0 15px; border-radius: 18px; background: var(--fill); font-size: 14px; font-weight: 550; display: inline-flex; align-items: center; gap: 7px; }
+.btn.primary { background: var(--blue); color: #fff; }
+.btn.on { background: var(--fill2); }
+html[data-theme=light] .btn:not(.primary) { box-shadow: 0 4px 14px -8px rgba(20, 40, 90, .35); }
+.seg { display: inline-flex; padding: 3px; border-radius: 18px; background: var(--fill); }
+html[data-theme=light] .seg { box-shadow: 0 4px 14px -8px rgba(20, 40, 90, .35); }
+.seg button { height: 30px; padding: 0 13px; border-radius: 15px; font-size: 14px; font-weight: 550; color: var(--muted); }
+.seg button.on { background: var(--fill2); color: inherit; }
+html[data-theme=dark] .seg button.on { background: #3a3a3c; }
+.scrub { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 10px; }
+.scrub input { flex: 1; accent-color: var(--blue); }
+.scrub output { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); width: 46px; text-align: right; }
+
+.detail { display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; margin-top: 40px; }
+.detail h2 { margin-top: 8px; font-size: 28px; font-weight: 650; letter-spacing: -.02em; }
+.detail .idea { margin-top: 10px; font-size: 17px; line-height: 1.5; color: var(--muted); }
+.pros { margin-top: 18px; display: grid; gap: 10px; }
+.pros div { display: flex; gap: 10px; font-size: 15px; line-height: 1.45; }
+.pros span { flex: none; width: 76px; font-size: 13px; font-weight: 600; color: var(--faint); padding-top: 1px; }
+.steps { list-style: none; margin-top: 12px; display: grid; gap: 2px; }
+.steps li { display: flex; gap: 14px; padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, .07); font-size: 15px; line-height: 1.4; cursor: pointer; }
+html[data-theme=light] .steps li { border-bottom-color: rgba(11, 26, 58, .07); }
+.steps li:last-child { border-bottom: 0; }
+.steps time { flex: none; width: 46px; font-variant-numeric: tabular-nums; color: var(--faint); }
+.steps li.now time { color: var(--blue); }
+
+.sec { margin-top: 48px; }
+.sec h3 { font-size: 22px; font-weight: 650; letter-spacing: -.015em; margin-top: 6px; }
+.brand { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.panel { position: relative; overflow: hidden; border-radius: 28px; padding: 28px; min-height: 280px; display: flex; flex-direction: column; justify-content: space-between; gap: 26px; }
+.panel.dark { background: #000; color: #fff; }
+.panel.light { background: #e8eef8; color: var(--ink); }
+html[data-theme=light] .panel.light { box-shadow: 0 16px 40px -24px rgba(20, 50, 120, .45); }
+.panel .lk { position: relative; display: flex; align-items: center; gap: 12px; }
+.panel .lk svg { width: 48px; height: 48px; display: block; }
+.panel .lk .word { font-size: 24px; }
+.panel.dark .word .w2 { color: rgba(235, 235, 245, .6); }
+.sizes { position: relative; display: flex; align-items: flex-end; gap: 22px; flex-wrap: wrap; }
+.sizes figure { display: grid; justify-items: center; gap: 8px; }
+.sizes span svg { display: block; width: 100%; height: 100%; }
+.sizes figcaption { font-size: 12px; color: rgba(235, 235, 245, .45); font-variant-numeric: tabular-nums; }
+.panel.light figcaption { color: #8b93a5; }
+.tab { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 10px; border-radius: 11px 11px 0 0; background: #eef1f6; font-size: 13px; font-weight: 500; color: #2a3346; align-self: flex-start; }
+.tab svg { width: 16px; height: 16px; flex: none; display: block; }
+.tab em { font-style: normal; color: #9aa2b2; margin-left: 10px; }
+
+.fit { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.fit div { padding: 20px 22px; border-radius: 22px; background: var(--card); font-size: 15px; line-height: 1.5; color: var(--muted); }
+html[data-theme=light] .fit div { box-shadow: 0 8px 24px -16px rgba(20, 40, 90, .35); }
+.fit b { display: block; margin-bottom: 4px; font-size: 15px; font-weight: 600; color: #fff; }
+html[data-theme=light] .fit b { color: var(--ink); }
+.mypick { margin-top: 12px; padding: 24px 26px; border-radius: 24px; background: var(--blue); color: #fff; font-size: 17px; line-height: 1.5; }
+.mypick b { font-weight: 650; }
+
+@media (max-width: 820px) {
+    .dirs, .detail, .brand, .fit { grid-template-columns: 1fr; }
+    h1 { font-size: 34px; }
+    .top .keys { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .dir, .dir .sel { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <header class="top">
+        <div class="lk" id="toplk"></div>
+        <span class="keys">1 2 3 entrance · Space replay · S slow · D device · L light</span>
+    </header>
+
+    <section class="intro">
+        <p class="kicker">Logo: Bite · entrance</p>
+        <h1>Entering the studio<span class="dim">.</span></h1>
+        <p>Your Bite logo, flat, and three ways it can arrive right after the PIN. Tap the screen to skip, tap again to replay. Drag the bar to look at any moment.</p>
+    </section>
+
+    <div class="dirs" id="dirs"></div>
+    <div class="stage" id="stage" role="img" aria-label="Entrance animation preview"></div>
+    <div class="ctrl">
+        <button class="btn primary" id="replay">↻ Replay</button>
+        <div class="scrub"><input type="range" id="scrub" min="0" max="2600" step="1" value="0" aria-label="Timeline"><output id="clock">0.00s</output></div>
+        <button class="btn" id="slow">Slow 0.25×</button>
+        <div class="seg" id="device"><button data-v="mac" class="on">Mac</button><button data-v="phone">iPhone</button></div>
+        <div class="seg" id="theme"><button data-v="dark" class="on">Dark</button><button data-v="light">Light</button></div>
+    </div>
+
+    <section class="detail">
+        <div>
+            <p class="kicker" id="d-k"></p>
+            <h2 id="d-name"></h2>
+            <p class="idea" id="d-idea"></p>
+            <div class="pros" id="d-pros"></div>
+        </div>
+        <div>
+            <p class="kicker">The motion</p>
+            <ol class="steps" id="d-steps"></ol>
+        </div>
+    </section>
+
+    <section class="sec">
+        <p class="kicker">The logo everywhere</p>
+        <h3>App icon, top bar, browser tab</h3>
+        <div class="brand" id="brand"></div>
+    </section>
+
+    <section class="sec">
+        <p class="kicker">In the app</p>
+        <h3>How the entrance would work</h3>
+        <div class="fit">
+            <div><b>Plays after the PIN</b>Once each time you unlock. About 2.5 seconds the first time each day, a 1-second short version after that (logo straight to the top bar).</div>
+            <div><b>Never in the way</b>Any tap or key skips it. With Reduce Motion on, it is a quick fade.</div>
+            <div><b>One logo everywhere</b>The PIN screen, the top bar (“studio.” becomes “naveen studio.”), the browser tab and the Mac app icon.</div>
+            <div><b>Flat, one colour</b>Blue app icon with a white N in dark mode; white tile with a navy N and blue dot over the light sky.</div>
+        </div>
+        <div class="mypick" id="mypick"></div>
+    </section>
+</div>
+
+<script>
+// ---------- the Bite logo ----------
+const SQ = (() => {
+    const N = 200, n = 5; let d = '';
+    for (let i = 0; i < N; i++) {
+        const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        d += (i ? 'L' : 'M') + (50 + 50 * Math.sign(c) * Math.abs(c) ** (2 / n)).toFixed(2) + ' ' + (50 + 50 * Math.sign(s) * Math.abs(s) ** (2 / n)).toFixed(2);
+    }
+    return d + 'Z';
+})();
+// The N is a thin core polygon drawn with a 7-unit round-joined stroke (soft outer corners, crisp inner ones),
+// with a round bite taken out of the right stem; the dot sits in the bite.
+const CORE = '33.5,66.5 33.5,33.5 39.5,33.5 61.5,60.4 61.5,33.5 66.5,33.5 66.5,66.5 60.5,66.5 38.5,39.6 38.5,66.5';
+const BITE = { cx: 64, cy: 34, r: 10.5 }, DOT = { cx: 64, cy: 34, r: 6 };
+const WRITE = 'M36 74V28L64 72V34'; // the order you would write it: up, down the diagonal, up into the bite
+const GS = 1.1;                     // the letter's size inside the tile
+const COLORS = { dark: { tile: '#2f6dff', ink: '#ffffff', dot: '#ffffff' }, light: { tile: '#ffffff', ink: '#0b1a3a', dot: '#2f6dff' } };
+const FACE = '#1b1b1e';
+let uid = 0;
+
+/** One Bite logo as svg. tile: colour or null. draw: extra mask content (stage only). */
+function bite({ tile = COLORS.dark.tile, ink = COLORS.dark.ink, dot = COLORS.dark.dot, draw = '', pre = '' } = {}) {
+    const k = ++uid;
+    const drawMask = draw ? `<mask id="dm${k}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140">${draw}</mask>` : '';
+    const glyph = `<g class="gs" transform="translate(50 50) scale(${tile ? GS : 1}) translate(-50 -50)" style="color:${ink}">
+        <mask id="bm${k}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><circle cx="${BITE.cx}" cy="${BITE.cy}" r="${BITE.r}" fill="#000"/></mask>${drawMask}
+        <g mask="url(#bm${k})"><g${draw ? ` mask="url(#dm${k})"` : ''}><polygon class="nb" points="${CORE}" style="fill:currentColor;stroke:currentColor" stroke-width="7" stroke-linejoin="round"/></g></g>
+        <circle class="dot" cx="${DOT.cx}" cy="${DOT.cy}" r="${DOT.r}" style="color:${dot};fill:currentColor"/></g>`;
+    return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${tile ? `<path class="tile" d="${SQ}" style="fill:${tile}"/>` : ''}${pre}${glyph}</svg>`;
+}
+const chs = s => [...s].map(c => `<span class="ch" data-c="${c}">${c}</span>`).join('');
+const wordHTML = split => split
+    ? `<div class="word"><span class="w1">${chs('naveen')}</span><span class="w2">${chs('studio')}</span><span class="pd">${chs('.')}</span></div>`
+    : `<span class="word"><span class="w1">naveen</span><span class="w2">studio</span><span class="pd">.</span></span>`;
+// letter space (inside the tile) → tile space
+const toTile = v => 50 + (v - 50) * GS;
+
+// ---------- copy ----------
+const INFO = {
+    write: {
+        name: 'Write', line: 'The dot writes your N in one line, then drops into the bite.', pick: true,
+        idea: 'The dot is the pen. It draws your N the way you would write it — up, down the diagonal, up again — and comes to rest in the bite made for it. Then the blue tile forms behind. Flat and calm, and it explains the logo in one second.',
+        good: 'Shows what the logo is: a dot finishing an N. Calm and premium.', watch: 'The quietest of the three.',
+        T: { bloomIn: 100, slide: 1380, word: 1440, fly: 2100, home: 2220 },
+        steps: [[100, 'A small white dot appears in the blue light.'], [350, 'It writes the N in one move: up, down the diagonal, up again.'], [1060, 'It drops into the bite. The tile forms behind the N.'], [1380, '“naveen studio.” rises in.'], [2100, 'The logo flies to the top bar and Home opens.']],
+    },
+    wake: {
+        name: 'Wake up', line: 'The PIN face’s eyes become the N and the dot.',
+        idea: 'Starts from the PIN face you already have. Its left eye sits where the N’s first stem goes and its right eye near the bite, so the face wakes up, the tile turns blue, and the face becomes your logo.',
+        good: 'Personal: the face you see at the PIN turns into the logo.', watch: 'A lot of change for every unlock; best as the once-a-day version.',
+        T: { bloomIn: 250, slide: 1000, word: 1060, fly: 1720, home: 1840 },
+        steps: [[0, 'The PIN face blinks. You just entered your PIN.'], [380, 'The tile turns blue. The left eye becomes the first stem, the right eye moves into the bite.'], [620, 'The rest of the N grows out of the stem.'], [1000, '“naveen studio.” rises in.'], [1720, 'The logo flies to the top bar and Home opens.']],
+    },
+    assemble: {
+        name: 'Assemble', line: 'The dot sphere spins, then its dots pack into the N.',
+        idea: 'Uses the dot sphere from Morning Pull, the one you asked to keep. Its dots fly together and pack into the N, a few fill the dot, then they melt into the solid logo — the studio pulling everything into one place.',
+        good: 'The most “wow”. Ties the logo to the dot sphere.', watch: 'The busiest; use the short version after the first open of the day.',
+        T: { bloomIn: 100, slide: 1400, word: 1460, fly: 2160, home: 2280 },
+        steps: [[0, 'The dot sphere spins in the blue light.'], [600, 'Its dots fly in and pack into the N; a few fill the dot.'], [1150, 'The dots melt into the solid logo. The tile forms.'], [1400, '“naveen studio.” rises in.'], [2160, 'The logo flies to the top bar and Home opens.']],
+    },
+};
+const HOME_ITEMS = 9, STAG = 40, HDUR = 520;
+Object.values(INFO).forEach(d => { d.T.end = d.T.home + (HOME_ITEMS - 1) * STAG + HDUR + 40; d.steps.push([d.T.end, 'Done. You are in.']); });
+
+// ---------- clock ----------
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, p) => { const x = hex(a), y = hex(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], p))).join(',')})`; };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S = { dir: 'write', theme: 'dark', device: 'mac', speed: 1, t: 0, dur: 2600, anims: [], ticks: [], playing: false, raf: 0 };
+const stage = $('#stage'), scrub = $('#scrub'), clock = $('#clock');
+
+function seq(el, pts) {
+    if (!el) return;
+    const t0 = pts[0][0], t1 = pts[pts.length - 1][0], dur = Math.max(1, t1 - t0);
+    const kf = pts.map(([t, p, e]) => ({ ...p, offset: (t - t0) / dur, easing: e || 'linear' }));
+    const a = el.animate(kf, { delay: t0, duration: dur, fill: 'both' });
+    a.pause(); S.anims.push(a);
+}
+function setTime(t) {
+    S.t = t;
+    S.anims.forEach(a => { a.currentTime = t; });
+    S.ticks.forEach(f => f(t));
+    scrub.value = t; clock.textContent = (t / 1000).toFixed(2) + 's';
+    $$('#d-steps li').forEach(li => li.classList.toggle('now', t >= +li.dataset.t && t < +li.dataset.next));
+}
+function play(from = 0) {
+    cancelAnimationFrame(S.raf);
+    S.playing = true; S.t = from;
+    let last = performance.now();
+    const step = now => {
+        if (!S.playing) return;
+        S.t = Math.min(S.dur, S.t + (now - last) * S.speed); last = now;
+        setTime(S.t);
+        if (S.t >= S.dur) { S.playing = false; return; }
+        S.raf = requestAnimationFrame(step);
+    };
+    setTime(from); S.raf = requestAnimationFrame(step);
+}
+function stop() { S.playing = false; cancelAnimationFrame(S.raf); }
+
+// ---------- stage ----------
+function stageMark(dir) {
+    const c = COLORS[S.theme];
+    if (dir === 'wake') return bite({ tile: FACE, ink: c.ink, dot: c.dot, pre: `<pattern id="led" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".55" fill="#fff" fill-opacity=".13"/></pattern><path class="led" d="${SQ}" fill="url(#led)"/>`,
+        draw: `<rect class="mst" x="26" y="26" width="16.5" height="48" fill="#fff"/><path class="mdr" d="M36.5 30L63.5 70V34" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>` }) + '<i class="eye l"></i><i class="eye r"></i>';
+    if (dir === 'write') return bite({ tile: c.tile, ink: c.ink, dot: c.dot, draw: `<path class="mdr" d="${WRITE}" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>` });
+    return bite({ tile: c.tile, ink: c.ink, dot: c.dot });
+}
+function stageHTML(dir) {
+    return `<div class="sky"></div><div class="clouds"></div><div class="topglow"></div><div class="bloom"></div><span class="grain"></span><div class="pale"></div>
+    <div class="home">
+        <div class="bar"><span class="slot"></span><span class="sp"></span><i class="ic"></i><i class="ic"></i><i class="ic ic3"></i></div>
+        <div class="hl"><p class="k">Sunday, 6 December</p><h2>Good evening, Naveen.<br><b>3 projects</b> moved today.</h2><p class="sub">2 need you · Morning Pull ran at 07:00</p></div>
+        <div class="cards"><div class="card"><span class="pic"></span><i></i><i></i></div><div class="card"><i></i><i></i><i></i></div><div class="card"><i></i><i></i><i></i></div></div>
+    </div>
+    ${dir === 'assemble' ? '<canvas class="cv"></canvas>' : ''}
+    <div class="center"><div class="fly"><div class="lockup"><div class="mk">${stageMark(dir)}</div>${wordHTML(true)}</div></div></div>
+    <p class="hint">Tap to skip</p>`;
+}
+function geom() {
+    const sr = stage.getBoundingClientRect();
+    const rel = el => { const r = el.getBoundingClientRect(); return { x: r.left - sr.left, y: r.top - sr.top, w: r.width, h: r.height }; };
+    return { W: sr.width, H: sr.height, fly: rel($('.fly', stage)), mk: rel($('.mk', stage)), slot: rel($('.slot', stage)) };
+}
+
+function common(g, T) {
+    const { fly, mk, slot, W, H } = g, u = Math.min(W, H) / 100;
+    const shift = (fly.w - mk.w) / 2;
+    seq($('.lockup', stage), [[0, { transform: `translateX(${shift}px)` }], [T.slide, { transform: `translateX(${shift}px)` }, 'cubic-bezier(.65,0,.25,1)'], [T.slide + 620, { transform: 'translateX(0px)' }]]);
+    const k = slot.h / mk.h, dx = slot.x - fly.x, dy = slot.y - mk.y;
+    seq($('.fly', stage), [[0, { transform: 'translate(0px,0px) scale(1)' }], [T.fly, { transform: 'translate(0px,0px) scale(1)' }, 'cubic-bezier(.75,0,.2,1)'], [T.fly + 720, { transform: `translate(${dx}px,${dy}px) scale(${k})` }]]);
+    $$('.bar .ic, .hl > *, .card', stage).forEach((el, i) => seq(el, [[0, { opacity: 0, transform: `translateY(${3 * u}px)` }], [T.home + i * STAG, { opacity: 0, transform: `translateY(${3 * u}px)` }, 'cubic-bezier(.2,.8,.2,1)'], [T.home + i * STAG + HDUR, { opacity: 1, transform: 'translateY(0px)' }]]));
+    seq($('.bloom', stage), [[0, { opacity: 0, transform: 'scale(.6)' }], [T.bloomIn, { opacity: 0, transform: 'scale(.6)' }, 'cubic-bezier(.2,.8,.2,1)'], [T.bloomIn + 700, { opacity: 1, transform: 'scale(1)' }], [T.fly, { opacity: 1, transform: 'scale(1)' }, 'cubic-bezier(.6,0,.3,1)'], [T.fly + 600, { opacity: 0, transform: 'scale(1.4)' }]]);
+    seq($('.topglow', stage), [[0, { opacity: .8 }], [T.bloomIn, { opacity: .8 }, 'ease-out'], [T.bloomIn + 600, { opacity: .35 }], [T.fly, { opacity: .35 }, 'ease-in-out'], [T.fly + 700, { opacity: 1 }]]);
+    if (S.theme === 'light') seq($('.pale', stage), [[0, { opacity: 0 }], [T.fly + 80, { opacity: 0 }, 'ease-in-out'], [T.fly + 700, { opacity: 1 }]]);
+    seq($('.hint', stage), [[0, { opacity: 0 }], [300, { opacity: 0 }], [600, { opacity: 1 }], [T.fly - 200, { opacity: 1 }], [T.fly, { opacity: 0 }]]);
+}
+function dashed(path) { const L = path.getTotalLength(); path.style.strokeDasharray = `${L} ${L}`; return L; }
+
+const BUILD = {
+    // The dot writes the N, then drops into the bite; the tile forms behind it.
+    write(g, T) {
+        const c = COLORS[S.theme], light = S.theme === 'light';
+        const mdr = $('.mdr', stage), dot = $('.dot', stage), gs = $('.gs', stage), L = dashed(mdr);
+        const drawEnd = 1060, drawStart = 350, revealLen = L - 6; // the last 6 units are the hop into the bite
+        S.ticks.push(t => {
+            const p = easeIO(clamp((t - drawStart) / (drawEnd - drawStart)));
+            mdr.style.strokeDashoffset = L - p * revealLen;
+            // the dot rides the pen, then hops up into the bite with a little overshoot
+            const hop = clamp((t - drawEnd) / 260), over = Math.sin(hop * Math.PI) * 2.2;
+            const pt = mdr.getPointAtLength(Math.max(.01, p * revealLen + hop * 6));
+            dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y - over);
+            const pop = clamp((t - 100) / 220);
+            dot.setAttribute('r', DOT.r * (t < 100 ? 0 : pop < 1 ? easeOut(pop) * 1.2 : 1 + .2 * (1 - clamp((t - 1060) / 260))));
+            // the pen is coloured while it writes, then takes the logo's colours as the tile arrives
+            const q = clamp((t - 1060) / 300), pen = light ? '#0b1a3a' : '#2f6dff';
+            dot.style.color = mix(pen, c.dot, q);
+            if (light) gs.style.color = mix('#ffffff', c.ink, q);
+        });
+        seq($('.tile', stage), [[0, { opacity: 0, transform: 'scale(.62)' }], [1040, { opacity: 0, transform: 'scale(.62)' }, 'cubic-bezier(.2,.9,.3,1.12)'], [1400, { opacity: 1, transform: 'scale(1)' }]]);
+        // before the tile exists the N is drawn at full size, then settles to its place in the tile
+        seq(gs, [[0, { transform: `translate(50px,50px) scale(1.4) translate(-50px,-50px)` }], [1040, { transform: `translate(50px,50px) scale(1.4) translate(-50px,-50px)` }, 'cubic-bezier(.2,.9,.3,1)'], [1400, { transform: `translate(50px,50px) scale(${GS}) translate(-50px,-50px)` }]]);
+        rise(T);
+    },
+    // The PIN face: blink, the tile turns blue, eyes become stem and dot, the rest of the N grows from the stem.
+    wake(g, T) {
+        const c = COLORS[S.theme], M = g.mk.w, P = v => (v / 100 * M) + 'px';
+        const eL = $('.eye.l', stage), eR = $('.eye.r', stage);
+        const box = (l, t, w, h, r) => ({ left: P(l), top: P(t), width: P(w), height: P(h), borderRadius: P(r) });
+        const glowW = `0 0 ${P(5)} rgba(255,255,255,.95), 0 0 ${P(13)} rgba(170,200,255,.9)`, glowN = `0 0 0px rgba(255,255,255,0), 0 0 0px rgba(170,200,255,0)`;
+        const stem = box(toTile(30), toTile(30), 12 * GS, 40 * GS, 3.5 * GS);
+        const dr = DOT.r * GS, dotBox = box(toTile(DOT.cx) - dr, toTile(DOT.cy) - dr, dr * 2, dr * 2, dr);
+        const L0 = { ...box(22.5, 43, 22, 14, 7), boxShadow: glowW, background: '#ffffff' }, L1 = { ...stem, boxShadow: glowN, background: c.ink };
+        seq(eL, [[0, { ...L0, opacity: 1 }], [380, { ...L0, opacity: 1 }, 'cubic-bezier(.6,0,.2,1)'], [680, { ...L1, opacity: 1 }], [740, { ...L1, opacity: 1 }], [820, { ...L1, opacity: 0 }]]);
+        const R0 = { ...box(55.5, 43, 22, 14, 7), background: '#ffffff', boxShadow: glowW }, R1 = { ...dotBox, background: c.dot, boxShadow: glowN };
+        seq(eR, [[0, { ...R0, opacity: 1 }], [380, { ...R0, opacity: 1 }, 'cubic-bezier(.3,1.45,.5,1)'], [720, { ...R1, opacity: 1 }], [790, { ...R1, opacity: 1 }], [870, { ...R1, opacity: 0 }]]);
+        for (const e of [eL, eR]) seq(e, [[0, { transform: 'scaleY(1)' }], [110, { transform: 'scaleY(1)' }, 'ease-in'], [165, { transform: 'scaleY(.1)' }, 'ease-out'], [235, { transform: 'scaleY(1)' }]]);
+        seq($('.tile', stage), [[0, { fill: FACE }], [380, { fill: FACE }, 'ease-in-out'], [760, { fill: c.tile }]]);
+        seq($('.led', stage), [[0, { opacity: 1 }], [320, { opacity: 1 }, 'ease-in-out'], [700, { opacity: 0 }]]);
+        seq($('.mst', stage), [[0, { opacity: 0 }], [700, { opacity: 0 }], [790, { opacity: 1 }]]);
+        const mdr = $('.mdr', stage), L = dashed(mdr);
+        seq(mdr, [[0, { strokeDashoffset: `${L}px` }], [620, { strokeDashoffset: `${L}px` }, 'cubic-bezier(.45,0,.2,1)'], [1000, { strokeDashoffset: '0px' }]]);
+        seq($('.dot', stage), [[0, { opacity: 0 }], [770, { opacity: 0 }], [860, { opacity: 1 }]]);
+        seq($('.mk', stage), [[0, { transform: 'scale(1)' }], [300, { transform: 'scale(1)' }, 'cubic-bezier(.3,0,.3,1)'], [520, { transform: 'scale(1.07)' }, 'cubic-bezier(.3,0,.3,1)'], [820, { transform: 'scale(.98)' }, 'ease-in-out'], [1000, { transform: 'scale(1)' }]]);
+        rise(T);
+    },
+    // The dot sphere spins, its dots pack into the N (a few into the dot), then melt into the solid logo.
+    assemble(g, T) {
+        const c = COLORS[S.theme], light = S.theme === 'light';
+        seq($('.tile', stage), [[0, { opacity: 0, transform: 'scale(.9)' }], [950, { opacity: 0, transform: 'scale(.9)' }, 'cubic-bezier(.2,.8,.2,1)'], [1250, { opacity: 1, transform: 'scale(1)' }]]);
+        seq($('.gs', stage), [[0, { opacity: 0 }], [1150, { opacity: 0 }], [1290, { opacity: 1 }]]);
+        const cv = $('.cv', stage), dpr = Math.min(2, devicePixelRatio || 1);
+        cv.width = Math.round(g.W * dpr); cv.height = Math.round(g.H * dpr);
+        seq(cv, [[0, { opacity: 1 }], [1200, { opacity: 1 }], [1320, { opacity: 0 }]]);
+        const ctx = cv.getContext('2d'), M = g.mk.w, cx = g.fly.x + g.fly.w / 2, cy = g.mk.y + g.mk.h / 2;
+        const toStage = (x, y) => [cx + (toTile(x) - 50) / 100 * M, cy + (toTile(y) - 50) / 100 * M];
+        // where the N is solid: draw it once off-screen and read the pixels
+        const off = document.createElement('canvas'); off.width = off.height = 200;
+        const o = off.getContext('2d'); o.scale(2, 2); o.lineJoin = 'round'; o.lineWidth = 7;
+        const poly = new Path2D('M' + CORE.split(' ').join('L') + 'Z'); o.fill(poly); o.stroke(poly);
+        o.globalCompositeOperation = 'destination-out'; o.beginPath(); o.arc(BITE.cx, BITE.cy, BITE.r, 0, Math.PI * 2); o.fill();
+        const px = o.getImageData(0, 0, 200, 200).data, inside = [];
+        for (let y = 0; y < 200; y += 3) for (let x = 0; x < 200; x += 3) if (px[(y * 200 + x) * 4 + 3] > 128) inside.push([x / 2, y / 2]);
+        let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const N = 230, golden = Math.PI * (3 - Math.sqrt(5)), pts = [];
+        for (let i = 0; i < N; i++) {
+            const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = golden * i, isDot = i % 16 === 0;
+            const tgt = isDot ? [DOT.cx + (rnd() - .5) * 7, DOT.cy + (rnd() - .5) * 7] : inside[Math.floor(rnd() * inside.length)];
+            pts.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, to: toStage(...tgt), isDot, delay: rnd() * 220 });
+        }
+        const rFinal = .016 * M;
+        S.ticks.push(t => {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, g.W, g.H);
+            if (t > 1340) return;
+            const fade = clamp(t / 220), rot = .6 + t * .0024, tilt = -.42, R = M * lerp(1.35, .95, easeOut(clamp(t / 800)));
+            const cr = Math.cos(rot), sr = Math.sin(rot), ct = Math.cos(tilt), st = Math.sin(tilt);
+            const q = light ? clamp((t - 950) / 300) : 0, ink = light ? mix('#ffffff', c.ink, q) : '#ffffff', dc = light ? mix('#ffffff', c.dot, q) : '#ffffff';
+            for (const p0 of pts) {
+                const x1 = p0.x * cr + p0.z * sr, z1 = -p0.x * sr + p0.z * cr;
+                const y2 = p0.y * ct - z1 * st, z2 = p0.y * st + z1 * ct, d = (z2 + 1) / 2;
+                const p = easeIO(clamp((t - 600 - p0.delay) / 480));
+                const x = lerp(cx + x1 * R, p0.to[0], p), y = lerp(cy + y2 * R, p0.to[1], p);
+                ctx.globalAlpha = lerp((.16 + .84 * d) * fade, 1, p);
+                ctx.fillStyle = p0.isDot ? dc : ink;
+                ctx.beginPath(); ctx.arc(x, y, lerp(.8 + 1.5 * d, rFinal * (p0.isDot ? 1.6 : 1), p), 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        });
+        rise(T);
+    },
+};
+function rise(T) {
+    const ch = $$('.word .ch', stage);
+    ch.forEach((el, i) => {
+        const last = i === ch.length - 1, t = T.word + i * 26 + (last ? 120 : 0);
+        if (last) { el.style.transformOrigin = '50% 85%'; seq(el, [[0, { opacity: 0, transform: 'scale(0)' }], [t, { opacity: 0, transform: 'scale(0)' }, 'cubic-bezier(.34,1.8,.5,1)'], [t + 420, { opacity: 1, transform: 'scale(1)' }]]); return; }
+        seq(el, [[0, { opacity: 0, transform: 'translateY(.5em)', filter: 'blur(8px)' }], [t, { opacity: 0, transform: 'translateY(.5em)', filter: 'blur(8px)' }, 'cubic-bezier(.2,.8,.2,1)'], [t + 560, { opacity: 1, transform: 'translateY(0em)', filter: 'blur(0px)' }]]);
+    });
+}
+
+function build(at = 0) {
+    stop();
+    stage.className = 'stage' + (S.device === 'phone' ? ' phone' : '');
+    stage.dataset.theme = S.theme; stage.dataset.dir = S.dir;
+    stage.innerHTML = stageHTML(S.dir);
+    S.anims = []; S.ticks = [];
+    const T = INFO[S.dir].T, g = geom();
+    const w = $('.word', stage); w.style.width = w.getBoundingClientRect().width + 'px'; w.style.flex = 'none';
+    BUILD[S.dir](g, T);
+    common(g, T);
+    S.dur = T.end; scrub.max = S.dur;
+    setTime(Math.min(at, S.dur));
+}
+
+// ---------- page ----------
+function renderPage() {
+    const d = INFO[S.dir];
+    $('#dirs').innerHTML = Object.entries(INFO).map(([k, v], i) => `<button class="dir${k === S.dir ? ' on' : ''}" data-dir="${k}"><div class="t"><small>${i + 1}</small>${v.name}${v.pick ? '<span class="pick">My pick</span>' : ''}</div><p>${v.line}</p><span class="sel"></span></button>`).join('');
+    const topColors = S.theme === 'light' ? COLORS.dark : COLORS.dark;
+    $('#toplk').innerHTML = bite(topColors) + wordHTML(false);
+    $('#d-k').textContent = 'Entrance ' + (Object.keys(INFO).indexOf(S.dir) + 1);
+    $('#d-name').textContent = d.name;
+    $('#d-idea').textContent = d.idea;
+    $('#d-pros').innerHTML = `<div><span>Good</span>${d.good}</div><div><span>Watch out</span>${d.watch}</div>`;
+    $('#d-steps').innerHTML = d.steps.map(([t, s], i) => `<li data-t="${t}" data-next="${i < d.steps.length - 1 ? d.steps[i + 1][0] : 1e9}"><time>${(t / 1000).toFixed(2)}s</time><span>${s}</span></li>`).join('');
+    const sizes = [128, 64, 40, 24, 16];
+    const row = (opts) => sizes.map(s => `<figure><span style="display:block;width:${s}px;height:${s}px">${bite(opts)}</span><figcaption>${s}</figcaption></figure>`).join('');
+    $('#brand').innerHTML = `
+        <div class="panel dark"><div class="lk">${bite(COLORS.dark)}${wordHTML(false)}</div><div class="sizes">${row(COLORS.dark)}</div></div>
+        <div class="panel light"><div class="lk">${bite(COLORS.dark)}${wordHTML(false)}</div><div class="sizes">${row({ tile: '#ffffff', ink: COLORS.light.ink, dot: COLORS.light.dot })}</div><span class="tab">${bite(COLORS.dark)}Naveen Studio<em>×</em></span></div>`;
+    $('#fav').href = 'data:image/svg+xml,' + encodeURIComponent(bite(COLORS.dark));
+    $('#mypick').innerHTML = `<b>My pick: 1 “Write”.</b> It shows exactly what the logo is — a dot finishing your N — and it stays calm enough to see every day. “Wake up” is the more personal one if you want the PIN face to stay part of the story.`;
+    $$('#dirs .dir').forEach(b => b.onclick = () => choose(b.dataset.dir));
+    $$('#d-steps li').forEach(li => li.onclick = () => { stop(); setTime(Math.min(S.dur, +li.dataset.t + 1)); });
+}
+function choose(dir) { S.dir = dir; renderPage(); build(0); if (!reduced) play(0); else setTime(S.dur); }
+function segment(id, key) {
+    $$(`#${id} button`).forEach(b => b.onclick = () => {
+        S[key] = b.dataset.v;
+        $$(`#${id} button`).forEach(x => x.classList.toggle('on', x === b));
+        if (key === 'theme') { document.documentElement.dataset.theme = S.theme; renderPage(); }
+        const t = S.t, was = S.playing; build(t); if (was) play(t);
+    });
+}
+segment('device', 'device'); segment('theme', 'theme');
+if (innerWidth < 700) { S.device = 'phone'; $$('#device button').forEach(x => x.classList.toggle('on', x.dataset.v === 'phone')); }
+$('#replay').onclick = () => play(0);
+$('#slow').onclick = () => { S.speed = S.speed === 1 ? .25 : 1; $('#slow').classList.toggle('on', S.speed !== 1); };
+scrub.oninput = () => { stop(); setTime(+scrub.value); };
+stage.onclick = () => { if (S.playing) { stop(); setTime(S.dur); } else play(0); };
+addEventListener('keydown', e => {
+    if (e.target.closest('input') && e.key !== ' ') return;
+    if (e.key === '1' || e.key === '2' || e.key === '3') choose(Object.keys(INFO)[+e.key - 1]);
+    else if (e.key === ' ') { e.preventDefault(); play(0); }
+    else if (e.key === 's' || e.key === 'S') $('#slow').click();
+    else if (e.key === 'd' || e.key === 'D') $(`#device button:not(.on)`).click();
+    else if (e.key === 'l' || e.key === 'L') $(`#theme button:not(.on)`).click();
+});
+let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const t = S.t, was = S.playing; build(t); if (was) play(t); }, 150); });
+
+window.__studio = { setTime: t => { stop(); setTime(t); }, set: (o) => { Object.assign(S, o); document.documentElement.dataset.theme = S.theme; renderPage(); build(0); stop(); }, S };
+
+Promise.all([document.fonts.load('650 40px "Google Sans Flex"'), document.fonts.load('420 40px "Google Sans Flex"')]).catch(() => { }).then(() => document.fonts.ready).then(() => {
+    renderPage(); build(0);
+    if (reduced) setTime(S.dur); else setTimeout(() => play(0), 300);
+});
+</script>
+</body>
+</html>

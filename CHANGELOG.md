@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Naveen Studio logo and entrance (2026-12-06, branch `studio-os`)
+
+**A logo.** The "Bite" logo: a soft N whose right stem is bitten round, with the dot sitting in the bite. Flat and one colour: a blue tile with a white N in dark mode, a white tile with a navy N and a blue dot over the light sky. It is the top bar's Home button (next to "naveen studio."), the browser tab icon and the name on the PIN screen. On a phone the top bar shows the logo only.
+
+**Entering the studio.** After the PIN, the dot writes the N in one line and drops into the bite, the tile forms, the name rises and the logo flies to its place in the top bar as Home opens. About 3 seconds the first time each day, 1 second after that. Any tap or key skips it; with "Reduce motion" on it is a short fade. It does not play when the PIN lock is off.
+
 ## Unreleased — UI pass and motion (2026-12-06, branch `studio-os`)
 
 **Opens on Home.** My Studio no longer jumps to Morning Pull when decisions are waiting; they stay at the top of Needs you on Home.

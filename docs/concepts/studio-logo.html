@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naveen Studio · logo variations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wdth,wght,ROND@6..144,25..151,1..1000,0..100&display=swap">
+<link rel="icon" id="fav" href="data:,">
+<!--
+  Concept only. Six flat logo variations for Naveen Studio, drawn from the owner's references
+  (soft notched N, wave n with a dot, faded stroke N, detached-dot n, play-shaped tile) plus the
+  earlier cut N. One accent colour: the app's blue. Tap a card to replay its small reveal.
+-->
+<style>
+:root { --blue: #2f6dff; --ink: #0b1a3a; --font: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #000; color: #fff; font-family: var(--font); -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 34px 24px 90px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(235, 235, 245, .6); }
+h1 { margin-top: 8px; font-size: 44px; font-weight: 700; letter-spacing: -.03em; line-height: 1.05; }
+h1 .dim { color: rgba(235, 235, 245, .3); }
+.intro p { margin-top: 10px; max-width: 700px; font-size: 17px; line-height: 1.5; color: rgba(235, 235, 245, .6); }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 30px; }
+.card { border-radius: 28px; overflow: hidden; background: #1c1c1e; cursor: pointer; display: flex; flex-direction: column; }
+.field { position: relative; aspect-ratio: 1 / 1; background: var(--blue); color: #fff; --dot: #fff; display: grid; place-items: center; }
+.field svg { width: 76%; height: 76%; }
+.field .no { position: absolute; top: 16px; left: 18px; font-size: 13px; font-weight: 650; color: rgba(255, 255, 255, .7); }
+.field .pick { position: absolute; top: 14px; right: 14px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 4px 9px; border-radius: 10px; background: #fff; color: var(--blue); }
+.body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+.body h2 { font-size: 22px; font-weight: 650; letter-spacing: -.015em; }
+.body .from { margin-top: 2px; font-size: 13px; color: rgba(235, 235, 245, .42); }
+.body p { font-size: 15px; line-height: 1.45; color: rgba(235, 235, 245, .66); }
+.icons { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.ic { display: block; flex: none; }
+.ic svg { display: block; width: 100%; height: 100%; }
+.ic.blue { color: #fff; --dot: #fff; }
+.ic.black { color: #fff; --dot: var(--blue); }
+.ic.white { color: var(--ink); --dot: var(--blue); }
+.lock { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 18px; background: #fff; color: var(--ink); --dot: var(--blue); --cut: #fff; }
+.lock .m { width: 34px; height: 34px; flex: none; }
+.lock .m svg { width: 100%; height: 100%; display: block; }
+.word { font-size: 21px; font-weight: 650; letter-spacing: -.035em; line-height: 1; white-space: nowrap; }
+.word .w2 { font-weight: 420; color: #6b7488; margin-left: .24em; }
+.word .pd { color: var(--blue); }
+.notes { display: grid; gap: 6px; font-size: 14px; line-height: 1.45; color: rgba(235, 235, 245, .66); }
+.notes div { display: flex; gap: 10px; }
+.notes span { flex: none; width: 70px; font-size: 13px; font-weight: 600; color: rgba(235, 235, 245, .36); }
+
+/* glyph colours follow the surface */
+.g { fill: currentColor; }
+.d { fill: var(--dot, #2f6dff); }
+.tile-blue { fill: var(--blue); }
+.tile-black { fill: #121214; }
+.tile-white { fill: #fff; }
+
+/* small reveal: the letter wipes in the way it is written, then the dot lands */
+.play .field svg { animation: wipe .7s cubic-bezier(.65, 0, .25, 1) both; }
+.play .field .d { animation: pop .5s .55s cubic-bezier(.34, 1.7, .5, 1) both; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+.foot { margin-top: 30px; padding: 22px 24px; border-radius: 24px; background: var(--blue); font-size: 17px; line-height: 1.5; }
+.foot b { font-weight: 650; }
+@media (max-width: 1000px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } h1 { font-size: 34px; } }
+@media (prefers-reduced-motion: reduce) { .play .field svg, .play .field .d { animation: none; } }
+</style>
+</head>
+<body>
+<svg id="scratch" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+<div class="wrap">
+    <section class="intro">
+        <p class="kicker">Naveen Studio · logo variations</p>
+        <h1>Six directions<span class="dim">.</span> Flat, one colour.</h1>
+        <p>Drawn from your references: soft corners, one continuous stroke, a stroke that fades, a dot that replaces a stroke end, a new tile shape. No shine, no glow, no gradient tile. Only your blue. Tap a card to see it draw in.</p>
+    </section>
+    <div class="grid" id="grid"></div>
+    <div class="foot" id="foot"></div>
+</div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const SQ = (() => { // iOS-like squircle in a 100 box
+    const N = 200, n = 5; let d = '';
+    for (let i = 0; i < N; i++) {
+        const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        d += (i ? 'L' : 'M') + (50 + 50 * Math.sign(c) * Math.abs(c) ** (2 / n)).toFixed(2) + ' ' + (50 + 50 * Math.sign(s) * Math.abs(s) ** (2 / n)).toFixed(2);
+    }
+    return d + 'Z';
+})();
+
+// A filled outline around a centre line, thicker on vertical strokes and thinner on horizontal ones
+// (like a broad pen held flat), with round or flat ends. Gives the hand-drawn contrast of the references.
+function pen(d, { w = 12, contrast = .4, cap = 'round', taper = 0 } = {}) {
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); document.getElementById('scratch').appendChild(p);
+    const L = p.getTotalLength(), N = 220, left = [], right = [], hw = [];
+    for (let i = 0; i <= N; i++) {
+        const s = i / N * L, a = p.getPointAtLength(s), b = p.getPointAtLength(Math.min(L, s + .4)), c = p.getPointAtLength(Math.max(0, s - .4));
+        let tx = b.x - c.x, ty = b.y - c.y; const len = Math.hypot(tx, ty) || 1; tx /= len; ty /= len;
+        const nx = -ty, ny = tx;
+        let h = w / 2 * (1 - contrast * Math.abs(tx));
+        if (taper) h *= 1 - taper * (i / N) ** 3;
+        hw.push(h); left.push([a.x + nx * h, a.y + ny * h]); right.push([a.x - nx * h, a.y - ny * h]);
+    }
+    p.remove();
+    const f = ([x, y]) => x.toFixed(2) + ' ' + y.toFixed(2);
+    let out = 'M' + left.map(f).join('L');
+    out += cap === 'round' ? `A${hw[N].toFixed(2)} ${hw[N].toFixed(2)} 0 0 0 ${f(right[N])}` : 'L' + f(right[N]);
+    out += 'L' + right.slice().reverse().map(f).join('L');
+    out += cap === 'round' ? `A${hw[0].toFixed(2)} ${hw[0].toFixed(2)} 0 0 0 ${f(left[0])}` : 'Z';
+    return out + 'Z';
+}
+
+// ---------- the six marks (100 × 100 box, letter roughly 30–70) ----------
+const MARKS = [
+    {
+        id: 'bite', name: 'Bite', from: 'From the soft N', pick: true, rond: 100,
+        line: 'A soft N whose right stem is bitten round, with the dot sitting in the bite.',
+        good: 'Friendly and solid. The dot still finishes the N, like your first reference. Clear at 16 px.',
+        watch: 'The softest of the N shapes; less sharp than Cut.',
+        glyph: () => `<mask id="m-bite" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><circle cx="64" cy="34" r="10.5" fill="#000"/></mask>
+            <polygon class="g" mask="url(#m-bite)" points="33.5,66.5 33.5,33.5 39.5,33.5 61.5,60.4 61.5,33.5 66.5,33.5 66.5,66.5 60.5,66.5 38.5,39.6 38.5,66.5" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/>
+            <circle class="d" cx="64" cy="34" r="6"/>`,
+    },
+    {
+        id: 'wave', name: 'Wave', from: 'From the wave n', rond: 100,
+        line: 'One continuous round stroke: up, over, down, and up again toward the dot.',
+        good: 'The most human and trendy. In the entrance it can draw itself like a signature.',
+        watch: 'Reads as “n·” more than “N”. Needs care below 20 px.',
+        glyph: () => `<path d="M31.5 69.5V45C31.5 36.5 36 31 42.5 31C49 31 51.5 36 54 44L57.5 56C59.5 62.5 61.5 65.5 65 65.5C68.5 65.5 70.5 61.5 70.5 55" fill="none" stroke="currentColor" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/><circle class="d" cx="70.5" cy="35.5" r="6.2"/>`,
+    },
+    {
+        id: 'fade', name: 'Fade', from: 'From the stroke N', rond: 0,
+        line: 'A tall italic N: an arch, then a straight leg. The bottom fades into the colour.',
+        good: 'Editorial and bold, like a magazine cover. Beautiful big on the lock screen.',
+        watch: 'The fade turns to mush at small sizes; the favicon would use the solid version.',
+        glyph: () => `<linearGradient id="g-fade" gradientUnits="userSpaceOnUse" x1="0" y1="28" x2="0" y2="76"><stop offset="0" stop-color="#fff"/><stop offset=".52" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+            <mask id="m-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="url(#g-fade)"/></mask>
+            <g mask="url(#m-fade)" transform="translate(50 50) skewX(-7) translate(-50 -50)"><path class="g" d="${pen('M33 74C31.5 54 34 30 44 30C53 30 57 56 65.5 73', { w: 11, contrast: .3, cap: 'flat' })}"/><path class="g" d="M60.5 73.5L64.5 28.5L75 27.5L71 72.5Z"/></g>`,
+        small: () => `<g transform="translate(50 50) skewX(-7) translate(-50 -50)"><path class="g" d="${pen('M33 72C31.5 54 34 30 44 30C53 30 57 56 65.5 71', { w: 11, contrast: .3, cap: 'flat' })}"/><path class="g" d="M60.5 71.5L64.5 28.5L75 27.5L71 70.5Z"/></g>`,
+    },
+    {
+        id: 'foot', name: 'Dot foot', from: 'From the dotted wordmark', rond: 0,
+        line: 'A heavy geometric n. Its left leg stops short and the dot becomes its foot.',
+        good: 'Very clean and modern; the dot does a real job. Matches “studio.” in the wordmark.',
+        watch: 'Lowercase n, so it feels lighter and more “app” than “studio”.',
+        glyph: () => `<path class="g" d="M30 54V31H42V35.6C45 32 49.6 30 55 30C64.5 30 70 36 70 46V70H58V47.5C58 42.6 55.6 40.2 51.2 40.2C46.2 40.2 42 43.8 42 49.6V54Z"/><circle class="d" cx="36" cy="64.4" r="6"/>`,
+    },
+    {
+        id: 'play', name: 'Play', from: 'From the play-shape tile', rond: 100, ownTile: true,
+        line: 'The tile itself changes: a soft play shape, tilted forward, with a chunky n inside.',
+        good: 'Instantly yours on a Dock or phone, because the shape is not a square. “Studio” = press play.',
+        watch: 'No room for the dot inside; the dot would live in the wordmark only.',
+        glyph: () => `<g transform="rotate(-11 50 50)"><polygon class="g" points="27,24 79,50 27,76" stroke="currentColor" stroke-width="24" stroke-linejoin="round"/>
+            <path class="cut" d="M36 63V47C36 41.5 39.6 38 44.5 38C49.4 38 53 41.5 53 47V63" fill="none" stroke-width="9.5" stroke-linecap="round"/></g>`,
+    },
+    {
+        id: 'cut', name: 'Cut', from: 'Your first reference, flat', rond: 0,
+        line: 'An italic N with one thin cut between stem and diagonal. The dot caps the short stem.',
+        good: 'The sharpest and most “brand”. Closest to the first picture you sent.',
+        watch: 'Serious. Less warm than Bite or Wave.',
+        glyph: () => `<g transform="translate(50 50) skewX(-8) translate(-50 -50)"><polygon class="g" points="30,70 30,34.65 40.5,50.2 40.5,70"/><polygon class="g" points="30,30 43,30 70,70 57,70"/><polygon class="g" points="59.5,70 59.5,51 70,46.5 70,70"/></g><circle class="d" cx="66.9" cy="34.6" r="5.9"/>`,
+    },
+];
+
+// One svg of a mark. tile: 'none' | 'blue' | 'black' | 'white'. Mask/gradient ids are made unique per svg.
+let uid = 0;
+function svg(m, { tile = 'none', small = false } = {}) {
+    const k = ++uid;
+    let g = (small && m.small ? m.small : m.glyph)().replace(/(m-|g-)(\w+)/g, `$1$2-${k}`);
+    if (m.ownTile) {
+        // the play shape is the tile: on a coloured tile it is shown on its own
+        const fill = tile === 'blue' ? 'var(--blue)' : tile === 'white' ? 'var(--ink)' : tile === 'black' ? '#121214' : 'currentColor';
+        const cut = tile === 'none' ? 'var(--cut, #2f6dff)' : '#fff';
+        g = g.replace('class="g"', `style="fill:${fill};stroke:${fill}"`).replace('class="cut"', `style="stroke:${cut}"`);
+        return `<svg viewBox="0 0 100 100" xmlns="${NS}" aria-hidden="true">${g}</svg>`;
+    }
+    const t = tile === 'none' ? '' : `<path class="tile-${tile}" d="${SQ}"/>`;
+    const inner = tile === 'none' ? g : `<g transform="translate(50 50) scale(.78) translate(-50 -50)">${g}</g>`;
+    return `<svg viewBox="0 0 100 100" xmlns="${NS}" aria-hidden="true">${t}${inner}</svg>`;
+}
+const word = () => `<span class="word"><span class="w1">naveen</span><span class="w2">studio</span><span class="pd">.</span></span>`;
+
+function render() {
+    document.getElementById('grid').innerHTML = MARKS.map((m, i) => `
+        <article class="card" data-i="${i}">
+            <div class="field"><span class="no">${i + 1}</span>${m.pick ? '<span class="pick">My pick</span>' : ''}${svg(m)}</div>
+            <div class="body">
+                <div><h2>${m.name}</h2><p class="from">${m.from}</p></div>
+                <p>${m.line}</p>
+                <div class="icons">
+                    <span class="ic blue" style="width:64px;height:64px">${svg(m, { tile: 'blue' })}</span>
+                    <span class="ic black" style="width:64px;height:64px">${svg(m, { tile: 'black' })}</span>
+                    <span class="ic white" style="width:64px;height:64px">${svg(m, { tile: 'white' })}</span>
+                    <span class="ic black" style="width:32px;height:32px">${svg(m, { tile: 'black', small: true })}</span>
+                    <span class="ic black" style="width:16px;height:16px">${svg(m, { tile: 'black', small: true })}</span>
+                </div>
+                <div class="lock"><span class="m">${svg(m, { small: true })}</span>${word()}</div>
+                <div class="notes"><div><span>Good</span>${m.good}</div><div><span>Watch out</span>${m.watch}</div></div>
+            </div>
+        </article>`).join('');
+    document.querySelectorAll('.lock .word').forEach((w, i) => { w.style.fontVariationSettings = `"ROND" ${MARKS[i].rond}`; });
+    document.querySelectorAll('.card').forEach(c => c.onclick = () => { c.classList.remove('play'); void c.offsetWidth; c.classList.add('play'); });
+    const pick = MARKS.find(m => m.pick);
+    document.getElementById('foot').innerHTML = `<b>My pick: 1 “${pick.name}”.</b> It keeps the idea you liked (an N finished by a dot) but drawn soft and flat, so it feels made by a person, not generated. It stays clear from the Dock down to a browser tab, and the bite gives the entrance a natural moment: the dot drops into its place. Second choice: 2 “Wave”, if you want it more personal.`;
+    document.getElementById('fav').href = 'data:image/svg+xml,' + encodeURIComponent(svg(pick, { tile: 'black', small: true }).replace('class="tile-black"', 'fill="#121214"').replace(/class="g"/g, 'fill="currentColor"').replace(/class="d"/g, 'fill="#2f6dff"').replace('<svg ', '<svg color="#fff" '));
+}
+document.fonts.ready.then(() => { render(); setTimeout(() => document.querySelectorAll('.card').forEach((c, i) => setTimeout(() => c.classList.add('play'), i * 120)), 200); });
+</script>
+</body>
+</html>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Delete, Lock, RefreshCw } from 'lucide-react';
 import { Face } from './glow/parts';
 import { message, type LockStatus } from './model';
+import { Entrance, entranceMode, type EntranceMode } from './Brand';
 
 // The PIN gate around the whole app. Until a PIN is set it asks for one; after that it asks for it on
 // every open, and locks again after the chosen minutes without use. While locked the app is not mounted,
@@ -17,6 +18,7 @@ async function post(url: string, body?: unknown) {
 export function Gate({ children }: { children: ReactNode }) {
     const [s, setS] = useState<LockStatus | null>(null);
     const [offline, setOffline] = useState('');
+    const [entrance, setEntrance] = useState<EntranceMode | null>(null);
     const load = async () => {
         try { const r = await fetch('/api/lock'); if (!r.ok) throw new Error(`The local service answered ${r.status}`); setS(await r.json()); setOffline(''); }
         catch (e) { setOffline(message(e)); }
@@ -47,9 +49,10 @@ export function Gate({ children }: { children: ReactNode }) {
     if (!s) return offline
         ? <LockStage mood="sad"><h1 className="g-statement sm"><span className="l2">Not answering<span className="dim">.</span></span></h1><p className="g-sub">My Studio’s local service isn’t answering. Open <b>Start My Studio.command</b> and keep its Terminal window open. Retrying every few seconds.</p></LockStage>
         : <div className="lock-screen"><div className="loading"><RefreshCw size={20} /> Opening My Studio…</div></div>;
-    if (s.required && !s.configured) return <SetPin done={() => setS({ ...s, configured: true, unlocked: true })} />;
-    if (!s.unlocked) return <Unlock wait={s.wait} length={s.length || 0} done={() => load()} />;
-    return <>{children}</>;
+    if (s.required && !s.configured) return <SetPin done={() => { setEntrance(entranceMode()); setS({ ...s, configured: true, unlocked: true }); }} />;
+    if (!s.unlocked) return <Unlock wait={s.wait} length={s.length || 0} done={() => { setEntrance(entranceMode()); load(); }} />;
+    // After the PIN: the logo writes itself and flies to the top bar over the opening app (app/Brand.tsx).
+    return <>{children}{entrance && <Entrance mode={entrance} done={() => setEntrance(null)} />}</>;
 }
 
 function PinInput({ label, value, set, autoFocus }: { label: string; value: string; set: (v: string) => void; autoFocus?: boolean }) {
@@ -67,7 +70,7 @@ function LockStage({ mood = 'idle', look, children, side }: { mood?: 'idle' | 'h
                 <div className={'g-mcard' + (mood === 'happy' ? ' go' : mood === 'sad' ? ' shake' : '')}>
                     <div className="g-mpanel"><Face mood={mood} look={look} /></div>
                 </div>
-                <span className="g-tag">My Studio</span>
+                <span className="g-tag">Naveen Studio</span>
                 {children}
             </div>
             {side}
