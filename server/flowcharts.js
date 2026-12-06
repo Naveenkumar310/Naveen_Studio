@@ -92,7 +92,7 @@ export function flowcharts({ db }) {
         if (!full.startsWith(base + path.sep)) throw Object.assign(new Error('Not found'), { status: 404 });
         const st = fs.statSync(full);
         if (!st.isFile() || st.size > MAX_BYTES) throw Object.assign(new Error('Not found'), { status: 404 });
-        return { full, type: TYPES[ext] };
+        return { full, type: TYPES[ext], stat: st, limit: MAX_BYTES };
     }
 
     return { list, listAll, file };

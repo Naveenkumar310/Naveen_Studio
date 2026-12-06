@@ -20,6 +20,7 @@ import { listBackups, requestRestore, lastRestore, autoBackup } from './restore.
 import { jobEngine, dailyDue, auditLog, approvals } from './jobs.js';
 import { memoryStore } from './memories.js';
 import { proposalStore } from './proposals.js';
+import { openChecked } from './safefs.js';
 import { intelligence, ollama, governor, machineState } from './intelligence.js';
 import { eventLog } from './events.js';
 import { sourcesManagement } from './sources.js';
@@ -119,6 +120,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         res.locals.remote = viaTunnel;
         next();
     });
+    app.use('/api', (req, res, next) => { if (!req.path.startsWith('/files/') && !/^\/w\/[^/]+\/assets\//.test(req.path)) res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); next(); });
     const sessionCookie = (res, value) => res.setHeader('Set-Cookie', value + (res.locals.remote ? '; Secure' : ''));
 
     // End-of-day reports from bin/studio-report.mjs. Browsers always send Origin on POST, so any
@@ -156,10 +158,13 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.get('/api/files/:w/:repo/:token/*', (req, res, next) => {
         try {
             const f = flows.file(req.params.w, req.params.repo, req.params.token, req.params[0]);
-            res.sendFile(f.full, { dotfiles: 'allow', headers: {
-                'Content-Type': f.type, 'Content-Security-Policy': 'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox',
+            // Streamed from the file that was checked (server/safefs.js), not reopened by its name.
+            const { fd, stat } = openChecked(f.full, f.stat, f.limit);
+            res.set({
+                'Content-Type': f.type, 'Content-Length': String(stat.size), 'Content-Security-Policy': 'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox',
                 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'private, max-age=300',
-            } }, e => { if (e) next(e); });
+            });
+            fs.createReadStream(null, { fd, autoClose: true }).on('error', next).pipe(res);
         } catch (e) { next(e); }
     });
     app.use('/api', (req, res, next) => lock.allowed(req) ? next() : res.status(401).json({ error: 'My Studio is locked', locked: true }));
@@ -489,11 +494,23 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     // The built app (npm run build) is served from the same address, so http://127.0.0.1:<port>/ works
     // without the Vite dev server. Any other path falls back to the app so reloads never 404.
     const dist = path.join(codeRoot, 'dist');
-    app.use(express.static(dist, { index: false, maxAge: '1h' }));
+    // Phase 9: the app page may load only its own scripts, styles, fonts, pictures and data, plus the one inline
+    // script in index.html (it sets dark or light before the first paint), allowed by its hash.
+    let policy = { at: -1, value: '' };
+    const pagePolicy = index => {
+        const at = fs.statSync(index).mtimeMs;
+        if (policy.at !== at) {
+            const html = fs.readFileSync(index, 'utf8');
+            const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`);
+            policy = { at, value: ["default-src 'self'", `script-src 'self' ${inline.join(' ')}`.trim(), "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self'", "frame-src 'self'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'", "object-src 'none'"].join('; ') };
+        }
+        return policy.value;
+    };
+    app.use(express.static(dist, { index: false, maxAge: '1h', setHeaders: res => res.set('X-Content-Type-Options', 'nosniff') }));
     app.get('*', (req, res) => {
         const index = path.join(dist, 'index.html');
         if (!fs.existsSync(index)) return res.status(503).type('text').send('My Studio has not been built yet. Run "npm run build", or use Start My Studio.command.');
-        res.set('Cache-Control', 'no-cache').sendFile(index);
+        res.set({ 'Cache-Control': 'no-cache', 'Content-Security-Policy': pagePolicy(index), 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' }).sendFile(index);
     });
     app.use((err, req, res, next) => res.status(err.status || 400).json({ error: err.message, ...(err.wait !== undefined ? { wait: err.wait } : {}), ...(err.locked ? { locked: true } : {}) }));
 

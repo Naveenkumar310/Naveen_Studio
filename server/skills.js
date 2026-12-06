@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { readChecked } from './safefs.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -196,7 +197,8 @@ export function skillsManagement(store, { claudeDir, claudeDirs = () => [claudeD
         const stat = fs.statSync(real);
         if (!stat.isFile()) throw fail('File not found', 404);
         if (stat.size > SKILL_LIMIT) throw fail('This file is larger than 256 KB, so it is not shown', 413);
-        return { path: rel, size: stat.size, updated: stat.mtime.toISOString(), content: fs.readFileSync(real, 'utf8') };
+        // Read from the file that was checked, never from whatever the path points at a moment later.
+        return { path: rel, size: stat.size, updated: stat.mtime.toISOString(), content: readChecked(real, stat, SKILL_LIMIT).text };
     }
     return { list, file };
 }

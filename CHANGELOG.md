@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — studio-os Phase 9: hardening (2026-12-06, branch `studio-os`)
+
+**Browser rules.** The app page now tells the browser to run only My Studio's own code (and the one small script that picks dark or light before the first paint), never to show the app inside another page, to send no referrer, and to keep the camera, microphone and location off. API answers are never cached by the browser.
+
+**Keyboard and screen readers.** A new browser check walks every main page: every button has a name, every field a label, every picture alt text, the keyboard focus is visible, and Spaces opens with Enter and closes with Escape. Everything passed.
+
+**Safer reads.** Skill files, Claude notes and flowcharts are read from exactly the file that was checked, so a file swapped for a link in between is refused.
+
+**Budgets.** Size limits for scripts, styles and the font, and Home's headline within a second from the built app (322 ms measured). Encrypted backups are left out on purpose while FileVault is on.
+
+Three new unit tests (122) and three browser checks (11).
+
 ## Unreleased — studio-os Phase 7: skills from your corrections (2026-12-06, branch `studio-os`)
 
 **From your corrections.** When you correct the same thing three or more times in 30 days (in Claude's feedback notes, or as "How to work" in Memory), My Studio drafts a skill change: new rules added to the matching skill of yours, or a new personal skill. The Skills page shows each proposal with the corrections behind it, the exact change, and tests to run. Record the results; a failed test blocks approval. **Approve**, then **Install** (into your personal skills folder; the old file is kept first), and **Roll back** puts it back exactly. Project folders, CLAUDE.md and AGENTS.md are never changed, and nothing is installed without your tests and your yes. Skill cards show how often a skill was used this month in connected sessions; Home lists proposals waiting; a daily Skill proposals job looks for new themes.

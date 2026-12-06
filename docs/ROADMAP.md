@@ -62,7 +62,12 @@ The master plan turns My Studio into a local personal AI system. Read `docs/AUDI
 - **Accept when:** My Studio works with BuildLadder missing. Imported text is never run or shown as HTML. Review intervals advance correctly.
 
 ### Phase 9 — Hardening (ongoing)
-- [ ] Restrictive CSP, keyboard and screen-reader audit, race-free file checks, encrypted backups, measured performance budgets per page.
+- [x] Content-Security-Policy on the app page (only its own scripts, styles, fonts, pictures and data; the one inline theme script by its hash; no frames of the app; `object-src 'none'`), plus `X-Frame-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, `Permissions-Policy` (camera, microphone, location off); API answers `no-store` and `nosniff`.
+- [x] Keyboard and screen-reader check (`tests/browser/a11y.spec.ts`): on 13 pages and a project page every control has a name, every field a label, every picture alt text, no positive tabindex; focus is visible; Spaces opens with Enter, closes with Escape and gives focus back. Nothing needed fixing.
+- [x] Race-free reads (`server/safefs.js`): skill files, Claude notes and flowcharts are read from the file that was checked (opened without following a link, same device and inode, size checked on the open file).
+- [x] Budgets: scripts ≤ 220 KB and styles ≤ 45 KB gzipped, Latin font ≤ 1.5 MB (`tests/budgets.test.js`); Home's headline ≤ 1 s from the built app (measured 322 ms). On a copy of the owner's data: page data 3–4 ms / 26–32 KB, All Projects 5 ms / 82 KB, Skills 44 ms / 255 KB (reads folders), everything else under 12 ms.
+- [ ] Encrypted backups: **not done on purpose** — FileVault is on, so backups are already encrypted on disk, and a lost key would make every backup unreadable. Owner's call.
+- **Checked 6 Dec:** 122 unit tests, 11 browser tests; the live service sends the new headers.
 
 ## Shipped and open items from 0.1–0.4
 

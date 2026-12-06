@@ -121,3 +121,25 @@ test('phone access: only the shared tunnel address, only with a PIN, never repor
     fs.rmSync(path.join(root, 'system/configurations/remote-origin'));
     assert.equal((await request('GET', '/api/lock', { headers: tunnel })).status, 403, 'stopping the share closes the address');
 });
+
+test('the app page allows only its own code and the one inline script; API answers are not cached or sniffed', async t => {
+    const { request, port } = await server(t);
+    void port;
+    const page = await new Promise((resolve, reject) => {
+        http.get({ host: '127.0.0.1', port, path: '/', headers: { Host: `127.0.0.1:${port}` } }, res => { let b = ''; res.on('data', c => b += c); res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: b })); }).on('error', reject);
+    });
+    if (page.status === 503) return;                                          // not built in this checkout
+    const csp = page.headers['content-security-policy'];
+    assert.match(csp, /default-src 'self'/);
+    assert.match(csp, /frame-ancestors 'none'/);
+    assert.match(csp, /object-src 'none'/);
+    const inline = [...page.body.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+    for (const code of inline) assert.ok(csp.includes(`'sha256-${(await import('node:crypto')).createHash('sha256').update(code).digest('base64')}'`), 'the inline theme script is allowed by its hash');
+    assert.ok(!/unsafe-eval/.test(csp) && !/script-src[^;]*unsafe-inline/.test(csp));
+    assert.equal(page.headers['x-frame-options'], 'DENY');
+    const api = await request('GET', '/api/health');
+    void api;
+    const h = await new Promise((resolve, reject) => { http.get({ host: '127.0.0.1', port, path: '/api/workspaces', headers: { Host: `127.0.0.1:${port}` } }, res => { res.resume(); resolve(res.headers); }).on('error', reject); });
+    assert.equal(h['cache-control'], 'no-store');
+    assert.equal(h['x-content-type-options'], 'nosniff');
+});

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { readChecked } from './safefs.js';
 
 // Claude's memory notes, read live and read-only: ~/.claude/projects/<folder>/memory/*.md, one folder per
 // place Claude Code was used. Nothing is copied or changed. Shown only behind the PIN.
@@ -102,7 +103,7 @@ export function memoryNotes({ claudeDir = path.join(os.homedir(), '.claude'), cl
             if (!fs.existsSync(full) || fs.lstatSync(full).isSymbolicLink() || path.dirname(fs.realpathSync(full)) !== fs.realpathSync(dir)) throw Object.assign(Error('Not found'), { status: 404 });
             const st = fs.statSync(full);
             if (st.size > LIMIT) throw Object.assign(Error('This note is too large to show'), { status: 413 });
-            const fm = frontMatter(fs.readFileSync(full, 'utf8'));
+            const fm = frontMatter(readChecked(full, st, LIMIT).text);
             return { name, title: fm.title || name.replace(/\.md$/, ''), description: fm.description, type: name === 'MEMORY.md' ? 'index' : fm.type, updated: st.mtime.toISOString(), content: fm.body };
         }
     };
