@@ -1,5 +1,9 @@
 # Progress — 2026-11-26
 
+
+## 2026-12-06 — studio-os Phase 0 (branch `studio-os`)
+
+Owner's decisions: commit 0.4.0 on `studio-os` and start Phase 0 (D2), Personal + Work only (D1), session details only (D3), Tailscale for the phone later (D6), home variation 1 (D7); keep the dot sphere. Committed 0.4.0 + plan locally (0977719) after replacing work names and account details in the docs. Built: schema versions with a checked copy first (`server/migrate.js`), restore command and Settings list (`server/restore.js`, `bin/studio-restore.mjs`), hidden workspaces, and the three review fixes (lock time, morning timer, pull/merge exactly what was shown). Verified: `npm test` 77/77, `npm run build`, browser tests 6/6; a copy of the real database upgraded 0 → 2 with the same row counts in all 14 tables, then the real one (copy kept in `backups/pre-v2-…`); Workspaces and Settings checked on a throwaway server at 1440 (dark, light) and 390 (light) with no console errors or sideways scroll. Open in Phase 0: one-click restore and starting the service at login.
 ## 2026-12-06 — Sky light mode, polish pass
 
 Owner: continue the light ("white") theme. Checked every page in light mode on a throwaway server (4 sample projects with reports and screenshots, tasks, a document, an Inbox item) at 1440×900 and 390×844, and the changed pages in dark. Fixed in `app/sky.css` only: the Morning Pull status pill overlapping its title on wide screens (a light-only `position: relative` let a wide-screen `bottom: 64px` move it); grey cards on pale pages turned white (Workspaces, AI Agents, Library, notes, empty states, Morning Pull notice and tiles); cards and rows on the sky made near-solid white. Dark unchanged. `npm test` 69/69, `npm run build`, browser tests 5/5 (with the dev server set to ignore doc saves: another session was writing docs at the time, and every saved file reloads Vite pages, which broke the long browser test).

@@ -6,7 +6,7 @@ import path from 'node:path';
 export function everywhere({ db, drawer }) {
     function state(days = 120) {
         const since = new Date(Date.now() - Math.min(Math.max(Number(days) || 120, 7), 366) * 86400000).toISOString();
-        const workspaces = db.prepare('SELECT id, name FROM workspaces').all();
+        const workspaces = db.prepare('SELECT * FROM workspaces').all().filter(w => !w.archived).map(w => ({ id: w.id, name: w.name }));
         const counts = (sql) => Object.fromEntries(db.prepare(sql).all().map(r => [r.project, r.n]));
         const updates = db.prepare(`SELECT id, workspace, project, repo, created, source, version, branch, dirty, unpushed, substr(summary, 1, 1200) AS summary, commits, screenshot
             FROM snapshots WHERE created >= ? AND (summary != '' OR commits != '[]') ORDER BY created DESC LIMIT 500`).all(since)

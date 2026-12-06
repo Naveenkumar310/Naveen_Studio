@@ -7,10 +7,12 @@ The master plan turns My Studio into a local personal AI system. Read `docs/AUDI
 **Order and why:** Home needs events, so events come first. Memory candidates come from jobs, so jobs come before memory. Remote access is hardened in Phase 3, because approvals become reachable from the phone there. Voice comes after the intelligence layer it speaks for.
 
 ### Phase 0 — Stable baseline (about 1 week)
-- [ ] Commit 0.4.0 + Sky on `studio-os` (with the owner's OK). Fix the three review bugs from the 4 Dec handoff, each with a regression test.
-- [ ] Migration runner (`PRAGMA user_version`, numbered steps, backup before each step, integrity check after). Today's start-up `CREATE`/`ALTER` code becomes migration 001.
-- [ ] Guided restore in Settings, plus an automatic restore test. `.gitignore`: all of `system/configurations/*`.
-- [ ] Workspaces per decision D1. `studio-core` starts at login (LaunchAgent, KeepAlive).
+- [x] Commit 0.4.0 + Sky on `studio-os` (owner's OK, 6 Dec: 0977719). Fix the three review bugs from the 4 Dec handoff, each with a regression test.
+- [x] Migration runner `server/migrate.js` (`PRAGMA user_version`, numbered steps, checked copy before the first step, integrity check after). Version 1 records the 0.4.0 schema that start-up still creates; version 2 lets workspaces be hidden.
+- [x] Restore command `bin/studio-restore.mjs` (keeps what is there first), automatic restore tests, backups listed in Settings with the command. `.gitignore`: all of `system/configurations/*`.
+- [x] Workspaces per decision D1: Personal and Work visible; the three empty ones hidden (Workspaces → Hidden → Show again).
+- [ ] One-click restore in Settings, and `studio-core` started at login (LaunchAgent, KeepAlive). Both change how My Studio is started, so they wait for the owner's OK.
+- **Checked 6 Dec:** 77/77 unit tests, build, 6/6 browser tests. A copy of the real database upgraded 0 → 2 with a clean integrity check and the same row counts in all 14 tables; then the real one, with its checked copy in `backups/pre-v2-…`. Service memory about 20–30 MB. Restart-within-10-seconds waits for the LaunchAgent.
 - **Accept when:** tests, build and browser tests pass. Migrating a copy of the real database gives version 1, the same row counts and a clean integrity check. Restoring the newest backup into a temporary folder passes the same checks. A killed service is back within 10 seconds. Idle service memory is under 120 MB.
 
 ### Phase 1 — Event spine (1–2 weeks)

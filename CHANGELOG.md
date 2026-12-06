@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — studio-os Phase 0 (2026-12-06, branch `studio-os`)
+
+**Safe upgrades.** The database now has a version. `server/migrate.js` applies numbered steps once, in order, each in a transaction and only adding; before the first step on a database with data it writes a copy, checks it and keeps it in `backups/pre-v<version>-<time>/`, and afterwards checks the database. Version 1 records the 0.4.0 schema; version 2 lets a workspace be hidden.
+
+**Restore.** `bin/studio-restore.mjs` lists backups and puts one back while My Studio is stopped, keeping what is there first and checking before and after. Settings → Backups lists the latest copies and shows the command.
+
+**Hidden workspaces.** Workspaces → Hide leaves a workspace out of the switcher and All Projects without deleting anything; Hidden → Show again brings it back. The last visible workspace cannot be hidden. The owner's three empty workspaces are hidden (decision D1).
+
+**Fixes from the 4 Dec review.** A new "Lock after" time applies at once instead of after the next unlock. A morning timer macOS refuses is no longer shown as on, and a refusal right after removing the old timer is retried. Pull and Merge bring in exactly the commits the card showed; if GitHub moved since, nothing changes and the card shows the new state.
+
+`.gitignore` covers all of `system/configurations/`. Eight new unit tests (77) and one browser test (6).
+
 ## Unreleased — studio-os planning (2026-12-06, branch `studio-os`)
 
 Planning only; the app is unchanged. Audit of the existing system (`docs/AUDIT.md`) and a proposed design for turning My Studio into a local personal AI system: target architecture, module map, four-place screen map, agent and skill lifecycle, migration and rollback (`docs/ARCHITECTURE.md`); event, memory, job and approval tables plus the memory lifecycle (`docs/DATA_MODEL.md`); the adapter contract and per-integration contracts for Claude Code, Codex, GitHub, Ollama, KAIRO, Figma, macOS and BuildLadder (`docs/INTEGRATIONS.md`); the job engine and seven workflows (`docs/AUTOMATIONS.md`, new); the target permission model (`SECURITY.md`); a phased roadmap with acceptance tests (`docs/ROADMAP.md`); three variations of the combined home page (`docs/concepts/home-os.html`). Waiting for the owner's review and the decisions in `docs/AUDIT.md` §7.

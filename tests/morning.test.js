@@ -7,7 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { inspect, pull, merge, parseStatus, clashes, hintsFor, displayUrl, fetchProblem, areasOf } from '../server/morning.js';
 import { runCheck, messageText, morningPull, pendingCount, readJSON, morningPaths, pastTime } from '../server/morning-pull.js';
-import { agentPlist, cleanRecipient, sendText } from '../server/mac.js';
+import { agentPlist, cleanRecipient, sendText, launchAgent } from '../server/mac.js';
 import { createStore } from '../server/store.js';
 import { projectManagement } from '../server/projects.js';
 import { drawerManagement } from '../server/drawer.js';
@@ -267,4 +267,55 @@ test('the morning timer file is valid and texts are sent as arguments, not insid
     assert.equal(cleanRecipient('me@icloud.com'), 'me@icloud.com');
     assert.ok(pastTime('09:00', new Date(2026, 0, 1, 9, 0)));
     assert.ok(!pastTime('09:00', new Date(2026, 0, 1, 8, 59)));
+});
+
+test('pull and merge take exactly the commits the card showed; newer GitHub changes stop them', async t => {
+    const { me, mate } = repos(t);
+    commit(mate, { 'src/app.js': 'two\n' }, 'Shown on the card'); push(mate);
+    const card = await inspect(me);
+    commit(mate, { 'src/style.css': 'b{}\n' }, 'Pushed after the card'); push(mate);
+    const head = run(me, 'rev-parse', 'HEAD');
+    const p = await pull(me, { expect: card.upstreamHead });
+    assert.equal(p.ok, false);
+    assert.equal(p.moved, true);
+    assert.equal(run(me, 'rev-parse', 'HEAD'), head, 'nothing changed');
+    assert.equal(p.inspect.behind, 2, 'the fresh look shows both commits');
+    const again = await pull(me, { expect: p.inspect.upstreamHead });
+    assert.equal(again.ok, true);
+    assert.equal(again.pulled, 2);
+    assert.equal(run(me, 'rev-parse', 'HEAD'), run(mate, 'rev-parse', 'HEAD'));
+
+    commit(me, { 'notes.md': 'mine\n' }, 'My commit');
+    commit(mate, { 'README.md': 'hello again\n' }, 'Shown'); push(mate);
+    const card2 = await inspect(me);
+    assert.equal(card2.state, 'diverged');
+    commit(mate, { 'src/app.js': 'three\n' }, 'Later'); push(mate);
+    const mine = run(me, 'rev-parse', 'HEAD');
+    const m = await merge(me, { expect: card2.upstreamHead });
+    assert.equal(m.ok, false);
+    assert.equal(m.moved, true);
+    assert.equal(run(me, 'rev-parse', 'HEAD'), mine, 'no merge commit was made');
+    const m2 = await merge(me, { expect: m.inspect.upstreamHead });
+    assert.equal(m2.ok, true);
+    assert.equal(m2.merged, true);
+    assert.equal(fs.readFileSync(path.join(me, 'src/app.js'), 'utf8'), 'three\n');
+});
+
+test('a morning timer macOS does not accept is not left looking switched on', async t => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-agent-'));
+    t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+    const calls = []; let fails = 3;
+    const exec = async (file, args) => {
+        calls.push(args[0]);
+        if (args[0] === 'bootstrap' && fails-- > 0) return { ok: false, stdout: '', stderr: 'Bootstrap failed: 5: Input/output error' };
+        return { ok: true, stdout: '', stderr: '' };
+    };
+    const agent = launchAgent({ root: home, codeRoot: home, home, uid: 501, exec, pause: async () => { } });
+    await assert.rejects(agent.install('09:00'), /did not accept the morning timer: Bootstrap failed/);
+    assert.equal(agent.installed(), false, 'the timer file is removed when macOS refuses it');
+    assert.deepEqual(calls, ['bootout', 'bootstrap', 'bootstrap', 'bootstrap']);
+    fails = 1; calls.length = 0;
+    await agent.install('09:00');
+    assert.equal(agent.installed(), true, 'a refusal right after bootout is retried');
+    assert.deepEqual(calls, ['bootout', 'bootstrap', 'bootstrap']);
 });

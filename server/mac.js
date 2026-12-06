@@ -35,7 +35,7 @@ export function agentPlist({ node, script, root, hour, minute, log }) {
 `;
 }
 
-export function launchAgent({ root, codeRoot, node = process.execPath, home = os.homedir(), uid = process.getuid?.() ?? 501, exec = run }) {
+export function launchAgent({ root, codeRoot, node = process.execPath, home = os.homedir(), uid = process.getuid?.() ?? 501, exec = run, pause = ms => new Promise(r => setTimeout(r, ms)) }) {
     const file = path.join(home, 'Library/LaunchAgents', AGENT_LABEL + '.plist');
     const target = `gui/${uid}`;
     return {
@@ -47,8 +47,16 @@ export function launchAgent({ root, codeRoot, node = process.execPath, home = os
             fs.mkdirSync(path.join(root, 'system/morning'), { recursive: true });
             fs.writeFileSync(file, agentPlist({ node, script: path.join(codeRoot, 'bin/studio-morning.mjs'), root, hour, minute, log: path.join(root, 'system/morning/agent.log') }));
             await exec('/bin/launchctl', ['bootout', `${target}/${AGENT_LABEL}`]);
-            const r = await exec('/bin/launchctl', ['bootstrap', target, file]);
-            if (!r.ok) throw Error('macOS did not accept the morning timer: ' + (r.stderr.trim() || 'launchctl failed'));
+            // launchd can still be removing the old job right after bootout ("Input/output error"), so try a few times.
+            let r;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                if (attempt) await pause(400 * attempt);
+                r = await exec('/bin/launchctl', ['bootstrap', target, file]);
+                if (r.ok) return;
+            }
+            // Not accepted: remove the file too, so Settings does not show the timer as on.
+            fs.rmSync(file, { force: true });
+            throw Error('macOS did not accept the morning timer: ' + (r.stderr.trim() || 'launchctl failed'));
         },
         async uninstall() {
             await exec('/bin/launchctl', ['bootout', `${target}/${AGENT_LABEL}`]);

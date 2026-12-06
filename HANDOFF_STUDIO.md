@@ -2,7 +2,14 @@
 
 Last session: 6 Dec 2026. Version 0.4.0 (“Blue glow”), branch `main`. Not committed yet at the time of writing; nothing pushed (see Not done).
 
-## Status (6 Dec 2026)
+## Status (6 Dec 2026, night) — studio-os
+
+- **Branch `studio-os`** (made from main a4c8080; main untouched; nothing pushed). Commit 0977719 = 0.4.0 + Sky + All Projects + the studio-os plan. Phase 0 is the commit after it (owner OK, not pushed).
+- **Plan:** docs/AUDIT.md (decisions in §7), ARCHITECTURE.md, DATA_MODEL.md, INTEGRATIONS.md, AUTOMATIONS.md, SECURITY.md (target section), ROADMAP.md (phases 0–9 with acceptance tests), AGENTS.md (branch rules). Home = variation 1 "Briefing" in docs/concepts/home-os.html. Keep the dot sphere with the dot-matrix number (owner).
+- **Decided:** D1 Personal + Work (3 empty workspaces hidden), D2 commit + Phase 0, D3 session details only, D6 Tailscale later, D7 home variation 1. **Open:** D4 KAIRO (test on the Mac first, push-to-talk first?), D5 BuildLadder (what and where?).
+- **Phase 0 built:** `server/migrate.js` (real database now version 2; checked copy in `backups/pre-v2-…`), `server/restore.js` + `bin/studio-restore.mjs` + Settings list, hidden workspaces, the three review fixes. Tests 77/77, build, browser 6/6.
+- **Next:** one-click restore and starting `studio-core` at login (both change how My Studio starts), then Phase 1 (event spine).
+
 
 - **Blue glow (0.4.0, built):** the owner sent three references (dark paywall with fanned glass cards and glossy characters; breathing test with a dot sphere, dot-matrix number and glowing sheet; running app with one blue light, grain and a slide control) and asked for “app of the year” level. They chose: **blue** as the one colour (orange is gone), **iPhone + Mac**, **mock-up first**. Mock-up: `docs/concepts/blue-glow.html` (keys 1–5, D). Then “Ok implement”.
 - **What changed in the app:** `app/Today.tsx` (home), `app/Deck.tsx` (Projects cards; Grid = old Drawer), `app/ProjectHero.tsx` (top of every project page; old tabs below), Morning Pull hero in `app/Morning.tsx`, keypad PIN in `app/Lock.tsx`, `app/Spaces.tsx` (top bar + Spaces panel; `app/Dock.tsx` deleted), shared pieces in `app/glow/` (springs, dot-matrix, dot sphere, slider, orb, face), styles in `app/glow.css`. Dark by default; a light **Sky** look (blue sky, SVG clouds, frosted glass) was added the same day in `app/sky.css` + `app/theme.tsx` + `app/sky/*.svg` (Settings → Appearance: Light / Dark / Auto; sun/moon button in the top bar and Spaces). Not committed. Font import switched to the full variable build.

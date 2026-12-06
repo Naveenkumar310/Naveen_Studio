@@ -15,6 +15,8 @@ import { morningPull } from './morning-pull.js';
 import { memoryNotes } from './memory.js';
 import { flowcharts as flowchartFiles } from './flowcharts.js';
 import { everywhere } from './everywhere.js';
+import { migrate } from './migrate.js';
+import { listBackups } from './restore.js';
 
 /** Reads the local report key, creating it on first start. Only processes on this Mac can read it. */
 function reportKey(file) {
@@ -38,6 +40,8 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const skills = skillsManagement(store, { claudeDir });
     const flows = flowchartFiles({ db });
     const all = everywhere({ db, drawer });
+    // Numbered schema steps (server/migrate.js); a checked copy is taken first when the database holds data.
+    const schema = migrate(db, { backupDir: path.join(root, 'backups') });
     const key = reportKey(path.join(root, 'system/configurations/ingest-token'));
     const outbox = path.join(root, 'system/outbox');
 
@@ -122,7 +126,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const autoSettings = { enabled: true, time: '19:00', lastRun: null, lastDay: '', lastResult: null, ...config.autoUpdate };
     if (!validTime(autoSettings.time)) autoSettings.time = '19:00';
     const codeRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-    const sync = { paused: config.paused, interval: config.interval, lastScan: null, error: null, outbox: null, reporter: `node "${path.join(codeRoot, 'bin/studio-report.mjs')}"`, autoUpdate: autoSettings };
+    const sync = { schema: schema.to, paused: config.paused, interval: config.interval, lastScan: null, error: null, outbox: null, reporter: `node "${path.join(codeRoot, 'bin/studio-report.mjs')}"`, autoUpdate: autoSettings };
     const saveConfig = () => fs.writeFileSync(configPath, JSON.stringify({ paused: sync.paused, interval: sync.interval, autoUpdate: autoSettings }));
     const auto = autoUpdater({ db, root, port, settings: autoSettings, save: saveConfig });
     const morning = morningPull({ root, db, codeRoot, ...(morningAgent ? { agent: morningAgent } : {}), ...(morningActions ? { actions: morningActions } : {}) });
@@ -161,7 +165,16 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const autoTimer = watch ? setInterval(() => { if (auto.due()) auto.runAll().catch(e => { sync.error = e.message; }); }, 60000) : null;
     scan();
 
-    app.get('/api/workspaces', (req, res) => res.json(db.prepare('SELECT * FROM workspaces').all()));
+    const workspaceList = () => db.prepare('SELECT id, name, archived FROM workspaces').all().map(w => ({ id: w.id, name: w.name, archived: !!w.archived }));
+    app.get('/api/workspaces', (req, res) => res.json(workspaceList()));
+    // Hiding keeps everything in the workspace; it only leaves the switcher and All Projects until shown again.
+    app.post('/api/workspaces/:id/hidden', (req, res) => {
+        const id = store.workspace(req.params.id), hidden = req.body?.hidden === true;
+        if (hidden && !workspaceList().some(w => w.id !== id && !w.archived)) return res.status(400).json({ error: 'Keep at least one workspace visible' });
+        db.prepare('UPDATE workspaces SET archived=? WHERE id=?').run(hidden ? new Date().toISOString() : '', id);
+        store.log(id, hidden ? 'Workspace hidden' : 'Workspace shown again');
+        res.json(workspaceList());
+    });
     app.post('/api/workspaces', (req, res) => res.json(store.addWorkspace(req.body.name || 'New workspace')));
     app.get('/api/sync', (req, res) => res.json({ ...sync, autoRunning: auto.isRunning() }));
     app.post('/api/sync', (req, res) => {
@@ -245,6 +258,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
             sources: sources.slice(0, 4).map(d => ({ id: d.id, title: d.title, path: `workspaces/${d.workspace}/${db.prepare('SELECT filename FROM files WHERE id=? AND workspace=?').get(d.id, d.workspace)?.filename || d.id + '.md'}`, excerpt: d.content.slice(0, 400) }))
         });
     });
+    app.get('/api/backups', (req, res) => res.json(listBackups(root)));
     app.post('/api/backup', (req, res, next) => {
         const target = path.join(root, 'backups', `studio-${Date.now()}`);
         try {

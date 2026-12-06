@@ -173,3 +173,20 @@ test('light mode: the sun button switches to the sky look, it survives a reload,
     await expect.poll(theme).toBe('dark');
     expect(errors).toEqual([]);
 });
+
+test('a new “Lock after” time applies straight away, without unlocking again', async ({ page }) => {
+    // The test server runs without a PIN, so the lock answers are simulated; the clock is moved forward.
+    let autoLock = 15;
+    const status = () => ({ required: true, configured: true, unlocked: true, wait: 0, autoLock, length: 4 });
+    await page.clock.install();
+    await page.route('**/api/lock', r => r.fulfill({ json: status() }));
+    await page.route('**/api/lock/auto', r => { autoLock = JSON.parse(r.request().postData() || '{}').minutes; return r.fulfill({ json: status() }); });
+    await page.route('**/api/lock/lock', r => r.fulfill({ json: { ok: true } }));
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: greeting })).toBeVisible();
+    await go(page, 'Settings');
+    await page.getByLabel('Lock after').selectOption('5');
+    await expect.poll(() => autoLock).toBe(5);
+    await page.clock.fastForward('06:00');
+    await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible();
+});

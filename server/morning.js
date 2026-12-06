@@ -211,25 +211,35 @@ export function displayUrl(url) {
     try { const u = new URL(s); return `${u.host}${u.pathname.replace(/\.git\/?$/, '').replace(/\/$/, '')}`; } catch { return ''; }
 }
 
+/** When the card the owner decided on showed an older GitHub commit than the one there now, nothing is changed. */
+function movedSince(now, expect) {
+    if (!expect || !now.upstreamHead || now.upstreamHead === expect) return null;
+    return { ok: false, moved: true, message: 'GitHub has newer changes than the ones shown. Look again before pulling', inspect: now };
+}
+
 /** Brings in what is new — only as a fast-forward, and only when nothing the owner is editing is touched. */
-export async function pull(dir) {
+export async function pull(dir, { expect } = {}) {
     const before = await inspect(dir);
     if (before.status !== 'ok') return { ok: false, message: before.error || 'Could not check this folder', inspect: before };
+    const moved = movedSince(before, expect);
+    if (moved) return moved;
     if (before.state === 'up-to-date' || before.state === 'ahead') return { ok: true, pulled: 0, message: 'Already up to date', inspect: before };
     if (before.state !== 'safe') return { ok: false, message: before.state === 'clash' ? 'You are editing files that also changed on GitHub' : 'Your branch and GitHub have both moved; this needs a merge', inspect: before };
-    const r = await git(dir, ['merge', '--ff-only', '@{u}'], { timeout: 120000 });
+    const r = await git(dir, ['merge', '--ff-only', before.upstreamHead], { timeout: 120000 });
     if (!r.ok) return { ok: false, message: lastLine(r.stderr) || 'git refused to pull', inspect: await inspect(dir, { fetch: false }) };
     return { ok: true, pulled: before.behind, from: before.head, hints: before.hints, message: `Pulled ${before.behind} change${before.behind === 1 ? '' : 's'}`, inspect: await inspect(dir, { fetch: false }) };
 }
 
 /** Combines both sides with a merge commit. Needs a clean working tree; a conflict is aborted so nothing is left half-done. */
-export async function merge(dir) {
+export async function merge(dir, { expect } = {}) {
     const before = await inspect(dir);
     if (before.status !== 'ok') return { ok: false, message: before.error || 'Could not check this folder', inspect: before };
-    if (before.state === 'safe') return pull(dir);
+    const moved = movedSince(before, expect);
+    if (moved) return moved;
+    if (before.state === 'safe') return pull(dir, { expect: before.upstreamHead });
     if (before.state === 'diverged-dirty') return { ok: false, message: 'Commit your unfinished changes first, then merge', inspect: before };
     if (before.state !== 'diverged') return { ok: true, pulled: 0, message: 'Nothing to merge', inspect: before };
-    const r = await git(dir, ['merge', '--no-edit', '@{u}'], { timeout: 120000 });
+    const r = await git(dir, ['merge', '--no-edit', before.upstreamHead], { timeout: 120000 });
     if (!r.ok) {
         const conflicted = lines((await git(dir, ['diff', '--name-only', '--diff-filter=U'])).stdout);
         const merging = (await git(dir, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'])).ok;

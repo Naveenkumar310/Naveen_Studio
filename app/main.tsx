@@ -58,7 +58,8 @@ class PageBoundary extends Component<{ resetKey: string; children: ReactNode }, 
 }
 
 function App() {
-    const [workspaces, setWorkspaces] = useState<{ id: string; name: string }[]>([]);
+    const [workspaces, setWorkspaces] = useState<{ id: string; name: string; archived?: boolean }[]>([]);
+    const visible = workspaces.filter(w => !w.archived), hidden = workspaces.filter(w => w.archived);
     const [workspace, setWorkspace] = useState('personal');
     const [data, setData] = useState<StudioState>(emptyState);
     const [page, setPage] = useState<Page>('Today');
@@ -146,6 +147,14 @@ function App() {
         return () => { alive = false; clearTimeout(timer); };
     }, [query, workspace]);
 
+    // A hidden workspace is never left open: move to the first visible one.
+    useEffect(() => {
+        if (workspaces.find(w => w.id === workspace)?.archived && visible.length) changeWorkspace(visible[0].id);
+    }, [workspaces]);
+    async function setHidden(id: string, value: boolean) {
+        try { setWorkspaces(await api(`/workspaces/${id}/hidden`, { hidden: value })); setNotice(value ? 'Workspace hidden. Everything in it is kept.' : 'Workspace shown again.'); }
+        catch (e) { setNotice(message(e)); }
+    }
     function changeWorkspace(id: string) {
         if (id === workspace || !leave()) return false;
         active.current = id; generation.current++;
@@ -231,10 +240,12 @@ function App() {
                     {page === 'Skills' && <SkillsPage key={workspace} workspace={workspace} workspaceName={workspaceName} openProject={id => go('Projects', id)} notify={setNotice} />}
                     {page === 'Activity' && <><PageHead title="Activity" description={`Everything that happened in ${workspaceName}, newest first.`} /><section className="card activity-feed">{data.activity.map(e => <div key={e.id}><span className="activity-icon"><Check size={14} /></span><div><b>{e.message}</b><small>{ago(e.created)}</small></div></div>)}{!data.activity.length && <div className="empty-state"><h2>Nothing yet</h2></div>}</section></>}
                     {page === 'Workspaces' && <><PageHead title="Workspaces" description="Each workspace keeps its projects, tasks, documents and reports separate." action={<button className="button dark" onClick={() => setForm({ kind: 'workspace' })}><Plus size={16} /> New workspace</button>} />
-                        <div className="feature-grid size-M">{workspaces.map((w, i) => <div className="feature" key={w.id}><button className="feature-card" onClick={() => { if (changeWorkspace(w.id) || w.id === workspace) go('Today'); }}>
+                        <div className="feature-grid size-M">{visible.map((w, i) => <div className="feature" key={w.id}><button className="feature-card" onClick={() => { if (changeWorkspace(w.id) || w.id === workspace) go('Today'); }}>
                             <span className="feature-head"><b>{w.name}</b><small>{workspace === w.id ? 'Current workspace' : 'Open workspace'}</small></span>
                             <span className="feature-visual centered"><span className={`app-icon xl cover-${colors[i % colors.length]}`}><Layers size={30} /></span></span>
-                        </button></div>)}</div></>}
+                        </button>{w.id !== workspace && visible.length > 1 && <button className="button ws-hide" onClick={() => setHidden(w.id, true)} aria-label={`Hide ${w.name}`}>Hide</button>}</div>)}</div>
+                        {hidden.length > 0 && <section className="card wide ws-hidden"><h3>Hidden</h3><p className="muted">Hidden workspaces keep everything. They are left out of the switcher and All Projects until you show them again.</p>
+                            <div className="hidden-workspaces">{hidden.map(w => <div className="button-row" key={w.id}><b>{w.name}</b><button className="button" onClick={() => setHidden(w.id, false)} aria-label={`Show ${w.name} again`}>Show again</button></div>)}</div></section>}</>}
                     {page === 'AI Agents' && <><PageHead title="AI Agents" description="None are connected. My Studio never runs an AI tool by itself; Claude only sends it reports." />
                         <div className="note-grid">{['OpenAI Codex', 'Claude Code', 'Google Antigravity', 'Ollama', 'Custom agent'].map((name, i) => <article key={name} className="note-card"><div className="note-card-top"><span className={'app-icon large cover-' + colors[i]}><Bot size={22} /></span><span className="chip">Not connected</span></div><h3>{name}</h3><p>{name === 'Claude Code' ? 'Close-session can send end-of-day reports to the Drawer. That is a one-way report; My Studio never runs Claude Code.' : name === 'Ollama' ? 'Local inference on your Mac. A supported adapter and authorization are required.' : 'Not set up. It would need a supported connection and your permission for each workspace.'}</p></article>)}</div></>}
                     {page === 'Settings' && <Settings sync={sync} setSync={setSync} data={data} workspace={workspace} run={run} notify={setNotice} refresh={refresh} />}
@@ -245,7 +256,7 @@ function App() {
         </div>
         {spacesOpen && <SpacesSheet current={page} go={id => go(id as Page)} close={() => setSpacesOpen(false)}
             spaces={SPACES.map(([p, Icon, hint]): Space => ({ id: p, label: label(p), hint, Icon, badge: p === 'Tasks' ? openTasks : p === 'Morning' ? morning.pending : 0 }))}
-            workspaces={workspaces} workspace={workspace} changeWorkspace={id => { if (changeWorkspace(id)) setSpacesOpen(false); }}
+            workspaces={visible} workspace={workspace} changeWorkspace={id => { if (changeWorkspace(id)) setSpacesOpen(false); }}
             agent={() => { setSpacesOpen(false); setAssistant(true); }} newProject={() => { setSpacesOpen(false); setForm({ kind: 'project' }); }}
             inbox={data.inbox.length} openInbox={() => { setSpacesOpen(false); setInboxOpen(true); }}
             status={<><span className={'status-dot ' + status.cls} /> {status.text} · {workspaceName}</>} />}
@@ -315,7 +326,7 @@ function Settings({ sync, setSync, data, workspace, run, notify, refresh }: {
                     if (window.confirm(`Unlink ${r.name}? Past reports stay; new ones will wait in the Inbox.`)) run(async () => { await api(`/w/${workspace}/repos/${r.id}/unlink`, {}); await refresh(); });
                 }}>Unlink</button></span></div>)}</div> : <p className="muted">No folders linked yet.</p>}
             </section>
-            <section className="card"><h3>Backups</h3><p className="muted">Copies the database, Markdown and screenshots into <code>backups/</code>. Nothing leaves this Mac.</p><div><button className="button" onClick={() => run(async () => { const b = await api('/backup', {}); notify('Backup created: ' + b.path); })}><Shield size={15} /> Create backup</button></div></section>
+            <Backups run={run} notify={notify} />
         </div></>;
 }
 
@@ -369,3 +380,16 @@ function ItemForm({ form, projects, close, save }: { form: Form; projects: Proje
 }
 
 createRoot(document.getElementById('root')!).render(<Gate><App /></Gate>);
+
+/** Settings → Backups: make a copy, see the copies, and how to put one back. */
+function Backups({ run, notify }: { run: (fn: () => Promise<void>) => Promise<void>; notify: (s: string) => void }) {
+    const [list, setList] = useState<{ name: string; kind: string; created: string; withDocuments: boolean }[]>([]);
+    const load = () => fetch('/api/backups').then(r => r.ok ? r.json() : []).then(setList).catch(() => { });
+    useEffect(() => { load(); }, []);
+    return <section className="card"><h3>Backups</h3>
+        <p className="muted">Copies the database, Markdown and screenshots into <code>backups/</code>. Nothing leaves this Mac. My Studio also keeps a copy by itself before every upgrade.</p>
+        <div><button className="button" onClick={() => run(async () => { const b = await api('/backup', {}); notify('Backup created: ' + b.path); load(); })}><Shield size={15} /> Create backup</button></div>
+        {list.length > 0 && <ul className="backup-list">{list.slice(0, 5).map(b => <li key={b.name}><b>{new Date(b.created).toLocaleString()}</b><small>{b.kind}{b.withDocuments ? ' · with documents' : ''} · {b.name}</small></li>)}</ul>}
+        {list.length > 0 && <p className="muted">To put one back: stop My Studio, then run <code>node bin/studio-restore.mjs {list[0].name}</code> in this folder (use the name of the copy you want). What is there now is kept first.</p>}
+    </section>;
+}

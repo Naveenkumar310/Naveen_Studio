@@ -25,8 +25,11 @@ export function Gate({ children }: { children: ReactNode }) {
     useEffect(() => { if (!offline) return; const t = setTimeout(load, 3000); return () => clearTimeout(t); }, [offline]);
     useEffect(() => {
         const locked = () => setS(x => x && x.required && x.configured ? { ...x, unlocked: false } : x);
+        // Settings changed "Lock after": use the new time now, not after the next unlock.
+        const changed = (e: Event) => { const minutes = (e as CustomEvent<number>).detail; if (minutes > 0) setS(x => x ? { ...x, autoLock: minutes } : x); };
         window.addEventListener('studio-locked', locked);
-        return () => window.removeEventListener('studio-locked', locked);
+        window.addEventListener('studio-autolock', changed);
+        return () => { window.removeEventListener('studio-locked', locked); window.removeEventListener('studio-autolock', changed); };
     }, []);
     // Lock after the chosen minutes without a click, key or scroll (also counts while the tab is hidden).
     useEffect(() => {
@@ -163,7 +166,7 @@ export function LockSettings({ notify }: { notify: (s: string) => void }) {
     return <section className="card wide"><h3>PIN lock</h3>
         <p className="muted">My Studio asks for your PIN each time you open it, and locks again after the time below without use, when the tab is closed, or when the Mac sleeps.</p>
         <div className="button-row">
-            <label className="setting-select">Lock after<select value={s.autoLock} onChange={async e => { try { const r = await fetch('/api/lock/auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ minutes: Number(e.target.value) }) }); if (r.ok) setS(await r.json()); } catch { } }}>
+            <label className="setting-select">Lock after<select value={s.autoLock} onChange={async e => { try { const r = await fetch('/api/lock/auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ minutes: Number(e.target.value) }) }); if (r.ok) { const next: LockStatus = await r.json(); setS(next); window.dispatchEvent(new CustomEvent('studio-autolock', { detail: next.autoLock })); } } catch { } }}>
                 {[5, 15, 30, 60].map(n => <option key={n} value={n}>{n} minutes</option>)}</select></label>
             <button className="button" onClick={() => { post('/lock/lock').finally(() => window.dispatchEvent(new Event('studio-locked'))); }}><Lock size={15} /> Lock now</button>
         </div>

@@ -17,8 +17,11 @@
 | deploys | Production, preview and other links | workspace + project |
 | repo_docs | Read-only copies of a project's notes, one row per distinct content hash | workspace + project |
 | inbox | Reports from unlinked folders, waiting for a project | global until filed |
+| migrations | Schema version history: version, name, time, the checked copy taken before (`server/migrate.js`; also `PRAGMA user_version`) | — |
 
-Outside the database: Morning Pull day files (`system/morning/*.json`), settings (`system/configurations/*.json`), the PIN hash, the report key. Skills, Claude memory notes and flowcharts are read live, not stored. Tables are created and extended at start-up without a schema version (AUDIT.md §4).
+`workspaces.archived` (version 2) holds the time a workspace was hidden, or is empty. Hidden workspaces keep everything and are left out of the switcher and All Projects.
+
+Outside the database: Morning Pull day files (`system/morning/*.json`), settings (`system/configurations/*.json`), the PIN hash, the report key. Skills, Claude memory notes and flowcharts are read live, not stored. Since 6 Dec the schema has a version: start-up still creates the 0.4.0 tables, then `server/migrate.js` applies numbered, additive steps (AUDIT.md §4, ARCHITECTURE.md §8).
 
 ## 2. Proposed tables
 

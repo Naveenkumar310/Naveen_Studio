@@ -17,7 +17,6 @@ app/                 React + TypeScript interface (Vite)
   Morning.tsx        Morning Pull, one project at a time
   MorningSettings.tsx  Morning Pull settings card
   Memory.tsx         Claude's memory notes, read-only
-  Dock.tsx           floating bottom dock (navigation; being redesigned)
   Overview.tsx       dashboard: stat tiles, activity chart, needs attention
   Drawer.tsx         drawer grid and project pages
   Charts.tsx         hand-written SVG charts
@@ -39,9 +38,12 @@ server/              local API (Express + SQLite)
   morning-pull.js    daily check, decisions, the text, settings
   mac.js             LaunchAgent and iMessage
   memory.js          reads ~/.claude/projects/*/memory
+  migrate.js         numbered schema upgrades, checked copy first
+  restore.js         lists backups and puts one back
 reporter/collect.js  reads one project folder (git, docs, tech, deploy links)
 bin/studio-report.mjs  end-of-day report command
 bin/studio-morning.mjs Morning Pull job (run by the LaunchAgent; --check to check by hand)
+bin/studio-restore.mjs puts a backup back (My Studio stopped)
 tests/               Node unit and HTTP tests; tests/browser/ Playwright tests
 docs/                architecture, data model, design system, integrations, roadmap, progress
 Start My Studio.command  Finder launcher
@@ -104,7 +106,14 @@ The starter has no fabricated projects, documents, reports or connected agents. 
 
 ## Backup recovery
 
-Create a backup in Settings. To restore, stop both services, keep the current `system/studio.sqlite` and `workspaces/` elsewhere, then replace them with `studio.sqlite` and `workspaces/` from the chosen backup. Remove stale `studio.sqlite-wal` and `studio.sqlite-shm` only while the service is stopped. Guided, transaction-safe recovery is pending; back up while nothing is being edited.
+Create a backup in Settings; My Studio also keeps a checked copy by itself before every schema upgrade (`backups/pre-v…`). To put one back, stop My Studio, then:
+
+```sh
+node bin/studio-restore.mjs            # lists the backups, newest first
+node bin/studio-restore.mjs <name>     # restores one; what is there now is kept as backups/before-restore-<time>
+```
+
+It checks the backup before changing anything and checks the result. A one-click restore in Settings is planned.
 
 ## Browser verification
 

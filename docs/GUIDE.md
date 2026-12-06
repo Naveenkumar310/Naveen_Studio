@@ -92,7 +92,9 @@ A report contains: branch, latest commit, commits since the last report, unpushe
 
 ## 11. Settings
 
-Morning Pull (on/off, time, your number, test text) · PIN lock (auto-lock time, change PIN, lock now) · Appearance · Indexing (scan interval, pause, scan now) · Evening auto-update (on/off, time, run now) · End-of-day reports (the report command and linked folders) · Backups (a copy of the database, Markdown and screenshots in `backups/`).
+Morning Pull (on/off, time, your number, test text) · PIN lock (auto-lock time, change PIN, lock now) · Appearance · Indexing (scan interval, pause, scan now) · Evening auto-update (on/off, time, run now) · End-of-day reports (the report command and linked folders) · Backups (a copy of the database, Markdown and screenshots in `backups/`; My Studio also keeps a copy before every upgrade. To put one back, stop My Studio and run `node bin/studio-restore.mjs`, which lists them).
+
+Workspaces you do not use can be hidden on the Workspaces page (Hide). Nothing in them is deleted; Hidden → Show again brings one back.
 
 ## 12. Privacy
 

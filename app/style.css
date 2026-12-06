@@ -846,3 +846,14 @@ kbd { font: 12px/1 var(--font); color: var(--muted); padding: 4px 6px; border-ra
     .mp-quiet { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .mp-enter, .lock-card, .mp-toast, .spin { animation: none !important; } }
+
+/* Settings → Backups list and Workspaces → Hidden (theme colours come from the variables above) */
+.backup-list { list-style: none; margin: 14px 0 6px; padding: 0; }
+.backup-list li { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-top: 1px solid var(--line); }
+.backup-list li b { font-size: 14px; font-weight: 500; }
+.backup-list li small { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.hidden-workspaces { display: grid; gap: 8px; margin-top: 12px; }
+.feature:has(> .ws-hide) { position: relative; }
+.ws-hide { position: absolute; bottom: 14px; right: 14px; height: 32px; padding: 0 12px; font-size: 13px; }
+.ws-hidden { margin-top: 24px; }
+.hidden-workspaces .button-row { justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--line); }

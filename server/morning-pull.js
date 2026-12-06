@@ -159,7 +159,8 @@ export function morningPull({ root, db, codeRoot, agent = launchAgent({ root, co
         else {
             busy.add(id);
             try {
-                result = action === 'pull' ? await actions.pull(f.path) : action === 'merge' ? await actions.merge(f.path)
+                // The card showed f.upstreamHead; pull or merge exactly that, or nothing if GitHub moved since.
+                result = action === 'pull' ? await actions.pull(f.path, { expect: f.upstreamHead }) : action === 'merge' ? await actions.merge(f.path, { expect: f.upstreamHead })
                     : { ok: true, message: 'Checked again', inspect: await actions.inspect(f.path) };
             } finally { busy.delete(id); }
             const fresh = readJSON(p.check(t.day), t.check);
