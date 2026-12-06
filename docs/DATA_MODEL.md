@@ -23,6 +23,8 @@
 
 Outside the database: Morning Pull day files (`system/morning/*.json`), settings (`system/configurations/*.json`), the PIN hash, the report key. Skills, Claude memory notes and flowcharts are read live, not stored. Built so far: `events` and `sources` (version 3); `jobs`, `job_runs`, `approvals` and `audit_log` (version 4); `memory`, `memory_sources` and `memory_search` (version 5); `skill_proposals` (version 6; the draft is stored in the row). Kept memory is not yet given to any model (Phase 5). Since 6 Dec the schema has a version: start-up still creates the 0.4.0 tables, then `server/migrate.js` applies numbered, additive steps (AUDIT.md §4, ARCHITECTURE.md §8).
 
+Voices (Phase 6a): settings in `system/configurations/voice.json` (on/off, read by itself, voice and speed per name); the model in `system/models/kokoro/` (downloaded on request, never committed); spoken sentences in `system/voice-cache/<workspace>/<hash>.wav`, deleted after 7 days. The event `voice.spoken` keeps who spoke, the number of characters and sentences, never the words; Home and the day story leave it out.
+
 ## 2. Proposed tables
 
 | Table | Key columns | Notes |

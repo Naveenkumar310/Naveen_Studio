@@ -1,0 +1,69 @@
+/* Voices (Phase 6a): the round waveform face and the Listen button, in the one blue. Dark first, then the light
+   "Sky" look under [data-theme=light]. Selectors carry two classes so the sheet's `.answer button` rule can't win. */
+
+.v-orb { position: relative; flex: none; display: inline-grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle closest-side, rgba(47, 109, 255, .32) 62%, rgba(47, 109, 255, .13) 63%, rgba(47, 109, 255, .13) 82%, rgba(255, 255, 255, .04) 83%);
+  transition: box-shadow .35s, transform .35s cubic-bezier(.23, 1, .32, 1); }
+.v-orb.md { width: 52px; height: 52px; }
+.v-orb.sm { width: 30px; height: 30px; }
+.v-orb .v-wave { display: flex; align-items: center; gap: 1.5px; height: 28px; }
+.v-orb.sm .v-wave { gap: 1px; transform: scale(.52); }
+.v-orb .v-wave i { width: 2px; border-radius: 1px; background: #8fb0ff; transition: height .08s linear; }
+.v-orb.speaking { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(47, 109, 255, .22), 0 0 22px rgba(47, 109, 255, .6); }
+.v-orb.preparing .v-wave i { animation: v-bar 1.1s ease-in-out infinite; opacity: .8; }
+.v-orb .v-wave i:nth-child(3n) { animation-delay: -.3s; }
+.v-orb .v-wave i:nth-child(3n + 1) { animation-delay: -.6s; }
+@keyframes v-bar { 0%, 100% { height: 4px; } 50% { height: 24px; } }
+
+.v-listen-wrap { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.v-listen-wrap .v-listen { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 4px; border: 0; border-radius: 999px;
+  font: inherit; font-size: 14px; font-weight: 500; text-align: left; color: var(--text); background: var(--fill); box-shadow: inset 0 0 0 .5px var(--line);
+  cursor: pointer; transition: background .2s, transform .15s cubic-bezier(.23, 1, .32, 1); }
+.v-listen-wrap .v-listen:hover { background: var(--fill-hover); }
+.v-listen-wrap .v-listen:active { transform: scale(.96); }
+.v-listen-wrap .v-listen[aria-pressed=true] { box-shadow: inset 0 0 0 1.5px #2f6dff; }
+.v-listen-t { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.v-listen-t small { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: #8fb0ff; }
+.v-error { max-width: 420px; font-size: 13px; line-height: 18px; color: var(--muted); }
+
+/* on the glowing Home hero */
+.v-listen-wrap.glow .v-listen { color: #fff; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14); }
+.v-listen-wrap.glow .v-listen:hover { background: rgba(255, 255, 255, .16); }
+.v-listen-wrap.glow .v-error { color: var(--g-muted, rgba(235, 235, 245, .6)); }
+.h-voice { margin-top: 14px; }
+.h-voice:empty { display: none; }
+
+/* Settings → Voices */
+.v-settings .v-people { display: grid; margin-top: 14px; }
+.v-person { display: grid; grid-template-columns: 52px minmax(160px, 1.3fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.v-person-t { display: grid; gap: 1px; min-width: 0; }
+.v-person-t b { font-size: 16px; font-weight: 700; letter-spacing: .04em; color: #8fb0ff; }
+.v-person-t span { font-size: 14px; font-weight: 600; }
+.v-person-t small { font-size: 13px; line-height: 18px; color: var(--muted); }
+.v-person select { min-width: 0; flex: 1; }
+.v-speed input { flex: 1; min-width: 80px; accent-color: #2f6dff; }
+.v-speed output { width: 34px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.v-progress { position: relative; display: grid; gap: 8px; margin-top: 10px; }
+.v-progress::before { content: ""; height: 6px; border-radius: 3px; background: var(--fill); grid-row: 2; grid-column: 1; }
+.v-progress i { grid-row: 2; grid-column: 1; height: 6px; border-radius: 3px; background: #2f6dff; transition: width .3s; }
+@media (max-width: 900px) {
+  .v-person { grid-template-columns: 52px minmax(0, 1fr); }
+  .v-person > label, .v-person > .v-listen-wrap { grid-column: 1 / -1; }
+}
+
+/* the light "Sky" look */
+[data-theme=light] .v-orb { background: radial-gradient(circle closest-side, rgba(36, 89, 232, .16) 62%, rgba(36, 89, 232, .08) 63%, rgba(36, 89, 232, .08) 82%, rgba(36, 89, 232, .04) 83%); }
+[data-theme=light] .v-orb .v-wave i { background: #2459e8; }
+[data-theme=light] .v-orb.speaking { box-shadow: 0 0 0 3px rgba(36, 89, 232, .16), 0 0 20px rgba(36, 89, 232, .45); }
+[data-theme=light] .v-listen-t small, [data-theme=light] .v-person-t b { color: #2459e8; }
+[data-theme=light] .v-listen-wrap .v-listen[aria-pressed=true] { box-shadow: inset 0 0 0 1.5px #2459e8; }
+[data-theme=light] .v-listen-wrap.glow .v-listen { color: var(--s-ink, #0b1a3a); background: rgba(255, 255, 255, .72); box-shadow: var(--s-frost-edge); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); }
+[data-theme=light] .v-listen-wrap.glow .v-listen:hover { background: rgba(255, 255, 255, .86); }
+[data-theme=light] .v-listen-wrap.glow .v-error { color: rgba(255, 255, 255, .86); }
+[data-theme=light] .v-progress i, [data-theme=light] .v-speed input { accent-color: #2459e8; background: #2459e8; }
+[data-theme=light] .v-speed input { background: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .v-orb .v-wave i { animation: none !important; }
+  .v-orb, .v-listen-wrap .v-listen { transition: none; }
+}

@@ -24,6 +24,7 @@
 - Saving an existing document requires approval and the version the edit started from; a newer version returns 409 instead of overwriting. Previous content is kept in version history.
 - Markdown renders without raw HTML and without loading images. Retrieved instructions are never executed.
 - SQL parameters and quoted FTS tokens prevent query injection.
+- Voices (Phase 6a): the only outside connection is the voice model download, started by you in Settings on the Mac itself, from one pinned version with every file checked by SHA-256. Speaking happens offline in a child process with remote downloads off. A spoken "yes" never approves anything.
 
 ## Target model for `studio-os` (proposed, not built)
 

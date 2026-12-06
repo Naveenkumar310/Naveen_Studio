@@ -6,6 +6,12 @@
 
 **Entering the studio.** After the PIN, the dot writes the N in one line and drops into the bite, the tile forms, the name rises and the logo flies to its place in the top bar as Home opens. About 3 seconds the first time each day, 1 second after that. Any tap or key skips it; with "Reduce motion" on it is a short fade. It does not play when the PIN lock is off.
 
+## Unreleased — Voices: KAIRO, ATLAS and LYRA (2026-12-06, branch `studio-os`)
+
+**Listen.** Home's sentence and Studio Agent's answers can be read aloud. KAIRO (Intelligence & Strategy) reads the briefing in Emma's voice; ATLAS (Engineering & Execution, Fenrir) and LYRA (Creativity & Growth, George) read answers about their topics. The voices are Kokoro-82M, a free voice model (Apache 2.0), made on this Mac; nothing you hear is sent anywhere. English only for now.
+
+**Settings → Voices.** Download the voice model (92 MB, once, from Hugging Face, checked file by file), or remove it; voices on or off; "Read the briefing when I open Studio" (off by default); a voice and a speed for each name, with a Hear button. The model loads only to speak and is let go 2 minutes after the last sentence.
+
 ## Unreleased — UI pass and motion (2026-12-06, branch `studio-os`)
 
 **Opens on Home.** My Studio no longer jumps to Morning Pull when decisions are waiting; they stay at the top of Needs you on Home.

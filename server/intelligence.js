@@ -216,7 +216,7 @@ Use only the facts given. Keep project names exactly as written, even ones that 
     const stories = new Map();
     async function dayStory(w, dayIso) {
         const start = new Date(dayIso); start.setHours(0, 0, 0, 0);
-        const list = events.list(w, { since: start.toISOString(), until: new Date(start.getTime() + 864e5).toISOString(), limit: 400 }).filter(e => !['tool.used', 'ai.answer', 'briefing.created'].includes(e.kind)).reverse();
+        const list = events.list(w, { since: start.toISOString(), until: new Date(start.getTime() + 864e5).toISOString(), limit: 400 }).filter(e => !['tool.used', 'ai.answer', 'briefing.created', 'voice.spoken'].includes(e.kind)).reverse();
         if (!list.length) return { text: 'Nothing was recorded on this day.', grounded: false };
         const lines = list.map(e => `${new Date(e.at).toTimeString().slice(0, 5)} ${e.kind.replace('.', ' ')}${e.project ? ' · ' + projectName(e.project) : ''}${e.subject ? ' · ' + flat(e.subject).slice(0, 120) : ''}`).slice(-60);
         const key = hash([w, lines]);

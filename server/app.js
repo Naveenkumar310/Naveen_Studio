@@ -24,6 +24,7 @@ import { openChecked } from './safefs.js';
 import { intelligence, ollama, governor, machineState } from './intelligence.js';
 import { eventLog } from './events.js';
 import { sourcesManagement } from './sources.js';
+import { voiceStudio } from './voice.js';
 import { coreService } from './mac.js';
 
 /** Reads the local report key, creating it on first start. Only processes on this Mac can read it. */
@@ -37,7 +38,7 @@ function reportKey(file) {
     return key;
 }
 
-export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, claudeDir = process.env.STUDIO_CLAUDE_DIR || path.join(os.homedir(), '.claude'), pin = true, morningAgent, morningActions, home = os.homedir(), service, exit, llm: llmOverride, allow: allowOverride, machine = machineState }) {
+export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, claudeDir = process.env.STUDIO_CLAUDE_DIR || path.join(os.homedir(), '.claude'), pin = true, morningAgent, morningActions, home = os.homedir(), service, exit, llm: llmOverride, allow: allowOverride, machine = machineState, voiceEngine }) {
     const codeRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     for (const dir of ['system/configurations', 'system/inbox', 'system/outbox', 'backups', 'workspaces']) {
         fs.mkdirSync(path.join(root, dir), { recursive: true });
@@ -73,6 +74,8 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const llm = llmOverride || ollama();
     const allow = allowOverride || governor({ state: machine });
     const ai = intelligence({ db, store, memories, events, llm, allow, settingsFile: path.join(root, 'system/configurations/ai.json') });
+    // Phase 6a: KAIRO, ATLAS and LYRA speak with Kokoro, made on this Mac (server/voice.js, docs/VOICE_PLAN.md).
+    const voice = voiceStudio({ root, events, machine, audit, engine: voiceEngine });
     // Phase 7: skill changes proposed from repeated corrections; installed only into personal skills folders (server/proposals.js).
     const proposals = proposalStore({ db, claudeDirs, root, audit });
     /** A report is stored by drawer.js; a report that reached a project is also an event. */
@@ -447,6 +450,15 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     }));
     app.post('/api/ai', (req, res, next) => { try { store.workspace(String(req.body?.workspace || '')); ai.setEnabled(req.body.workspace, req.body?.enabled === true); audit('you', req.body?.enabled === true ? 'turned the local model on' : 'turned the local model off', req.body.workspace); res.json({ ok: true }); } catch (e) { next(e); } });
     app.post('/api/ai/unload', async (req, res) => res.json({ ok: await llm.unload() }));
+    // Voices: status and settings; the model is downloaded or removed only from the Mac itself; sentences are made in order.
+    app.get('/api/voice', async (req, res) => res.json({ ...voice.status(), machine: await machine() }));
+    app.post('/api/voice', (req, res, next) => { try { audit('you', 'changed voice settings'); res.json(voice.update(req.body || {})); } catch (e) { next(e); } });
+    app.post('/api/voice/model', localOnly, (req, res) => res.json(voice.startDownload()));
+    app.delete('/api/voice/model', localOnly, (req, res, next) => { try { res.json(voice.removeModel()); } catch (e) { next(e); } });
+    app.post('/api/voice/unload', (req, res) => res.json({ ok: voice.unload() }));
+    app.post('/api/w/:w/voice/say', (req, res, next) => { try { res.json(voice.say(req.params.w, req.body || {})); } catch (e) { next(e); } });
+    app.post('/api/w/:w/voice/stop', (req, res) => res.json(voice.stop(req.params.w, Array.isArray(req.body?.ids) ? req.body.ids.slice(0, 200).map(String) : [])));
+    app.get('/api/w/:w/voice/audio/:id', async (req, res, next) => { try { res.type('audio/wav').sendFile(await voice.audio(req.params.w, req.params.id)); } catch (e) { next(e); } });
     app.get('/api/backups', (req, res) => res.json({ backups: listBackups(root), canRestore: core.managed, last: lastRestore(root) }));
     function localOnly(req, res, next) { return res.locals.remote ? res.status(403).json({ error: 'Only on the Mac itself' }) : next(); }
     // One-click restore: check the backup, leave a request, restart; the new process restores before opening the database.
@@ -515,6 +527,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.use((err, req, res, next) => res.status(err.status || 400).json({ error: err.message, ...(err.wait !== undefined ? { wait: err.wait } : {}), ...(err.locked ? { locked: true } : {}) }));
 
     function stop() {
+        voice.close();
         clearInterval(timer);
         clearInterval(engineTimer);
         engine.stop();

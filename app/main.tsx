@@ -23,6 +23,7 @@ import { Gate, LockSettings, lockNow } from './Lock';
 import { StartAtLogin, AgentSources, LocalAI, AgentsPage } from './Sources';
 import { api, message, colors, kinds, priorities, projectStatuses, taskStatuses, emptyState, ago, type Project, type Task, type Doc, type StudioState } from './model';
 import { AppearanceSettings } from './theme';
+import { Listen, VoicesSettings } from './Voice';
 import './style.css';
 import './glow.css';
 import './sky.css';
@@ -285,7 +286,7 @@ function App() {
         {assistant && <div className="assistant-backdrop" onClick={() => setAssistant(false)}><section className="assistant-sheet" role="dialog" aria-modal="true" aria-label="Studio Agent" onClick={e => e.stopPropagation()}>
             <div className="assistant-title"><h2>Studio Agent</h2><button className="icon" aria-label="Close Studio Agent" onClick={() => setAssistant(false)}><X size={19} /></button></div>
             <p className="muted">Answers from {workspaceName} only, with the local model on this Mac. Every answer lists its sources; when they don’t say, it says so.</p>
-            {answer && <div className="answer"><p>{answer.answer}</p>{answer.sources.map((s: any) => <button key={s.kind + s.id} onClick={() => {
+            {answer && <div className="answer"><p>{answer.answer}</p><Listen workspace={workspace} who="auto" question={question} sources={answer.sources} getText={() => answer.answer} />{answer.sources.map((s: any) => <button key={s.kind + s.id} onClick={() => {
                 if (s.kind === 'document') { const d = data.documents.find(x => x.id === s.id); if (d) { openDoc(d); setAssistant(false); } }
                 else if (s.kind === 'memory') { setAssistant(false); go('Memory'); }
                 else if (s.project) { setAssistant(false); go('Projects', s.project); }
@@ -342,6 +343,7 @@ function Settings({ sync, setSync, data, workspace, run, notify, refresh }: {
             </section>
             <StartAtLogin notify={notify} />
             <LocalAI notify={notify} />
+            <VoicesSettings workspace={workspace} notify={notify} />
             <Backups run={run} notify={notify} />
             <AgentSources workspace={workspace} projects={data.projects} notify={notify} />
         </div></>;

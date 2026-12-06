@@ -76,6 +76,8 @@ The browser runs a React/TypeScript app (Vite in development, `dist/` served by 
 
 **Intelligence layer** (shared, not a screen): it builds context from one workspace (FTS5 now, local embeddings later if they pass the budget), routes to a provider (local Ollama by default; any cloud provider only through an authorised adapter), returns every answer with its sources, and stores the request and answer as events. KAIRO is the **voice** in front of it: KAIRO listens and speaks, My Studio knows and asks permission.
 
+**Voices** (Phase 6a, `server/voice.js`): KAIRO, ATLAS and LYRA read the briefing and answers aloud. The service makes the sound with Kokoro in a short-lived child process and the page only plays it, so the page security rules stay as they are and a phone can listen. Speaking is not listening: the microphone stays with KAIRO's own project (Phase 6).
+
 ## 5. Screen map
 
 Four places, not ten. The top bar stays as it is: wordmark (Home), back, search/ask (⌘K), voice, Spaces, lock. Spaces lists the four places and their pages; there is no sidebar and no dock.

@@ -81,6 +81,13 @@ credentials         Keychain item names only
 - **Rules:** one request at a time, `keep_alive` of 2 minutes or less, timeouts, and no request when the governor says the memory pressure is high. Embedding models only after they pass the Phase 5 budget.
 - **Health:** `/api/tags` lists the configured model; a 10-token test answer works.
 
+### Kokoro voices (built, Phase 6a)
+
+- **Interface:** `kokoro-js` 1.2.1 (Apache 2.0) in a child process of the service (`server/voice-worker.js`), CPU only, the q8 model. Remote downloads are switched off inside it; it reads only `system/models/kokoro/`. [Observed: zero network calls while speaking]
+- **Download:** only when you press Download in Settings → Voices, and only from the Mac itself: four files from `huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX` at revision `1939ad2`, each checked by size and SHA-256 (92 MB). Remove deletes the folder.
+- **Rules:** one sentence at a time; the process ends 2 minutes after the last sentence; not loaded when memory pressure is critical; speech is the text on screen; a spoken "yes" approves nothing.
+- **Health:** `GET /api/voice` (model missing, downloading or ready; loaded or not).
+
 ### KAIRO (voice)
 
 - **Today:** KAIRO has no API for other programs; it is a voice service with its own command router. It has never run on this Mac. [Observed: KAIRO's notes as copied by the reporter]

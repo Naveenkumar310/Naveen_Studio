@@ -3,6 +3,7 @@ import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Glow } from './glow/parts';
 import { api, asset, overdue, type MorningStatus, type StudioState } from './model';
 import type { Activity } from './Overview';
+import { Listen, useAutoRead } from './Voice';
 
 // Home (studio-os Phase 2): variation 1 "Briefing", chosen by the owner on 6 Dec (docs/concepts/home-os.html).
 // One sentence leads, then what needs you, unfinished work, the project that moved last, and the day on a line
@@ -28,7 +29,7 @@ const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0);
 const AGENT: Record<string, string> = { 'claude-code': 'Claude', codex: 'Codex' };
 
 /** Entries My Studio writes for itself (the local model's own answers and briefings, every tool call) stay out of the day's story. */
-const INTERNAL = new Set(['tool.used', 'ai.answer', 'briefing.created']);
+const INTERNAL = new Set(['tool.used', 'ai.answer', 'briefing.created', 'voice.spoken']);
 export const shown = (e: StudioEvent) => !INTERNAL.has(e.kind);
 
 /** What one event says, in words, for the replay line. */
@@ -207,6 +208,10 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     const sources = [reports24 ? count(reports24, 'report') : '', sessions24 ? count(sessions24, 'agent session') : '', checked ? 'this morning’s check' : ''].filter(Boolean);
     const list = sources.length > 1 ? sources.slice(0, -1).join(', ') + ' and ' + sources.at(-1) : sources[0];
     const written = !!brief?.text;
+    // KAIRO reads the sentence exactly as it is on the screen (Phase 6a voices); by itself only if switched on in Settings.
+    const statement = useRef<HTMLHeadingElement>(null);
+    const spoken = () => [...(statement.current?.children || [])].map(c => c.textContent || '').join(' ').replace(/\s+/g, ' ').trim();
+    useAutoRead(workspace, spoken, !first && !brief?.pending);
     const source = written ? `Written on this Mac by the local model${list ? ' from ' + list : ''}` : sources.length ? `From ${list}` : 'From your projects’ latest reports';
     const dateTag = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + clock(new Date());
 
@@ -235,8 +240,9 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
             <div className="h-grid">
                 <div className="h-left">
                     <span className="g-tag">{dateTag}</span>
-                    <h1 className="g-statement h-statement"><span className="l1">{greeting()}.</span><span className="l2" key={first ? 'first' : written ? 'ai' : 'lead'}>{first ? <>Link a project folder and your studio <em>fills itself</em>.</> : written ? brief!.text : lead}</span></h1>
+                    <h1 className="g-statement h-statement" ref={statement}><span className="l1">{greeting()}.</span><span className="l2" key={first ? 'first' : written ? 'ai' : 'lead'}>{first ? <>Link a project folder and your studio <em>fills itself</em>.</> : written ? brief!.text : lead}</span></h1>
                     {!first && <p className="h-src">{source}</p>}
+                    {!first && <div className="h-voice"><Listen workspace={workspace} who="kairo" getText={spoken} tone="glow" /></div>}
                     {first && <><div className="h-first"><button className="h-pill white" onClick={openGuide}>See how</button></div>
                         <p className="h-hint">Run the end-of-day report in a project folder, then choose its project in the Inbox. Reports, agent sessions and the morning check then appear here by themselves.</p></>}
                     {n > 0 && <div className="h-rows" role="list" aria-label="Needs you">{needs.slice(0, 4).map((r, i) => <div className="h-row" role="listitem" key={r.key}>
