@@ -19,6 +19,7 @@ import { migrate } from './migrate.js';
 import { listBackups, requestRestore, lastRestore, autoBackup } from './restore.js';
 import { jobEngine, dailyDue, auditLog, approvals } from './jobs.js';
 import { memoryStore } from './memories.js';
+import { proposalStore } from './proposals.js';
 import { intelligence, ollama, governor, machineState } from './intelligence.js';
 import { eventLog } from './events.js';
 import { sourcesManagement } from './sources.js';
@@ -71,6 +72,8 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const llm = llmOverride || ollama();
     const allow = allowOverride || governor({ state: machine });
     const ai = intelligence({ db, store, memories, events, llm, allow, settingsFile: path.join(root, 'system/configurations/ai.json') });
+    // Phase 7: skill changes proposed from repeated corrections; installed only into personal skills folders (server/proposals.js).
+    const proposals = proposalStore({ db, claudeDirs, root, audit });
     /** A report is stored by drawer.js; a report that reached a project is also an event. */
     const fileReport = (result, workspace = undefined) => {
         const s = result?.snapshot && db.prepare('SELECT workspace, project, summary, branch FROM snapshots WHERE id=?').get(result.snapshot);
@@ -283,6 +286,12 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
             return { summary: made.length ? `${made.length} draft${made.length === 1 ? '' : 's'} in the Library${made.some(m => m.withModel) ? '' : ' (numbers only; no room for the model)'}` : 'Nothing happened this week' };
         },
     });
+    engine.register({
+        id: 'skill-proposals', label: 'Skill proposals', about: 'Looks for corrections you made three or more times in 30 days and drafts a skill change with the evidence. Nothing is installed without your tests and your yes.',
+        schedule: () => 'Every day at 7:30, and when you ask',
+        due: (j, t) => dailyDue('07:30', j.last_day, t),
+        run: async () => { let n = 0; for (const w of db.prepare("SELECT id FROM workspaces WHERE archived=''").all()) n += proposals.build(w.id).added; return { summary: n ? `${n} new proposal${n === 1 ? '' : 's'}` : 'No new themes' }; },
+    });
     engine.recover();
     const stopEvents = events.onAny(e => engine.onEvent(e));
     const engineTimer = watch ? setInterval(() => engine.check(), 15000) : null;
@@ -386,6 +395,16 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.post('/api/w/:w/memory/decide', (req, res) => res.json({ done: memories.decide(req.params.w, Array.isArray(req.body?.ids) ? req.body.ids : [], req.body?.decision, req.body?.edits || {}), summary: memories.summary(req.params.w) }));
     app.patch('/api/w/:w/memory/:id', (req, res) => res.json(memories.update(req.params.w, req.params.id, req.body || {})));
     app.post('/api/w/:w/memory/:id/delete', (req, res) => { memories.remove(req.params.w, req.params.id); res.json({ ok: true, summary: memories.summary(req.params.w) }); });
+    // Skill proposals of one workspace (server/proposals.js): test, approve, install (personal skills only), roll back.
+    app.get('/api/w/:w/proposals', (req, res) => res.json(proposals.list(req.params.w, req.query.all !== '1')));
+    app.get('/api/w/:w/proposals/summary', (req, res) => res.json(proposals.summary(req.params.w)));
+    app.get('/api/w/:w/skills/usage', (req, res) => res.json(proposals.usage(req.params.w)));
+    app.get('/api/skill-roots', (req, res) => res.json(proposals.roots().map(r => ({ path: r, label: r.startsWith(home + path.sep) ? '~' + r.slice(home.length) : r }))));
+    app.post('/api/w/:w/proposals/:id/test', (req, res) => res.json(proposals.test(req.params.w, req.params.id, Number(req.body?.index), String(req.body?.result || ''), req.body?.note || '')));
+    app.post('/api/w/:w/proposals/:id/approve', (req, res) => res.json(proposals.approve(req.params.w, req.params.id)));
+    app.post('/api/w/:w/proposals/:id/drop', (req, res) => res.json(proposals.drop(req.params.w, req.params.id)));
+    app.post('/api/w/:w/proposals/:id/install', localOnly, (req, res) => res.json(proposals.install(req.params.w, req.params.id, String(req.body?.root || ''))));
+    app.post('/api/w/:w/proposals/:id/rollback', localOnly, (req, res) => res.json(proposals.rollback(req.params.w, req.params.id)));
     // The event log of one workspace: newest first, and live as server-sent events (only this workspace's events).
     app.get('/api/w/:w/events', (req, res) => res.json(events.list(req.params.w, { limit: req.query.limit, project: String(req.query.project || ''), since: String(req.query.since || ''), until: String(req.query.until || '') })));
     app.get('/api/w/:w/events/stream', (req, res) => {
@@ -424,7 +443,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.post('/api/ai', (req, res, next) => { try { store.workspace(String(req.body?.workspace || '')); ai.setEnabled(req.body.workspace, req.body?.enabled === true); audit('you', req.body?.enabled === true ? 'turned the local model on' : 'turned the local model off', req.body.workspace); res.json({ ok: true }); } catch (e) { next(e); } });
     app.post('/api/ai/unload', async (req, res) => res.json({ ok: await llm.unload() }));
     app.get('/api/backups', (req, res) => res.json({ backups: listBackups(root), canRestore: core.managed, last: lastRestore(root) }));
-    const localOnly = (req, res, next) => res.locals.remote ? res.status(403).json({ error: 'Only on the Mac itself' }) : next();
+    function localOnly(req, res, next) { return res.locals.remote ? res.status(403).json({ error: 'Only on the Mac itself' }) : next(); }
     // One-click restore: check the backup, leave a request, restart; the new process restores before opening the database.
     app.post('/api/backups/:name/restore', localOnly, (req, res, next) => {
         if (!core.managed) return res.status(409).json({ error: 'Restoring from here needs Start at login, so My Studio can restart itself. Or stop My Studio and run node bin/studio-restore.mjs.' });

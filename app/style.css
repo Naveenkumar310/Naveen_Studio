@@ -917,3 +917,24 @@ kbd { font: 12px/1 var(--font); color: var(--muted); padding: 4px 6px; border-ra
 .memory-group-head b { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .chip.live { color: var(--accent-text); background: var(--accent); }
 .agent-link { justify-self: start; font-size: 14px; color: var(--accent); text-decoration: none; }
+
+/* Skill proposals (theme colours from the variables above) */
+.proposals { margin: 4px 0 28px; }
+.proposal { padding: 0; margin-top: 10px; overflow: hidden; }
+.proposal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 16px 18px; border: 0; font: inherit; text-align: left; color: var(--text); background: none; cursor: pointer; }
+.proposal-head > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.proposal-head b { font-size: 16px; font-weight: 600; }
+.proposal-head small { font-size: 13px; color: var(--muted); }
+.proposal-head[aria-expanded="true"] svg { transform: rotate(180deg); }
+.proposal-body { padding: 0 18px 16px; }
+.proposal-body h3 { margin: 14px 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.proposal-evidence, .proposal-tests { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.proposal-evidence li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); }
+.proposal-evidence b { font-size: 14px; font-weight: 500; }
+.proposal-evidence small { font-size: 12px; color: var(--muted); }
+.proposal-draft { margin: 0; padding: 12px 14px; max-height: 280px; overflow: auto; border-radius: 14px; font: 13px/19px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; color: var(--text); background: var(--field); }
+.proposal-tests { counter-reset: t; }
+.proposal-tests li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; }
+.proposal-tests li > span:first-child { flex: 1; min-width: 220px; }
+.proposal-actions { margin-top: 14px; }
+.proposal-actions select { height: 40px; border: 0; border-radius: 12px; padding: 0 10px; font: inherit; color: var(--text); background: var(--field); }

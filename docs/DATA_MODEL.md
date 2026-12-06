@@ -21,7 +21,7 @@
 
 `workspaces.archived` (version 2) holds the time a workspace was hidden, or is empty. Hidden workspaces keep everything and are left out of the switcher and All Projects.
 
-Outside the database: Morning Pull day files (`system/morning/*.json`), settings (`system/configurations/*.json`), the PIN hash, the report key. Skills, Claude memory notes and flowcharts are read live, not stored. Built so far: `events` and `sources` (version 3); `jobs`, `job_runs`, `approvals` and `audit_log` (version 4); `memory`, `memory_sources` and `memory_search` (version 5). Kept memory is not yet given to any model (Phase 5). Since 6 Dec the schema has a version: start-up still creates the 0.4.0 tables, then `server/migrate.js` applies numbered, additive steps (AUDIT.md §4, ARCHITECTURE.md §8).
+Outside the database: Morning Pull day files (`system/morning/*.json`), settings (`system/configurations/*.json`), the PIN hash, the report key. Skills, Claude memory notes and flowcharts are read live, not stored. Built so far: `events` and `sources` (version 3); `jobs`, `job_runs`, `approvals` and `audit_log` (version 4); `memory`, `memory_sources` and `memory_search` (version 5); `skill_proposals` (version 6; the draft is stored in the row). Kept memory is not yet given to any model (Phase 5). Since 6 Dec the schema has a version: start-up still creates the 0.4.0 tables, then `server/migrate.js` applies numbered, additive steps (AUDIT.md §4, ARCHITECTURE.md §8).
 
 ## 2. Proposed tables
 

@@ -231,7 +231,7 @@ function App() {
                     {page === 'Morning' && <MorningPage onPending={pending => setMorning(x => ({ ...x, pending }))} openSettings={() => { go('Settings'); setTimeout(() => document.getElementById('morning-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} />}
                     {page === 'Memory' && <MemoriesPage workspace={workspace} workspaceName={workspaceName} start={memoryStart} notify={setNotice} />}
                     {page === 'Today' && <Home workspace={workspace} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')}
-                        openMorning={() => go('Morning')} openGuide={() => go('Guide')} openReplay={() => go('Replay')} openAutomations={() => go('Automations')} openMemory={() => { setMemoryStart('waiting'); go('Memory'); }} />}
+                        openMorning={() => go('Morning')} openGuide={() => go('Guide')} openReplay={() => go('Replay')} openAutomations={() => go('Automations')} openMemory={() => { setMemoryStart('waiting'); go('Memory'); }} openSkills={() => go('Skills')} />}
                     {page === 'Automations' && <><PageHead title="Automations" description="What My Studio does by itself, and how each run went." /><AutomationsPage notify={setNotice} /></>}
                     {page === 'Replay' && <><PageHead title="Replay" description={`What happened in ${workspaceName}, day by day.`} />
                         <ReplayDay workspace={workspace} data={data} />

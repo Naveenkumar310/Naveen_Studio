@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { SkillProposals } from './Proposals';
 import { ArrowLeft, ChevronDown, ChevronRight, Copy, File, FileCode, FileImage, FileText, Folder, FolderOpen, Library, RefreshCw, Search } from 'lucide-react';
 import SafeMarkdown from './SafeMarkdown';
 import { api, message, ago } from './model';
@@ -68,6 +69,9 @@ export function SkillsPage({ workspace, workspaceName, openProject, notify }: {
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState<string | null>(null);
     const request = useRef(0);
+    // How often each skill was used in connected Claude Code sessions (last 30 days).
+    const [usage, setUsage] = useState<Record<string, number>>({});
+    useEffect(() => { fetch(`/api/w/${workspace}/skills/usage`).then(r => r.ok ? r.json() : {}).then(setUsage).catch(() => { }); }, [workspace]);
     const load = () => {
         const n = ++request.current;
         setBusy(true);
@@ -100,6 +104,7 @@ export function SkillsPage({ workspace, workspaceName, openProject, notify }: {
                 <button className="g-circle sm" onClick={load} disabled={busy} aria-label="Check again" title="Check again"><RefreshCw size={17} className={busy ? 'spin' : ''} /></button>
             </div>
         </section>
+        <SkillProposals workspace={workspace} notify={notify} />
         {path.length > 1 && <nav className="path-bar" aria-label="Skill folders">{path.map((n, i) => <span key={n.id} className="path-step">
             {i > 0 && <ChevronRight size={16} className="path-sep" />}
             <button className={i === path.length - 1 ? 'current' : ''} aria-current={i === path.length - 1 ? 'location' : undefined} onClick={() => pick(n.id)}>
@@ -116,7 +121,7 @@ export function SkillsPage({ workspace, workspaceName, openProject, notify }: {
         {!data && !error && <p className="muted">Reading skill folders…</p>}
         {data && <div className="kb-stage" key={`${mode}|${node.id}|${q ? 'q' : ''}`}>
             <p className="skills-note muted">
-                {node.id === 'all' ? <>{data.skills.length} skills: {inProjects} in your projects, {data.skills.length - inProjects} installed on this Mac. Checked {ago(data.checked)}; nothing is changed.</> : <>{node.hint || `${node.label} skills`} · read {ago(data.checked)}</>}
+                {node.id === 'all' ? <>{data.skills.length} {data.skills.length === 1 ? 'skill' : 'skills'}: {inProjects} in your projects, {data.skills.length - inProjects} installed on this Mac. Checked {ago(data.checked)}; nothing is changed.</> : <>{node.hint || `${node.label} skills`} · read {ago(data.checked)}</>}
                 {data.folders.missing > 0 && <span className="warn"> {data.folders.missing} linked {data.folders.missing === 1 ? 'folder was' : 'folders were'} not found on this Mac.</span>}
             </p>
             {folders.length > 0 && <>
@@ -135,7 +140,7 @@ export function SkillsPage({ workspace, workspaceName, openProject, notify }: {
                         {g.versions.length > 1 ? <span className="chip warn-chip">{g.versions.length} versions</span> : <span className="chip">{art.kind}</span>}</span>
                     <b>{g.name}</b>
                     <span className="skill-desc">{g.description || 'No description in its SKILL.md.'}</span>
-                    <span className="skill-card-foot"><span className="chips">{places.slice(0, 2).map(w => <span className="chip" key={w}>{w}</span>)}{places.length > 2 && <span className="chip">+{places.length - 2}</span>}</span><small>{fileCount(g.items[0].files)}</small></span>
+                    <span className="skill-card-foot"><span className="chips">{places.slice(0, 2).map(w => <span className="chip" key={w}>{w}</span>)}{places.length > 2 && <span className="chip">+{places.length - 2}</span>}</span><small>{usage[g.name] ? `used ${usage[g.name]}× this month` : fileCount(g.items[0].files)}</small></span>
                 </button>;
             })}</div> : <div className="empty-state"><h2>{q ? 'No skill matches' : 'No skills here'}</h2><p>{q ? `Nothing in ${node.label} matches “${query.trim()}”.` : 'Skills are folders with a SKILL.md in a project’s .claude/skills or .agents/skills, or in ~/.claude/skills.'}</p></div>}
         </div>}

@@ -107,8 +107,8 @@ function WeekBars({ events, end }: { events: StudioEvent[]; end: Date }) {
         <i style={{ height: 6 + n[i] / max * 52 }} /><span>{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>)}</div>;
 }
 
-export function Home({ workspace, data, openProject, openInbox, openTasks, openMorning, openGuide, openReplay, openAutomations, openMemory }: {
-    workspace: string; data: StudioState; openAutomations: () => void; openMemory: () => void;
+export function Home({ workspace, data, openProject, openInbox, openTasks, openMorning, openGuide, openReplay, openAutomations, openMemory, openSkills }: {
+    workspace: string; data: StudioState; openAutomations: () => void; openMemory: () => void; openSkills: () => void;
     openProject: (id: string) => void; openInbox: () => void; openTasks: () => void; openMorning: () => void; openGuide: () => void; openReplay: () => void;
 }) {
     const [activity, setActivity] = useState<Activity | null>(null);
@@ -133,6 +133,9 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     // The sentence written by the local model, when there is one for today's facts (Phase 5); otherwise the plain one.
     const [brief, setBrief] = useState<{ text: string; pending: boolean; skipped: string } | null>(null);
     const loadBrief = () => api(`/w/${workspace}/briefing`).then(setBrief).catch(() => { });
+    // Skill proposals waiting for your tests and yes (Phase 7).
+    const [proposals, setProposals] = useState(0);
+    useEffect(() => { let alive = true; api(`/w/${workspace}/proposals/summary`).then(s => alive && setProposals(s.open)).catch(() => { }); return () => { alive = false; }; }, [workspace, stamp]);
     // Memory suggestions waiting for your yes (Phase 4).
     const [waiting, setWaiting] = useState(0);
     useEffect(() => { let alive = true; api(`/w/${workspace}/memory/summary`).then(s => alive && setWaiting(s.waiting)).catch(() => { }); return () => { alive = false; }; }, [workspace, stamp]);
@@ -151,10 +154,11 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
         }
         if (data.inbox.length) rows.push({ key: 'inbox', ini: data.inbox.length > 9 ? '9+' : String(data.inbox.length), title: data.inbox.length === 1 ? 'File a new folder' : `File ${data.inbox.length} new folders`, line: data.inbox.slice(0, 3).map(i => i.name).join(', ') + ' · waiting in the Inbox', action: 'Inbox', run: openInbox });
         if (waiting > 0) rows.push({ key: 'memory', ini: waiting > 9 ? '9+' : String(waiting), title: `Review ${count(waiting, 'memory suggestion')}`, line: 'From Claude’s notes and handoff notes · nothing is kept without your yes', action: 'Review', run: openMemory });
+        if (proposals > 0) rows.push({ key: 'proposals', ini: String(proposals), title: proposals === 1 ? 'A skill change to test' : `${proposals} skill changes to test`, line: 'From corrections you made again and again · nothing changes without your yes', action: 'Review', run: openSkills });
         const late = data.tasks.filter(t => overdue(t.due, t.status));
         if (late.length) rows.push({ key: 'late', ini: '!', title: late.length === 1 ? 'One task is overdue' : `${late.length} tasks are overdue`, line: late.slice(0, 2).map(t => t.title).join(' · '), action: 'Tasks', run: openTasks });
         return rows;
-    }, [data, morning, name, asks, waiting]);
+    }, [data, morning, name, asks, waiting, proposals]);
 
     // The project that moved last, with its real screenshot when it has one.
     const latest = useMemo(() => {

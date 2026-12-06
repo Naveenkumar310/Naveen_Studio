@@ -69,6 +69,18 @@ export const MIGRATIONS = [
             CREATE INDEX IF NOT EXISTS memory_sources_memory ON memory_sources(memory);
             CREATE VIRTUAL TABLE IF NOT EXISTS memory_search USING fts5(id UNINDEXED, workspace UNINDEXED, text);`)
     },
+    {
+        // Phase 7: skill changes proposed from repeated corrections (server/proposals.js). The draft lives here until
+        // it is approved and installed; the old file is backed up under system/skills/backups/.
+        version: 6, name: 'skill proposals', up: db => db.exec(`
+            CREATE TABLE IF NOT EXISTS skill_proposals (
+                id TEXT PRIMARY KEY, workspace TEXT NOT NULL DEFAULT '', theme TEXT NOT NULL, title TEXT NOT NULL,
+                skill_name TEXT NOT NULL, mode TEXT NOT NULL, target_path TEXT NOT NULL DEFAULT '', draft TEXT NOT NULL, addition TEXT NOT NULL DEFAULT '',
+                evidence TEXT NOT NULL DEFAULT '[]', tests TEXT NOT NULL DEFAULT '[]', status TEXT NOT NULL,
+                created TEXT NOT NULL, decided TEXT NOT NULL DEFAULT '', installed_at TEXT NOT NULL DEFAULT '',
+                backup_path TEXT NOT NULL DEFAULT '', before_hash TEXT NOT NULL DEFAULT '', after_hash TEXT NOT NULL DEFAULT '');
+            CREATE INDEX IF NOT EXISTS skill_proposals_workspace ON skill_proposals(workspace, status);`)
+    },
 ];
 
 const OWNER_DATA = ['projects', 'tasks', 'documents', 'snapshots', 'repo_links'];

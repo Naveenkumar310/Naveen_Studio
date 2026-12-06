@@ -96,7 +96,7 @@ export function MemoriesPage({ workspace, workspaceName, start = 'kept', notify 
         {tab === 'kept' && <>
             <form className="card memory-new" onSubmit={remember}>
                 <input value={draft.text} onChange={e => setDraft(d => ({ ...d, text: e.target.value }))} placeholder="Remember…" title="For example: reply in plain words" aria-label="Remember something" maxLength={400} />
-                <select value={draft.kind} onChange={e => setDraft(d => ({ ...d, kind: e.target.value }))} aria-label="Kind"><option value="preference">About you</option><option value="decision">Decision</option><option value="fact">Fact</option></select>
+                <select value={draft.kind} onChange={e => setDraft(d => ({ ...d, kind: e.target.value }))} aria-label="Kind"><option value="preference">About you</option><option value="correction">How to work</option><option value="decision">Decision</option><option value="fact">Fact</option></select>
                 <button className="button dark" disabled={draft.text.trim().length < 3}>Keep</button>
             </form>
             <div className="memory-tools">

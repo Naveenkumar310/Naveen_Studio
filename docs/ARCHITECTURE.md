@@ -137,7 +137,7 @@ Today Claude Code and Codex stay at **Available, observe only** (hooks and notif
 1. **Discovered**: read live from approved folders (today's Skills page), with every copy and version.
 2. **Observed**: usage arrives as events (Skill tool calls from Claude Code hooks).
 3. **Signal**: a correction is linked to a skill or topic. Sources, in order: Claude's `feedback` memory notes, corrections you mark in My Studio, then (only after opt-in) prompt text.
-4. **Proposal**: three or more signals on one theme within 30 days make a proposal: a draft change written in My Studio's own `library/skills/proposals/`, with the evidence linked. Never written into a skills folder.
+4. **Proposal**: three or more signals on one theme within 30 days make a proposal: a draft change kept in My Studio's database (`skill_proposals`, built 6 Dec), with the evidence linked. Never written into a skills folder before it is approved and installed, and then only into a personal skills folder (`<Claude profile>/skills/`); project folders stay read-only.
 5. **Tested**: a checklist and test prompts; with an authorised agent, a dry run in a throwaway folder, results attached. Untested proposals cannot be approved.
 6. **Approved → Installed**: you choose the target folder; the old version is backed up and the new version recorded.
 7. **Monitored**: corrections after install are counted against the new version.

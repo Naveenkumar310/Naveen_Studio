@@ -68,7 +68,7 @@ function listFiles(dir) {
 }
 
 /** One skill folder `rel` under `root` (a real path). Null when it is not a readable skill inside `root`. */
-function readSkill(root, rel) {
+export function readSkill(root, rel) {
     let real;
     try { real = fs.realpathSync(path.join(root, rel)); } catch { return null; }
     if (!inside(root, real)) return null;

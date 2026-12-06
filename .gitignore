@@ -5,6 +5,8 @@ system/configurations/*
 system/morning/
 system/inbox/
 system/outbox/
+system/skills/
+system/logs/
 workspaces/*/assets/
 workspaces/**/*.md
 backups/*

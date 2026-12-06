@@ -6,6 +6,14 @@
 
 
 
+
+## 2026-12-06 — Phase 7: skill proposals
+
+Owner: "start Phase 7". Built `server/proposals.js` (schema 6), routes and the Skill proposals job in `server/app.js`, `app/Proposals.tsx` on the Skills page, use counts on skill cards, "How to work" in Memory's Remember, and a Home row. On the owner's data the first pass made 3 proposals (all additions to existing personal skills); no skill file changed. `npm test` 119/119, build, browser tests 8/8; the Skills page checked on a throwaway copy at 1440 light and 390 dark.
+## 2026-12-06 — Named assistants with a voice (concept only)
+
+The owner asked for male and female assistant voices like three ElevenLabs links, and "two or three agents with proper names". Nothing built in the app. Concept page `docs/concepts/assistants.html` (dark and Sky, Mac and phone): three names on one brain (Nila: your day; Aadhi: your builds; Arivu: your knowledge), each with jobs, what needs your yes, English, Tamil and mixed sample lines, and voice, speed and pitch. Play buttons use the Mac's on-device voices through the browser; a scripted morning shows hand-offs; two ways to ask (A Ask anyone, recommended; B Pick a name); three voice sources (A Mac voices, recommended; B ElevenLabs; C both). Found: Chrome can use Rishi, Lekha, Vani and five other English voices; Tara and Aman exist on this Mac (the `say` command renders them) but browsers can't use them. The ElevenLabs voices could not be identified (their pages need a login); their free plan can't use shared voices through the API. Waiting for the owner: names, voice source, A or B.
+
 ## 2026-12-06 — Phase 5: local AI
 
 Owner: "start Phase 5". Built `server/intelligence.js` (Ollama adapter, guard, answers, morning sentence, day story, weekly summary), routes and the Weekly summary job in `server/app.js`, the answer panel and Local AI card (`app/main.tsx`, `app/Sources.tsx`), the model's sentence on Home and "Tell the day" in Replay (`app/Home.tsx`), `bin/studio-bench.mjs` and `bin/studio-eval.mjs`. What the real model showed and what changed: it miscounted the things that need you (now My Studio writes the count), renamed "My Studio" to "Your Studio" and added advice (now one sentence, names restored), repeated a planted instruction and borrowed another project's fact (now found text is cleaned and answers must be backed by their source). Final: 9/10, 10/10, 10/10. The Mac sat at the macOS memory-pressure warning level before any model ran. `npm test` 114/114, browser tests 8/8.

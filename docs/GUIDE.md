@@ -90,6 +90,10 @@ Knowledge → **Memory** is what My Studio may remember for this workspace. **Wa
 
 **Studio Agent** (in Spaces) answers questions about your projects with a small AI model that runs on this Mac; nothing leaves the Mac. It answers only from your documents, the memory you kept, project notes and reports in the current workspace, and lists them; when they do not say, it says "I don't know from your studio". The same model can write Home's first sentence, tell a day on Replay ("Tell the day") and write a weekly summary draft on Fridays. **Settings → Local AI** shows whether it is ready, how tight memory is, and lets you switch it off per workspace or let go of it now. When memory is tight, background writing waits; questions you ask still run.
 
+## 8e. Skills from your corrections
+
+When you correct Claude about the same thing three or more times in a month, the Skills page shows a proposal under **From your corrections**: the corrections behind it, the exact rules it would add (to one of your skills, or as a new personal skill), and two tests. Try it, press **Passed** or **Failed** for each test, then **Approve** and **Install**. The old skill is kept, and **Roll back** puts it back exactly. Project folders, CLAUDE.md and AGENTS.md are never changed. You can add a correction yourself in Memory → Remember… → How to work.
+
 ## 9. Tasks and Library
 
 - **Tasks:** every task in the workspace with Open, Due today, Overdue, Done and All filters.
