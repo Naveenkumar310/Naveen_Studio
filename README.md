@@ -6,6 +6,8 @@ A local-first personal drawer for your projects: every project's git state, vers
 
 Clone the repository anywhere on your Mac. Double-click **Start Naveen Studio.command** in Finder. It installs dependencies on first run, builds the app, starts it and opens **http://127.0.0.1:4310** once it answers. Keep the Terminal window open while using the app; Control-C stops it.
 
+Want it as a Mac app? Run `node bin/studio-app.mjs` once: it puts **Naveen Studio.app** (with the Bite icon) in your Applications folder. Open it from Spotlight, Launchpad or the Dock; it opens the studio, and starts it first if needed. `node bin/studio-app.mjs --remove` takes it away.
+
 New here? Read the **[guide](docs/GUIDE.md)** — the same guide is in the app under *Guide*.
 
 ## Project structure
@@ -44,6 +46,8 @@ reporter/collect.js  reads one project folder (git, docs, tech, deploy links)
 bin/studio-report.mjs  end-of-day report command
 bin/studio-morning.mjs Morning Pull job (run by the LaunchAgent; --check to check by hand)
 bin/studio-restore.mjs puts a backup back (Naveen Studio stopped)
+bin/studio-app.mjs     makes Naveen Studio.app in ~/Applications (--remove to undo)
+bin/studio-icons.mjs   draws the Bite icons: bin/mac/*.icns and public/ (web app icons)
 tests/               Node unit and HTTP tests; tests/browser/ Playwright tests
 docs/                architecture, data model, design system, integrations, roadmap, progress
 Start Naveen Studio.command  Finder launcher

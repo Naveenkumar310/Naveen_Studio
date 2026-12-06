@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — a Mac app with the Bite icon (2026-12-06, branch `studio-os`)
+
+**Naveen Studio.app.** `node bin/studio-app.mjs` puts an app in your Applications folder with the Bite logo as its icon. Opening it opens the studio in your browser, or starts it first. Keep it in the Dock like any app; `--remove` takes it away. The two .command launchers show the same icon in Finder. On macOS 26 the icon is a full blue square that macOS rounds itself; a pre-rounded icon would sit in a grey frame there.
+
+**Web app icon.** The studio now has a web app manifest and an iPhone home screen icon, so "Add to Dock" in Safari, "Install app" in Chrome and "Add to Home Screen" on the phone also show the Bite logo.
+
 ## Unreleased — My Studio is now Naveen Studio (2026-12-06, branch `studio-os`)
 
 **One name.** Every screen, message, notification, Morning Pull text, report line, the guide and the docs now say Naveen Studio. The launchers are now `Start Naveen Studio.command` and `Share Naveen Studio.command`. Older entries in this changelog keep the old name, because that is what it was called then. Names you never see stay as they were so nothing already installed breaks: the Start at login label `local.mystudio.core`, the backup files ending in `.before-my-studio`, and the package name. Codex's settings now get a "# Added by Naveen Studio" line, and the old "# Added by My Studio" line is still recognised when you disconnect. A project you named "My Studio" yourself keeps its name until you change it in the app.
