@@ -1,6 +1,6 @@
 # Handoff — Naveen Studio
 
-Last session: 6 Dec 2026, late night. Branch `studio-os`; on GitHub `main` = `studio-os` = ee17599 (fast-forwarded at the owner's request). This handoff update is the one commit after that, on this Mac until pushed. **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
+Last session: 6 Dec 2026, late night. Branch `studio-os`; `main` = `studio-os` (run `git status -sb` to see whether this Mac is ahead of GitHub). **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
 
 ## Status (6 Dec 2026, late night) — current
 
@@ -75,7 +75,7 @@ Last session: 6 Dec 2026, late night. Branch `studio-os`; on GitHub `main` = `st
 - **Use it:** double-click `Start Naveen Studio.command`. It installs on first run, builds, starts the service and opens **http://127.0.0.1:4310** when it answers. Keep its Terminal window open. Same thing by hand: `npm run build && npm start`.
 - **Mock-ups:** open `docs/concepts/*.html` in a browser, or serve the folder (`python3 -m http.server 4399 --bind 127.0.0.1 --directory docs/concepts`) and open http://localhost:4399/morning-pull-ios.html.
 - **Develop:** `npm run dev` → **http://127.0.0.1:5173** (Vite with live reload; the service still listens on 4310 and also serves the last build there).
-- **Check:** `npm test` (64 unit/HTTP tests) · `npm run build` · `PLAYWRIGHT_CHANNEL=chrome npm run test:browser` (4 browser tests, uses the installed Chrome).
+- **Check:** `npm test` (136 unit/HTTP tests on 6 Dec) · `npm run build` · `PLAYWRIGHT_CHANNEL=chrome npm run test:browser` (11 browser tests, uses the installed Chrome).
 
 ## What exists (built in this session, 0.2 → 0.3.2)
 
@@ -105,6 +105,7 @@ Last session: 6 Dec 2026, late night. Branch `studio-os`; on GitHub `main` = `st
 - **Phases 3b, 6 (KAIRO listening), 8 (BuildLadder):** waiting on the owner (see above).
 - **Voices:** English only; Tamil not chosen; not tested on the phone.
 - **Morning Pull:** built, but off until the owner saves their number and switches it on.
+- **Cloudflare:** the build after the fix (cd3be6d) is not confirmed yet, and the workers.dev link isn't known here. It is `naveen-studio.<account subdomain>.workers.dev`; the subdomain is set in the owner's dashboard (Workers & Pages → Settings → Subdomain).
 - Cloudflare API access (needs a stored read-only token; the owner chose Wrangler output instead), Vercel API links, search across copied repo docs, a lighter `/state` payload for large libraries.
 - The 0.4.0 "calm" redesign is still in `git stash` (reverted on request): keep or drop?
 
