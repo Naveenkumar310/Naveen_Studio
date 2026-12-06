@@ -1,0 +1,13 @@
+// Cloudflare Workers Builds: the "naveen-studio" Worker builds this repository on every push to GitHub.
+// It hosts only the built screens (dist/). Naveen Studio's data, database, project folders and local AI live on
+// the owner's Mac, so the hosted copy shows no data; use the Mac, or Share Naveen Studio, for the real app.
+// The name must match the Worker's name in the Cloudflare dashboard.
+{
+  "name": "naveen-studio",
+  "compatibility_date": "2026-11-04",
+  "build": { "command": "npm run build" },
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
