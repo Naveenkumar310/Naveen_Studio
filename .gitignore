@@ -19,3 +19,5 @@ playwright-report/
 .vscode/
 .idea/
 coverage/
+# A teammate's starter kit, kept here for reference only; never part of this public repository.
+studio-starter-kit.zip
