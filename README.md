@@ -60,7 +60,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` is for development: open **http://127.0.0.1:5173** (Vite, with live reload); the service listens on **127.0.0.1:4310**. `npm run build` then `npm start` runs the built app at **http://127.0.0.1:4310** only (this is what the launcher does). Both bind to loopback only. Run the unit and HTTP tests with `npm test`.
+With **Start at login** on (Settings, or `node bin/studio-service.mjs on`), My Studio always answers at **http://127.0.0.1:4310** without a Terminal window; after pulling new code, run `npm run build` and `node bin/studio-service.mjs restart`. `npm run dev` is for development: open **http://127.0.0.1:5173** (Vite, with live reload); it starts the service on **127.0.0.1:4310** only when the background copy is not running. `npm run build` then `npm start` runs the built app at **http://127.0.0.1:4310** only (this is what the launcher does). Both bind to loopback only. Run the unit and HTTP tests with `npm test`.
 
 If the service stops or restarts, open pages show a notice and reconnect by themselves; a page that fails to render shows *Try again* instead of a blank screen.
 

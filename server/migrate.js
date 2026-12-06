@@ -20,6 +20,21 @@ export const MIGRATIONS = [
             if (!columns(db, 'workspaces').has('archived')) db.exec("ALTER TABLE workspaces ADD COLUMN archived TEXT NOT NULL DEFAULT ''");
         }
     },
+    {
+        // Phase 1: one append-only log of what happened (server/events.js), and the places allowed to report into it.
+        version: 3, name: 'events and sources', up: db => db.exec(`
+            CREATE TABLE IF NOT EXISTS events (
+                id INTEGER PRIMARY KEY, uid TEXT NOT NULL UNIQUE, workspace TEXT NOT NULL DEFAULT '', project TEXT NOT NULL DEFAULT '',
+                source TEXT NOT NULL, kind TEXT NOT NULL, at TEXT NOT NULL, actor TEXT NOT NULL DEFAULT '', subject TEXT NOT NULL DEFAULT '',
+                payload TEXT NOT NULL DEFAULT '{}', sensitivity TEXT NOT NULL DEFAULT 'meta', dedupe_key TEXT UNIQUE);
+            CREATE INDEX IF NOT EXISTS events_workspace_at ON events(workspace, at);
+            CREATE INDEX IF NOT EXISTS events_project_at ON events(workspace, project, at);
+            CREATE INDEX IF NOT EXISTS events_kind_at ON events(kind, at);
+            CREATE TABLE IF NOT EXISTS sources (
+                id TEXT PRIMARY KEY, kind TEXT NOT NULL, label TEXT NOT NULL, location TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'active', granted_at TEXT NOT NULL, revoked_at TEXT NOT NULL DEFAULT '', last_event_at TEXT NOT NULL DEFAULT '',
+                UNIQUE(kind, location));`)
+    },
 ];
 
 const OWNER_DATA = ['projects', 'tasks', 'documents', 'snapshots', 'repo_links'];

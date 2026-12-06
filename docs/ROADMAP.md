@@ -11,13 +11,15 @@ The master plan turns My Studio into a local personal AI system. Read `docs/AUDI
 - [x] Migration runner `server/migrate.js` (`PRAGMA user_version`, numbered steps, checked copy before the first step, integrity check after). Version 1 records the 0.4.0 schema that start-up still creates; version 2 lets workspaces be hidden.
 - [x] Restore command `bin/studio-restore.mjs` (keeps what is there first), automatic restore tests, backups listed in Settings with the command. `.gitignore`: all of `system/configurations/*`.
 - [x] Workspaces per decision D1: Personal and Work visible; the three empty ones hidden (Workspaces → Hidden → Show again).
-- [ ] One-click restore in Settings, and `studio-core` started at login (LaunchAgent, KeepAlive). Both change how My Studio is started, so they wait for the owner's OK.
+- [x] One-click restore in Settings (the service restarts and restores before opening the database) and Start at login (`local.mystudio.core`, KeepAlive; Settings switch or `node bin/studio-service.mjs on|off|restart`). Owner's OK 6 Dec; on for the owner's Mac. Measured: back 0.3 s after a forced quit, 64 MB.
 - **Checked 6 Dec:** 77/77 unit tests, build, 6/6 browser tests. A copy of the real database upgraded 0 → 2 with a clean integrity check and the same row counts in all 14 tables; then the real one, with its checked copy in `backups/pre-v2-…`. Service memory about 20–30 MB. Restart-within-10-seconds waits for the LaunchAgent.
 - **Accept when:** tests, build and browser tests pass. Migrating a copy of the real database gives version 1, the same row counts and a clean integrity check. Restoring the newest backup into a temporary folder passes the same checks. A killed service is back within 10 seconds. Idle service memory is under 120 MB.
 
 ### Phase 1 — Event spine (1–2 weeks)
-- [ ] `events` and `sources` tables, `POST /api/events` with per-source tokens, server-sent events to the UI. The reporter, Morning Pull and UI actions write events.
-- [ ] Claude Code hook (metadata only) with an installer per chosen profile; Codex `notify` (metadata only). Memory and skills read from every approved Claude profile.
+- [x] `events` and `sources` tables (schema version 3), `POST /api/events` with a key per source, server-sent events per workspace. Reports that reach a project, Morning decisions and My Studio's own activity write events (`server/events.js`).
+- [x] Claude Code hooks (session details only) and Codex `notify`, connected per profile in Settings → Claude Code and Codex (`server/sources.js`, `bin/studio-hook.mjs`). Memory and skills read from every connected profile. Nothing is connected until the owner presses Connect.
+- **Checked 6 Dec:** 87 unit tests (events filed by folder, Work never in Personal, prompt text and tool input never stored, spool when stopped, disconnect restores the settings file byte for byte, Codex line in and out), hook median 63 ms with Node start-up, 6 browser tests.
+- [ ] Owner connects the profiles they choose; then a real session start is checked end to end on this Mac.
 - **Accept when:** a Claude Code session start shows in My Studio within 2 seconds. The hook adds under 100 ms (median of 50) and still exits cleanly when the service is down (the event is spooled and imported later). With the opt-in off, no prompt text is stored (field allow-list test). A Work event never comes back from a Personal query (isolation test on every new endpoint). Uninstalling restores the settings file exactly, minus My Studio's entries.
 
 ### Phase 2 — The combined Home (1–2 weeks)

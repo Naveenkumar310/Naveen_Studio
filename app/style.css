@@ -849,9 +849,22 @@ kbd { font: 12px/1 var(--font); color: var(--muted); padding: 4px 6px; border-ra
 
 /* Settings → Backups list and Workspaces → Hidden (theme colours come from the variables above) */
 .backup-list { list-style: none; margin: 14px 0 6px; padding: 0; }
-.backup-list li { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-top: 1px solid var(--line); }
+.backup-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.backup-list li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .backup-list li b { font-size: 14px; font-weight: 500; }
 .backup-list li small { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.backup-list li .button { flex: none; }
+.link-button { font: inherit; color: inherit; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
+.source-list { display: grid; margin-top: 12px; }
+.source-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.source-row > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.source-row b { font-size: 15px; font-weight: 500; }
+.source-row small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.source-row .button { flex: none; }
+.event-list { list-style: none; margin: 14px 0 0; padding: 0; }
+.event-list li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.event-list li span, .event-list li small { color: var(--muted); font-size: 13px; }
+.event-list li b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hidden-workspaces { display: grid; gap: 8px; margin-top: 12px; }
 .feature:has(> .ws-hide) { position: relative; }
 .ws-hide { position: absolute; bottom: 14px; right: 14px; height: 32px; padding: 0 12px; font-size: 13px; }

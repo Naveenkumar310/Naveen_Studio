@@ -150,7 +150,7 @@ const id = (...parts) => hash(parts.join('\0')).slice(0, 16);
 
 const fail = (message, status) => Object.assign(Error(message), { status });
 
-export function skillsManagement(store, { claudeDir }) {
+export function skillsManagement(store, { claudeDir, claudeDirs = () => [claudeDir] }) {
     const { db, workspace } = store;
     /** Every skill for one workspace: its linked folders' skills plus the user's own (shown in every workspace). */
     function scan(w) {
@@ -169,16 +169,20 @@ export function skillsManagement(store, { claudeDir }) {
             for (const s of found) skills.push({ ...s, id: id('project', l.id, s.rel), scope: 'project', group: '', where, project: l.project, folder: l.name, path: shown(path.join(l.path, s.rel)), copies: 1 });
         }
         const labels = { personal: 'Personal', 'claude.ai': 'Claude.ai', plugin: 'Plugin' };
-        for (const s of userSkills(claudeDir)) {
-            skills.push({ ...s, id: id('user', s.rel), where: s.scope === 'plugin' ? `Plugin · ${s.group}` : labels[s.scope], project: '', folder: '', target: '', agent: 'claude', path: shown(path.join(claudeDir, s.rel)) });
-        }
+        // The default Claude folder first (its skill ids stay as before), then every connected profile.
+        claudeDirs().forEach((dir, k) => {
+            for (const s of userSkills(dir)) {
+                const where = (s.scope === 'plugin' ? `Plugin · ${s.group}` : labels[s.scope]) + (k ? ` · ${shown(dir)}` : '');
+                skills.push({ ...s, id: k ? id('user', dir, s.rel) : id('user', s.rel), where, project: '', folder: '', target: '', agent: 'claude', path: shown(path.join(dir, s.rel)) });
+            }
+        });
         skills.sort((a, b) => a.name.localeCompare(b.name) || a.scope.localeCompare(b.scope) || a.where.localeCompare(b.where));
         return { skills, folders: { linked: links.length, withSkills, missing } };
     }
     /** The list sent to the page: details and folder structure, without file text or real paths. */
     function list(w) {
         const { skills, folders } = scan(w);
-        return { skills: skills.map(({ real, content, ...s }) => s), folders, claudeDir: shown(claudeDir), checked: new Date().toISOString() };
+        return { skills: skills.map(({ real, content, ...s }) => s), folders, claudeDir: shown(claudeDirs()[0]), checked: new Date().toISOString() };
     }
     /** One text file inside a skill folder this workspace can see (SKILL.md, references, scripts…), as text. */
     function file(w, skillId, rel) {

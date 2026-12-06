@@ -1,6 +1,10 @@
 # Progress — 2026-11-26
 
 
+
+## 2026-12-06 — Start at login, one-click restore, Phase 1 event log
+
+Owner: "yes do both, start Phase 1". Built Start at login (`server/mac.js` coreService, `bin/studio-service.mjs`, waiting for the port in `server/index.js`, `bin/dev.mjs`), one-click restore (`server/restore.js` request + apply at start), the event log (`server/events.js`, schema 3) and Claude Code / Codex connections (`server/sources.js`, `bin/studio-hook.mjs`, Settings cards in `app/Sources.tsx`). Verified: `npm test` 87/87, build, browser tests 6/6; hook median 63 ms; Settings checked on a throwaway copy with a fake home folder at 1440 dark and 390 light. On the owner's Mac: Start at login switched on, the background copy took over port 4310, upgraded the database to version 3 (copy in `backups/pre-v3-…`), came back 0.3 s after a forced quit, 64 MB. No Claude or Codex profile was connected: the owner chooses in Settings.
 ## 2026-12-06 — studio-os Phase 0 (branch `studio-os`)
 
 Owner's decisions: commit 0.4.0 on `studio-os` and start Phase 0 (D2), Personal + Work only (D1), session details only (D3), Tailscale for the phone later (D6), home variation 1 (D7); keep the dot sphere. Committed 0.4.0 + plan locally (0977719) after replacing work names and account details in the docs. Built: schema versions with a checked copy first (`server/migrate.js`), restore command and Settings list (`server/restore.js`, `bin/studio-restore.mjs`), hidden workspaces, and the three review fixes (lock time, morning timer, pull/merge exactly what was shown). Verified: `npm test` 77/77, `npm run build`, browser tests 6/6; a copy of the real database upgraded 0 → 2 with the same row counts in all 14 tables, then the real one (copy kept in `backups/pre-v2-…`); Workspaces and Settings checked on a throwaway server at 1440 (dark, light) and 390 (light) with no console errors or sideways scroll. Open in Phase 0: one-click restore and starting the service at login.

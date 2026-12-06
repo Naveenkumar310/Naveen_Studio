@@ -209,7 +209,8 @@ test('a check records every folder; skip, undo and pull are remembered for the d
     commit(mate, { 'src/app.js': 'two\n' }, 'Second');
     push(mate);
     const { root, store, agent } = studio(t, [{ name: 'Orders', path: me }]);
-    const m = morningPull({ root, db: store.db, codeRoot: root, agent });
+    const seen = [];
+    const m = morningPull({ root, db: store.db, codeRoot: root, agent, onEvent: e => seen.push(e) });
     m.startCheck();
     while (m.isChecking()) await new Promise(r => setTimeout(r, 50));
     let s = m.status();
@@ -227,6 +228,7 @@ test('a check records every folder; skip, undo and pull are remembered for the d
     assert.equal(done.status.pending, 0);
     assert.equal(done.status.decisions[id].action, 'pull');
     assert.equal(done.status.check.folders[0].state, 'up-to-date');
+    assert.deepEqual(seen.map(e => [e.kind, e.folder, e.payload.pulled]), [['morning.skip', me, 0], ['morning.pull', me, 1]], 'each decision is told to the event log; undo is not');
 });
 
 test('settings: switching on installs the timer, a past time counts today as done, the test text needs both', async t => {

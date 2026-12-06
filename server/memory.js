@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 // Claude's memory notes, read live and read-only: ~/.claude/projects/<folder>/memory/*.md, one folder per
 // place Claude Code was used. Nothing is copied or changed. Shown only behind the PIN.
@@ -32,8 +33,16 @@ function frontMatter(text) {
     return { title: get('name'), description: get('description'), type: get('type'), body: m ? text.slice(m[0].length).trimStart() : text };
 }
 
-export function memoryNotes({ claudeDir = path.join(os.homedir(), '.claude'), home = os.homedir() } = {}) {
-    const projects = path.join(claudeDir, 'projects');
+export function memoryNotes({ claudeDir = path.join(os.homedir(), '.claude'), claudeDirs = () => [claudeDir], home = os.homedir() } = {}) {
+    // The default Claude folder keeps plain folder ids; a connected profile's folders get "<key>.<name>"
+    // (Claude Code's folder names never contain a dot).
+    const profiles = () => claudeDirs().map((dir, i) => ({ dir, key: i ? 'p' + crypto.createHash('sha256').update(dir).digest('hex').slice(0, 8) : '', label: dir.startsWith(home + path.sep) ? '~' + dir.slice(home.length) : dir }));
+    const locate = id => {
+        const dot = id.indexOf('.'), key = dot > 0 ? id.slice(0, dot) : '', name = dot > 0 ? id.slice(dot + 1) : id;
+        const profile = profiles().find(p => p.key === key);
+        if (!profile || !SAFE_DIR.test(name)) throw Object.assign(Error('Not found'), { status: 404 });
+        return path.join(profile.dir, 'projects', name);
+    };
     const label = (name, real) => {
         if (real) return real.startsWith(home) ? '~' + real.slice(home.length) : real;
         const user = home.replace(/[^A-Za-z0-9]/g, '-');
@@ -41,14 +50,15 @@ export function memoryNotes({ claudeDir = path.join(os.homedir(), '.claude'), ho
     };
     function memoryDir(id) {
         if (!SAFE_DIR.test(id)) throw Object.assign(Error('Not found'), { status: 404 });
-        const dir = path.join(projects, id, 'memory');
+        const dir = path.join(locate(id), 'memory');
         if (!fs.existsSync(dir) || fs.lstatSync(dir).isSymbolicLink()) throw Object.assign(Error('Not found'), { status: 404 });
         return dir;
     }
     return {
         list() {
             const folders = [];
-            for (const p of entries(projects)) {
+            for (const profile of profiles()) for (const p of entries(path.join(profile.dir, 'projects'))) {
+                const projects = path.join(profile.dir, 'projects');
                 if (!p.isDirectory() || !SAFE_DIR.test(p.name)) continue;
                 const dir = path.join(projects, p.name, 'memory');
                 const files = [];
@@ -63,7 +73,7 @@ export function memoryNotes({ claudeDir = path.join(os.homedir(), '.claude'), ho
                 if (!files.length) continue;
                 files.sort((a, b) => (a.name === 'MEMORY.md' ? -1 : b.name === 'MEMORY.md' ? 1 : b.updated.localeCompare(a.updated)));
                 const real = decodeProjectDir(p.name);
-                folders.push({ id: p.name, label: label(p.name, real), exists: !!real, files, updated: files.reduce((m, f) => f.updated > m ? f.updated : m, '') });
+                folders.push({ id: profile.key ? `${profile.key}.${p.name}` : p.name, label: label(p.name, real) + (profile.key ? ` · ${profile.label}` : ''), exists: !!real, files, updated: files.reduce((m, f) => f.updated > m ? f.updated : m, '') });
             }
             return { folders: folders.sort((a, b) => b.updated.localeCompare(a.updated)) };
         },

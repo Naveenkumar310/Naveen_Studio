@@ -19,6 +19,7 @@ import { MorningPage } from './Morning';
 import { MorningSettings } from './MorningSettings';
 import { MemoryPage } from './Memory';
 import { Gate, LockSettings, lockNow } from './Lock';
+import { StartAtLogin, AgentSources } from './Sources';
 import { api, message, colors, kinds, priorities, projectStatuses, taskStatuses, emptyState, ago, type Project, type Task, type Doc, type StudioState } from './model';
 import { AppearanceSettings } from './theme';
 import './style.css';
@@ -326,7 +327,9 @@ function Settings({ sync, setSync, data, workspace, run, notify, refresh }: {
                     if (window.confirm(`Unlink ${r.name}? Past reports stay; new ones will wait in the Inbox.`)) run(async () => { await api(`/w/${workspace}/repos/${r.id}/unlink`, {}); await refresh(); });
                 }}>Unlink</button></span></div>)}</div> : <p className="muted">No folders linked yet.</p>}
             </section>
+            <StartAtLogin notify={notify} />
             <Backups run={run} notify={notify} />
+            <AgentSources workspace={workspace} projects={data.projects} notify={notify} />
         </div></>;
 }
 
@@ -381,15 +384,26 @@ function ItemForm({ form, projects, close, save }: { form: Form; projects: Proje
 
 createRoot(document.getElementById('root')!).render(<Gate><App /></Gate>);
 
-/** Settings → Backups: make a copy, see the copies, and how to put one back. */
+/** Settings → Backups: make a copy, see the copies, and put one back. */
 function Backups({ run, notify }: { run: (fn: () => Promise<void>) => Promise<void>; notify: (s: string) => void }) {
-    const [list, setList] = useState<{ name: string; kind: string; created: string; withDocuments: boolean }[]>([]);
-    const load = () => fetch('/api/backups').then(r => r.ok ? r.json() : []).then(setList).catch(() => { });
+    type Backup = { name: string; kind: string; created: string; withDocuments: boolean };
+    const [b, setB] = useState<{ backups: Backup[]; canRestore: boolean; last: { ok: boolean; name?: string; restored?: string; safety?: string; error?: string; at: string } | null } | null>(null);
+    const [confirm, setConfirm] = useState('');
+    const load = () => fetch('/api/backups').then(r => r.ok ? r.json() : null).then(setB).catch(() => { });
     useEffect(() => { load(); }, []);
+    const restore = async (name: string) => {
+        if (confirm !== name) return setConfirm(name);
+        setConfirm('');
+        try { await api(`/backups/${encodeURIComponent(name)}/restore`, {}); notify('Restoring. My Studio restarts and opens again in a few seconds; then enter your PIN.'); }
+        catch (e) { notify(message(e)); }
+    };
+    const list = b?.backups || [];
     return <section className="card"><h3>Backups</h3>
-        <p className="muted">Copies the database, Markdown and screenshots into <code>backups/</code>. Nothing leaves this Mac. My Studio also keeps a copy by itself before every upgrade.</p>
-        <div><button className="button" onClick={() => run(async () => { const b = await api('/backup', {}); notify('Backup created: ' + b.path); load(); })}><Shield size={15} /> Create backup</button></div>
-        {list.length > 0 && <ul className="backup-list">{list.slice(0, 5).map(b => <li key={b.name}><b>{new Date(b.created).toLocaleString()}</b><small>{b.kind}{b.withDocuments ? ' · with documents' : ''} · {b.name}</small></li>)}</ul>}
-        {list.length > 0 && <p className="muted">To put one back: stop My Studio, then run <code>node bin/studio-restore.mjs {list[0].name}</code> in this folder (use the name of the copy you want). What is there now is kept first.</p>}
+        <p className="muted">Copies the database, Markdown and screenshots into <code>backups/</code>. Nothing leaves this Mac. My Studio also keeps a copy by itself before every upgrade{b?.canRestore ? ', and before every restore.' : '.'}</p>
+        <div><button className="button" onClick={() => run(async () => { const r = await api('/backup', {}); notify('Backup created: ' + r.path); load(); })}><Shield size={15} /> Create backup</button></div>
+        {b?.last && <p className={b.last.ok ? 'muted fine' : 'warn'}>{b.last.ok ? `Restored ${b.last.restored} ${ago(b.last.at)}. What was there before is kept as ${b.last.safety}.` : `The last restore did not happen: ${b.last.error}`}</p>}
+        {list.length > 0 && <ul className="backup-list">{list.slice(0, 5).map(x => <li key={x.name}><div><b>{new Date(x.created).toLocaleString()}</b><small>{x.kind}{x.withDocuments ? ' · with documents' : ''} · {x.name}</small></div>
+            {b?.canRestore && <button className="button" onClick={() => restore(x.name)}>{confirm === x.name ? 'Restore this copy?' : 'Restore'}</button>}</li>)}</ul>}
+        {list.length > 0 && !b?.canRestore && <p className="muted">To put one back: stop My Studio, then run <code>node bin/studio-restore.mjs {list[0].name}</code> in this folder. With Start at login on, a Restore button appears here instead.</p>}
     </section>;
 }

@@ -16,7 +16,10 @@ import { memoryNotes } from './memory.js';
 import { flowcharts as flowchartFiles } from './flowcharts.js';
 import { everywhere } from './everywhere.js';
 import { migrate } from './migrate.js';
-import { listBackups } from './restore.js';
+import { listBackups, requestRestore, lastRestore } from './restore.js';
+import { eventLog } from './events.js';
+import { sourcesManagement } from './sources.js';
+import { coreService } from './mac.js';
 
 /** Reads the local report key, creating it on first start. Only processes on this Mac can read it. */
 function reportKey(file) {
@@ -29,7 +32,8 @@ function reportKey(file) {
     return key;
 }
 
-export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, claudeDir = process.env.STUDIO_CLAUDE_DIR || path.join(os.homedir(), '.claude'), pin = true, morningAgent, morningActions }) {
+export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, claudeDir = process.env.STUDIO_CLAUDE_DIR || path.join(os.homedir(), '.claude'), pin = true, morningAgent, morningActions, home = os.homedir(), service, exit }) {
+    const codeRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     for (const dir of ['system/configurations', 'system/inbox', 'system/outbox', 'backups', 'workspaces']) {
         fs.mkdirSync(path.join(root, dir), { recursive: true });
     }
@@ -37,11 +41,26 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const { db } = store;
     const pm = projectManagement(store);
     const drawer = drawerManagement(store, pm, { inboxDir: path.join(root, 'system/inbox') });
-    const skills = skillsManagement(store, { claudeDir });
+    // Claude folders whose skills and memory are read: the default one plus every profile the owner connected.
+    let sources = null;
+    const claudeDirs = () => sources ? sources.claudeDirs(claudeDir) : [claudeDir];
+    const skills = skillsManagement(store, { claudeDirs });
     const flows = flowchartFiles({ db });
     const all = everywhere({ db, drawer });
     // Numbered schema steps (server/migrate.js); a checked copy is taken first when the database holds data.
     const schema = migrate(db, { backupDir: path.join(root, 'backups') });
+    // Phase 1: the event log. My Studio's own activity, reports, Morning decisions and connected agents write here.
+    const events = eventLog({ db });
+    store.onLog((w, message) => events.record({ source: 'studio', kind: 'activity', workspace: w, subject: message }));
+    sources = sourcesManagement({ db, root, codeRoot, port, home, events });
+    const core = service || coreService({ root, codeRoot, port });
+    const quit = exit || (() => { stop(); process.exit(0); });
+    /** A report is stored by drawer.js; a report that reached a project is also an event. */
+    const fileReport = (result, workspace = undefined) => {
+        const s = result?.snapshot && db.prepare('SELECT workspace, project, summary, branch FROM snapshots WHERE id=?').get(result.snapshot);
+        if (s) events.record({ source: 'reporter', kind: 'report.received', workspace: s.workspace, project: s.project, subject: s.summary || '', payload: { branch: s.branch }, dedupe: 'report:' + result.snapshot });
+        return result;
+    };
     const key = reportKey(path.join(root, 'system/configurations/ingest-token'));
     const outbox = path.join(root, 'system/outbox');
 
@@ -91,7 +110,16 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         const given = Buffer.from(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
         const expected = Buffer.from(key);
         if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return res.status(401).json({ error: 'Invalid report key' });
-        try { res.json(drawer.ingest(req.body)); } catch (e) { next(e); }
+        try { res.json(fileReport(drawer.ingest(req.body))); } catch (e) { next(e); }
+    });
+    // Events from connected Claude Code profiles and Codex (bin/studio-hook.mjs). Each source has its own key;
+    // browsers and the phone link are refused, like report ingest. Only session details are kept (server/events.js).
+    app.post('/api/events', express.json({ limit: '64kb' }), (req, res, next) => {
+        if (req.headers.origin) return res.status(403).json({ error: 'Events cannot be sent from a browser' });
+        if (res.locals.remote) return res.status(403).json({ error: 'Events are only taken on this Mac' });
+        const source = sources.byToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+        if (!source) return res.status(401).json({ error: 'Unknown source key' });
+        try { const e = sources.receive(source, req.body); res.json({ ok: true, filed: !!e.workspace }); } catch (err) { next(err); }
     });
 
     app.use(express.json({ limit: '2mb' }));
@@ -125,19 +153,18 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     if (![10, 30, 60, 300].includes(config.interval)) config.interval = 30;
     const autoSettings = { enabled: true, time: '19:00', lastRun: null, lastDay: '', lastResult: null, ...config.autoUpdate };
     if (!validTime(autoSettings.time)) autoSettings.time = '19:00';
-    const codeRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     const sync = { schema: schema.to, paused: config.paused, interval: config.interval, lastScan: null, error: null, outbox: null, reporter: `node "${path.join(codeRoot, 'bin/studio-report.mjs')}"`, autoUpdate: autoSettings };
     const saveConfig = () => fs.writeFileSync(configPath, JSON.stringify({ paused: sync.paused, interval: sync.interval, autoUpdate: autoSettings }));
     const auto = autoUpdater({ db, root, port, settings: autoSettings, save: saveConfig });
-    const morning = morningPull({ root, db, codeRoot, ...(morningAgent ? { agent: morningAgent } : {}), ...(morningActions ? { actions: morningActions } : {}) });
-    const memory = memoryNotes({ claudeDir });
+    const morning = morningPull({ root, db, codeRoot, onEvent: e => events.record({ source: 'morning', actor: 'you', ...e }), ...(morningAgent ? { agent: morningAgent } : {}), ...(morningActions ? { actions: morningActions } : {}) });
+    const memory = memoryNotes({ claudeDirs, home });
 
     function importOutbox() {
         for (const file of fs.readdirSync(outbox, { withFileTypes: true })) {
             if (!file.isFile() || !file.name.endsWith('.json')) continue;
             const full = path.join(outbox, file.name);
             try {
-                drawer.ingest(JSON.parse(fs.readFileSync(full, 'utf8')));
+                fileReport(drawer.ingest(JSON.parse(fs.readFileSync(full, 'utf8'))));
                 fs.rmSync(full);
                 sync.outbox = null;
             } catch (e) {
@@ -148,6 +175,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     }
     function scan(force = false) {
         try { importOutbox(); } catch (e) { sync.outbox = e.message; }
+        try { sources.importSpool(); } catch (e) { sync.outbox = e.message; }
         if (sync.paused && !force) return;
         try {
             for (const w of db.prepare('SELECT id FROM workspaces').all()) store.scan(w.id);
@@ -213,7 +241,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.get('/api/memory', (req, res) => res.json(memory.list()));
     app.get('/api/memory/:folder/:file', (req, res) => res.json(memory.read(req.params.folder, req.params.file)));
     app.get('/api/inbox', (req, res) => res.json(drawer.inbox()));
-    app.post('/api/inbox/:id/assign', (req, res) => res.json(drawer.assign(req.params.id, String(req.body.workspace || ''), req.body)));
+    app.post('/api/inbox/:id/assign', (req, res) => res.json(fileReport(drawer.assign(req.params.id, String(req.body.workspace || ''), req.body))));
     app.post('/api/inbox/:id/dismiss', (req, res) => { drawer.dismiss(req.params.id); res.json({ ok: true }); });
 
     app.use('/api/w/:w', (req, res, next) => {
@@ -235,6 +263,16 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.post('/api/w/:w/projects', (req, res) => res.json(pm.saveProject(req.params.w, req.body)));
     app.patch('/api/w/:w/projects/:id', (req, res) => res.json(pm.saveProject(req.params.w, req.body, req.params.id)));
     app.get('/api/w/:w/activity', (req, res) => res.json(drawer.activity(req.params.w, req.query.days)));
+    // The event log of one workspace: newest first, and live as server-sent events (only this workspace's events).
+    app.get('/api/w/:w/events', (req, res) => res.json(events.list(req.params.w, { limit: req.query.limit, project: String(req.query.project || '') })));
+    app.get('/api/w/:w/events/stream', (req, res) => {
+        res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+        res.flushHeaders();
+        res.write(': connected\n\n');
+        const off = events.subscribe(req.params.w, e => res.write(`event: studio\ndata: ${JSON.stringify(e)}\n\n`));
+        const ping = setInterval(() => res.write(': ping\n\n'), 25000);
+        req.on('close', () => { off(); clearInterval(ping); });
+    });
     app.get('/api/w/:w/projects/:id/drawer', (req, res) => res.json(drawer.projectDrawer(req.params.w, req.params.id)));
     app.post('/api/w/:w/projects/:id/links', (req, res) => res.json(drawer.addLink(req.params.w, req.params.id, req.body)));
     app.post('/api/w/:w/projects/:id/links/:link/remove', (req, res) => { drawer.removeLink(req.params.w, req.params.id, req.params.link); res.json({ ok: true }); });
@@ -258,7 +296,38 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
             sources: sources.slice(0, 4).map(d => ({ id: d.id, title: d.title, path: `workspaces/${d.workspace}/${db.prepare('SELECT filename FROM files WHERE id=? AND workspace=?').get(d.id, d.workspace)?.filename || d.id + '.md'}`, excerpt: d.content.slice(0, 400) }))
         });
     });
-    app.get('/api/backups', (req, res) => res.json(listBackups(root)));
+    app.get('/api/backups', (req, res) => res.json({ backups: listBackups(root), canRestore: core.managed, last: lastRestore(root) }));
+    const localOnly = (req, res, next) => res.locals.remote ? res.status(403).json({ error: 'Only on the Mac itself' }) : next();
+    // One-click restore: check the backup, leave a request, restart; the new process restores before opening the database.
+    app.post('/api/backups/:name/restore', localOnly, (req, res, next) => {
+        if (!core.managed) return res.status(409).json({ error: 'Restoring from here needs Start at login, so My Studio can restart itself. Or stop My Studio and run node bin/studio-restore.mjs.' });
+        try { requestRestore(root, req.params.name); } catch (e) { return next(e); }
+        res.json({ ok: true, restarting: true });
+        setTimeout(quit, 300);
+    });
+    // Start at login (LaunchAgent local.mystudio.core).
+    const serviceStatus = () => ({ installed: core.installed(), managed: core.managed });
+    app.get('/api/service', (req, res) => res.json(serviceStatus()));
+    app.post('/api/service', localOnly, async (req, res, next) => {
+        try {
+            if (req.body?.enabled === true) { if (!core.installed()) await core.install(); return res.json(serviceStatus()); }
+            if (req.body?.enabled === false) {
+                const self = core.managed;
+                res.json({ installed: false, managed: self, stopping: self });
+                return void setTimeout(() => core.uninstall().catch(() => { }), self ? 300 : 0);
+            }
+            res.status(400).json({ error: 'Say enabled: true or false' });
+        } catch (e) { next(e); }
+    });
+    app.post('/api/service/restart', localOnly, (req, res) => {
+        if (!core.managed) return res.status(409).json({ error: 'My Studio is not running from Start at login' });
+        res.json({ ok: true, restarting: true });
+        setTimeout(() => core.restart().catch(quit), 300);
+    });
+    // Claude Code and Codex: which are on this Mac, which are connected; connecting adds My Studio's hook entries.
+    app.get('/api/sources', (req, res) => res.json(sources.overview()));
+    app.post('/api/sources/:id/connect', localOnly, (req, res, next) => { try { res.json(sources.connect(req.params.id)); } catch (e) { next(e); } });
+    app.post('/api/sources/:id/disconnect', localOnly, (req, res, next) => { try { res.json(sources.disconnect(req.params.id)); } catch (e) { next(e); } });
     app.post('/api/backup', (req, res, next) => {
         const target = path.join(root, 'backups', `studio-${Date.now()}`);
         try {

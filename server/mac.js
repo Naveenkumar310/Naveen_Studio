@@ -70,6 +70,67 @@ export function launchAgent({ root, codeRoot, node = process.execPath, home = os
     };
 }
 
+// Start at login: My Studio itself as a LaunchAgent. launchd starts it when the owner logs in, and starts it
+// again within a few seconds if it stops, so scheduled work runs without a Terminal window. STUDIO_SERVICE=1
+// tells the process it is that job (server/index.js waits for the port if another copy holds it).
+export const CORE_LABEL = 'local.mystudio.core';
+
+export function corePlist({ node, codeRoot, root, port, log }) {
+    const PATH = [path.dirname(node), '/usr/bin', '/bin', '/usr/sbin', '/sbin', '/opt/homebrew/bin', '/usr/local/bin'].join(':');
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>${CORE_LABEL}</string>
+    <key>ProgramArguments</key>
+    <array><string>${xml(node)}</string><string>${xml(path.join(codeRoot, 'server/index.js'))}</string></array>
+    <key>WorkingDirectory</key><string>${xml(codeRoot)}</string>
+    <key>EnvironmentVariables</key>
+    <dict><key>PATH</key><string>${xml(PATH)}</string><key>STUDIO_DATA_DIR</key><string>${xml(root)}</string><key>STUDIO_PORT</key><string>${port}</string><key>STUDIO_SERVICE</key><string>1</string></dict>
+    <key>RunAtLoad</key><true/>
+    <key>KeepAlive</key><true/>
+    <key>ThrottleInterval</key><integer>5</integer>
+    <key>StandardOutPath</key><string>${xml(log)}</string>
+    <key>StandardErrorPath</key><string>${xml(log)}</string>
+</dict>
+</plist>
+`;
+}
+
+export function coreService({ root, codeRoot, port = 4310, node = process.execPath, home = os.homedir(), uid = process.getuid?.() ?? 501, exec = run, pause = ms => new Promise(r => setTimeout(r, ms)), managed = process.env.STUDIO_SERVICE === '1' }) {
+    const file = path.join(home, 'Library/LaunchAgents', CORE_LABEL + '.plist');
+    const target = `gui/${uid}`;
+    return {
+        file,
+        /** True when this process is the launchd job itself. */
+        managed,
+        installed: () => fs.existsSync(file),
+        async install() {
+            fs.mkdirSync(path.dirname(file), { recursive: true });
+            fs.mkdirSync(path.join(root, 'system/logs'), { recursive: true });
+            fs.writeFileSync(file, corePlist({ node, codeRoot, root, port, log: path.join(root, 'system/logs/core.log') }));
+            await exec('/bin/launchctl', ['bootout', `${target}/${CORE_LABEL}`]);
+            let r;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                if (attempt) await pause(400 * attempt);
+                r = await exec('/bin/launchctl', ['bootstrap', target, file]);
+                if (r.ok) return;
+            }
+            fs.rmSync(file, { force: true });
+            throw Error('macOS did not accept Start at login: ' + (r.stderr.trim() || 'launchctl failed'));
+        },
+        /** The file goes first: when this process is the job, bootout ends it. */
+        async uninstall() {
+            fs.rmSync(file, { force: true });
+            await exec('/bin/launchctl', ['bootout', `${target}/${CORE_LABEL}`]);
+        },
+        async restart() {
+            const r = await exec('/bin/launchctl', ['kickstart', '-k', `${target}/${CORE_LABEL}`]);
+            if (!r.ok) throw Error('Could not restart My Studio: ' + (r.stderr.trim() || 'launchctl failed'));
+        }
+    };
+}
+
 /** A phone number with country code (+91…) or an Apple ID email. */
 export function cleanRecipient(value) {
     const v = String(value || '').trim();

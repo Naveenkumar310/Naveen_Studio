@@ -121,7 +121,7 @@ export function tidy(root, now = new Date()) {
 }
 
 /** What the app uses: today's check and decisions, actions per folder, and the settings (which install or remove the timer). */
-export function morningPull({ root, db, codeRoot, agent = launchAgent({ root, codeRoot }), now = () => new Date(), actions = { pull, merge, inspect } }) {
+export function morningPull({ root, db, codeRoot, agent = launchAgent({ root, codeRoot }), now = () => new Date(), actions = { pull, merge, inspect }, onEvent = () => { } }) {
     const p = morningPaths(root);
     let checking = null, checkError = null, progress = null;
     const busy = new Set();
@@ -174,6 +174,8 @@ export function morningPull({ root, db, codeRoot, agent = launchAgent({ root, co
                 t.decisions[id] = { action: result.merged ? 'merge' : 'pull', at, upstreamHead: f.upstreamHead, pulled: result.pulled, message: result.message, hints: result.hints || [] };
         }
         writeJSON(p.decisions(t.day), t.decisions);
+        if (action === 'skip' || ((action === 'pull' || action === 'merge') && result.ok && result.pulled))
+            try { onEvent({ kind: action === 'skip' ? 'morning.skip' : result.merged ? 'morning.merge' : 'morning.pull', folder: f.path, subject: result.message || 'Skipped today', payload: { pulled: result.pulled || 0 } }); } catch { }
         return { result: { ok: result.ok, message: result.message, conflicted: result.conflicted || [] }, status: status() };
     }
     async function update(patch = {}) {

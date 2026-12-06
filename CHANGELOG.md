@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — studio-os Phase 1 and Start at login (2026-12-06, branch `studio-os`)
+
+**Start at login.** My Studio can run by itself from login and starts again within seconds if it stops (LaunchAgent `local.mystudio.core`). Settings → Start at login, or `node bin/studio-service.mjs on|off|restart`. While another copy holds the port, the background copy waits and takes over when it stops. `npm run dev` now starts only Vite when My Studio already runs in the background.
+
+**Restore in one click.** With Start at login on, Settings → Backups has a Restore button per copy: My Studio checks the copy, restarts, and puts it back before opening the database, keeping what was there first. The result is shown in Settings.
+
+**Event log (Phase 1).** One append-only log per workspace (schema version 3). Reports that reach a project, Morning decisions and My Studio's own activity write to it, and Settings shows new session events live.
+
+**Claude Code and Codex.** Settings → Claude Code and Codex lists the Claude profiles and Codex found on this Mac. Connect adds My Studio's own hook entry to that tool's settings (Claude Code: session start and end, end of a reply, tool used; Codex: end of a turn) and gives it its own key; Disconnect removes exactly that and puts the file back. Only session details are kept: when, which project folder, which tool or skill. Never prompt text, tool input, output or answers. Events from folders that are not linked wait unfiled. The hook gives up within a second and saves the event for later when My Studio is not answering. Memory and Skills now also read every connected profile.
+
+Ten new unit tests (87).
+
 ## Unreleased — studio-os Phase 0 (2026-12-06, branch `studio-os`)
 
 **Safe upgrades.** The database now has a version. `server/migrate.js` applies numbered steps once, in order, each in a transaction and only adding; before the first step on a database with data it writes a copy, checks it and keeps it in `backups/pre-v<version>-<time>/`, and afterwards checks the database. Version 1 records the 0.4.0 schema; version 2 lets a workspace be hidden.
