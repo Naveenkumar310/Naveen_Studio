@@ -12,11 +12,11 @@ Last session: 7 Dec 2026, afternoon. Branch `studio-os` (run `git status -sb` to
 
 ## Status (7 Dec 2026) — All Projects repeats, no loading screens
 
-- **Built, committed, NOT live:** the live service on 4310 still runs the old build. To put it live: build in a clean worktree (another session's uncommitted files must not ship; see `memory/notes/coordination.md`), copy `dist/`, then `node bin/studio-service.mjs restart`. The owner had not said yes yet when the session closed.
+- **Live since 7 Dec 16:30** (e0cb2dc; `main` = `studio-os` on GitHub).
 - **One card per flow:** `flowKey` and `groupVersions` in `server/flowcharts.js` treat flowchart-v2, copies and files in backup folders as versions of one flow (`versions` on each item); the viewer has a version row (`app/Flowcharts.tsx`). A parent folder skips linked sub-folders, so a file shows once. Lists answer from the last scan and are re-read in the background.
 - **Updates:** one row per project per day (`groupUpdates` in `app/AllProjects.tsx`).
 - **No loading screens:** `app/cache.ts` keeps the last answers in page memory only (cleared on lock) and prefetches when idle (other workspaces and All Projects after login; a project when the pointer reaches its card; the notes list). `app/Pending.tsx` shows nothing, then one quiet line after 2.5 s. The PIN gate opens the app right after a good PIN without asking again (`app/Lock.tsx`); first requests run side by side (`app/main.tsx`). JSON answers over 1,400 bytes are Brotli/gzip-compressed (`server/app.js`). Measured on a data copy with a simulated phone link: opening a Work project 15.4 → 1.4 s, Documents 8.4 → 0.2 s, no loading text.
-- **Waiting on the owner:** put it live? And a pick in the local mock-up `docs/concepts/all-projects-v2.html` (kept out of git on purpose): Work projects as one product with its flows first (A, recommended), a flow-by-app map (B), or a flows/apps switch (C); notes by folder with flow filters; a flowchart builder that starts from a flow's steps.
+- **Waiting on the owner:** a pick in the local mock-up `docs/concepts/all-projects-v2.html` (kept out of git on purpose): Work projects as one product with its flows first (A, recommended), a flow-by-app map (B), or a flows/apps switch (C); notes by folder with flow filters; a flowchart builder that starts from a flow's steps.
 - **Tests:** `npm test` 144/144. Browser tests 10/11: "project lifecycle" fails in the full run on the old code too (the accessibility spec leaves data behind); it passes alone.
 
 ## Status (6 Dec 2026, late night)
