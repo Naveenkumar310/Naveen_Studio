@@ -2,6 +2,14 @@
 
 Last session: 6 Dec 2026, late night. Branch `studio-os`; `main` = `studio-os` (run `git status -sb` to see whether this Mac is ahead of GitHub). **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
 
+## Status (7 Dec 2026) — voices, Morning Pull, phone link
+
+- **Voices work live:** the real app had never downloaded the voice model; a checked copy was put in place. Until the model is there, Listen shows as "Set up voices · one-time download" and opens Settings → Voices (f477295). ATLAS now reads Morning Pull, and LYRA reads Library documents and a project's Docs (27cd608). `.gitignore` covers `system/models/` and `system/voice-cache/`.
+- **Morning Pull waits for the internet** (4a333c9): on 7 Dec the Mac had no internet at 08:30, and the text failed quietly while the app recorded "sent". The job now waits up to 3 hours, and checks again just before texting.
+- **Phone link:** temporary trycloudflare links are retired (the owner wants the same link every time). Tailscale Funnel gave one fixed address (b44f178). But on this Mac's network (an IPv6 phone hotspot that carries IPv4 through a translator and drops IPv4 packets above 1280 bytes), some requests hang for 26–56 s. Done: /assets compressed and cached for a year; a smaller Latin font copy (1,402 → 298 KB, pixel-identical); the first visit is 582 KB instead of 2,274 KB (dd3ecd1). A keep-awake didn't help and was removed (82d65c1). Don't set `TS_DEBUG_MTU`: it broke every connection.
+- **Cloudflare tunnel (in progress):** the owner bought their own .in domain. `node bin/studio-share.mjs --setup app.<domain>` created a named tunnel (http2, connected to Mumbai and Delhi) and the LaunchAgent `local.naveenstudio.cloudflared`. Waiting for the registrar's KYC review (up to 24 h). Then: the owner points the nameservers at Cloudflare; `node bin/studio-share.mjs` switches over (it refuses until the new address reaches this Mac); then Tailscale Funnel goes off (`tailscale funnel reset`, and the LaunchAgent `local.naveenstudio.tailscaled` is removed). `docs/GUIDE.md` and `docs/AUDIT.md` still describe Funnel; update them at the switch.
+- **This Mac's DNS** is Cloudflare 1.1.1.1 and Google 8.8.8.8, because the hotspot's DNS didn't know new ts.net names. Undo with `networksetup -setdnsservers Wi-Fi empty`.
+
 ## Status (6 Dec 2026, late night) — current
 
 - **Name:** the product is now **Naveen Studio** (was My Studio). Internal ids (`local.mystudio.*`, the package name) are unchanged.
@@ -95,16 +103,16 @@ Last session: 6 Dec 2026, late night. Branch `studio-os`; `main` = `studio-os` (
 ## Open questions for the owner
 
 - D4, the KAIRO voice assistant: test it on the Mac first, with push-to-talk first? D5, BuildLadder: what is it, and where does it live?
-- Voices: a Tamil voice (is Jaya good enough?); ask style A "Ask anyone" or B "Pick a name"; not yet tried on the phone.
+- Voices: a Tamil voice (is Jaya good enough?); not yet tried on the phone. (Ask style A, "Ask anyone", is built.)
 - Home with real data: does it work? Review the waiting memory suggestions and test the skill proposals; connect Claude Code profiles in Settings.
-- Phase 3b: a read-only GitHub token per workspace; Tailscale on the Mac and the phone. A fixed phone address: Tailscale or a domain?
+- Phase 3b: a read-only GitHub token per workspace. Phone address: the owner's own domain through a Cloudflare tunnel (decided 7 Dec). Waiting for the registrar's KYC, then for the nameservers to point at Cloudflare.
 - For any layout or navigation change: show 2–3 directions as a local HTML mock-up first, and build only the chosen one.
 
 ## Not done
 
 - **Phases 3b, 6 (KAIRO listening), 8 (BuildLadder):** waiting on the owner (see above).
 - **Voices:** English only; Tamil not chosen; not tested on the phone.
-- **Morning Pull:** built, but off until the owner saves their number and switches it on.
+- **Morning Pull:** on (texts by iMessage every morning). Delivery can't be confirmed from the app; Messages reports failures only in its own database.
 - **Cloudflare:** the build after the fix (cd3be6d) is not confirmed yet, and the workers.dev link isn't known here. It is `naveen-studio.<account subdomain>.workers.dev`; the subdomain is set in the owner's dashboard (Workers & Pages → Settings → Subdomain).
 - Cloudflare API access (needs a stored read-only token; the owner chose Wrangler output instead), Vercel API links, search across copied repo docs, a lighter `/state` payload for large libraries.
 - The 0.4.0 "calm" redesign is still in `git stash` (reverted on request): keep or drop?
