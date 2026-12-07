@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
 import { createStudio } from '../server/app.js';
 
 // Starts the real HTTP app on a spare loopback port with temporary data.
@@ -120,6 +122,34 @@ test('phone access: only the shared tunnel address, only with a PIN, never repor
     assert.equal((await request('POST', '/api/ingest', { body: report, headers: { Host: tunnel.Host, 'CF-Ray': 'abc', Authorization: 'Bearer x' } })).status, 403, 'reports only from this Mac');
     fs.rmSync(path.join(root, 'system/configurations/remote-origin'));
     assert.equal((await request('GET', '/api/lock', { headers: tunnel })).status, 403, 'stopping the share closes the address');
+});
+
+test('the built app goes out compressed and is kept by the browser; the page itself is always checked again', async t => {
+    const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+    const names = fs.existsSync(path.join(dist, 'assets')) ? fs.readdirSync(path.join(dist, 'assets')) : [];
+    const js = names.find(n => n.endsWith('.js')), font = names.find(n => n.endsWith('.woff2'));
+    if (!js) return t.skip('not built');
+    const { port } = await server(t);
+    const get = (p, enc) => new Promise((resolve, reject) => http.get({ host: '127.0.0.1', port, path: p, headers: { Host: `127.0.0.1:${port}`, ...(enc ? { 'Accept-Encoding': enc } : {}) } }, res => {
+        const parts = []; res.on('data', c => parts.push(c)); res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(parts) }));
+    }).on('error', reject));
+    const original = fs.readFileSync(path.join(dist, 'assets', js));
+    const br = await get('/assets/' + js, 'gzip, deflate, br');
+    assert.equal(br.headers['content-encoding'], 'br');
+    assert.ok(zlib.brotliDecompressSync(br.body).equals(original), 'Brotli unpacks to the same file');
+    assert.ok(br.body.length < original.length / 2, 'and is much smaller');
+    assert.match(br.headers['cache-control'], /immutable/);
+    assert.match(br.headers['content-type'], /javascript/);
+    assert.equal(br.headers.vary, 'Accept-Encoding');
+    const gz = await get('/assets/' + js, 'gzip');
+    assert.equal(gz.headers['content-encoding'], 'gzip');
+    assert.ok(zlib.gunzipSync(gz.body).equals(original), 'gzip unpacks to the same file');
+    const plain = await get('/assets/' + js);
+    assert.equal(plain.headers['content-encoding'], undefined, 'no compression when the browser does not ask');
+    assert.ok(plain.body.equals(original));
+    if (font) assert.match((await get('/assets/' + font, 'br')).headers['cache-control'], /immutable/, 'fonts are kept too');
+    assert.equal((await get('/assets/nothing-here.js', 'br')).status, 200, 'a missing file falls back to the app page as before');
+    assert.equal((await get('/', 'br')).headers['cache-control'], 'no-cache', 'the page is checked every time, so a new build shows at once');
 });
 
 test('phone access through Tailscale Funnel: the fixed address needs the PIN, and Tailscale headers never count as this Mac', async t => {

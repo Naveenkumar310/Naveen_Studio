@@ -4,6 +4,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { createStore } from './store.js';
 import { projectManagement } from './projects.js';
@@ -26,6 +27,7 @@ import { eventLog } from './events.js';
 import { sourcesManagement } from './sources.js';
 import { voiceStudio } from './voice.js';
 import { coreService } from './mac.js';
+import { phoneWarm } from './phone-warm.js';
 
 /** Reads the local report key, creating it on first start. Only processes on this Mac can read it. */
 function reportKey(file) {
@@ -309,6 +311,9 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     engine.recover();
     const stopEvents = events.onAny(e => engine.onEvent(e));
     const engineTimer = watch ? setInterval(() => engine.check(), 15000) : null;
+    // While phone access is on, keep Tailscale Funnel's entry servers awake so a phone visit never waits for them (server/phone-warm.js).
+    const warm = watch ? phoneWarm({ origin: remote }) : null;
+    warm?.start();
     // The background copy took over the morning check: the separate timer is no longer needed.
     if (watch && byEngine()) morning.dropTimer().then(done => done && audit('studio', 'removed the separate Morning Pull timer', 'local.mystudio.morning-pull', 'the morning check now runs inside Naveen Studio')).catch(() => { });
     scan();
@@ -524,7 +529,30 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         }
         return policy.value;
     };
-    app.use(express.static(dist, { index: false, maxAge: '1h', setHeaders: res => res.set('X-Content-Type-Options', 'nosniff') }));
+    // Phone visits take a long road (Tailscale Funnel enters in Paris), so the app's code and styles go out compressed
+    // (Brotli or gzip, made once per build and kept in memory), and everything in /assets/ is kept by the browser for a
+    // year: Vite puts a content hash in every name there, so a new build always has new names.
+    const yearly = 'public, max-age=31536000, immutable';
+    const packed = new Map(); // name → { at, br, gzip } (promises)
+    app.get(/^\/assets\/[\w.-]+\.(?:js|css)$/, (req, res, next) => {
+        const accepts = String(req.headers['accept-encoding'] || '');
+        const encoding = /\bbr\b/.test(accepts) ? 'br' : /\bgzip\b/.test(accepts) ? 'gzip' : '';
+        const name = path.basename(req.path), file = path.join(dist, 'assets', name);
+        let at;
+        try { at = fs.statSync(file).mtimeMs; } catch { return next(); }
+        if (!encoding) return next();
+        let entry = packed.get(name);
+        if (!entry || entry.at !== at) { entry = { at }; packed.set(name, entry); }
+        entry[encoding] ||= fs.promises.readFile(file).then(raw => new Promise((resolve, reject) => encoding === 'br'
+            ? zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }, (e, b) => e ? reject(e) : resolve(b))
+            : zlib.gzip(raw, { level: 9 }, (e, b) => e ? reject(e) : resolve(b))));
+        entry[encoding].then(body => {
+            res.set({ 'Content-Encoding': encoding, 'Vary': 'Accept-Encoding', 'Cache-Control': yearly, 'X-Content-Type-Options': 'nosniff', 'Content-Length': String(body.length) })
+                .type(path.extname(name));
+            res.end(req.method === 'HEAD' ? undefined : body);
+        }, () => { packed.delete(name); next(); });
+    });
+    app.use(express.static(dist, { index: false, maxAge: '1h', setHeaders: (res, file) => res.set({ 'X-Content-Type-Options': 'nosniff', ...(path.basename(path.dirname(file)) === 'assets' ? { 'Cache-Control': yearly } : {}) }) }));
     app.get('*', (req, res) => {
         const index = path.join(dist, 'index.html');
         if (!fs.existsSync(index)) return res.status(503).type('text').send('Naveen Studio has not been built yet. Run "npm run build", or use Start Naveen Studio.command.');
@@ -536,6 +564,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         voice.close();
         clearInterval(timer);
         clearInterval(engineTimer);
+        warm?.stop();
         engine.stop();
         stopEvents();
         watcher?.close();

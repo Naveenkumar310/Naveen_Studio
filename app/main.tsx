@@ -1,4 +1,4 @@
-import '@fontsource-variable/google-sans-flex/full.css';
+import './fonts.css';
 import { Component, useState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
