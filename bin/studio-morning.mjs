@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { dayKey } from '../server/auto-update.js';
-import { morningPaths, readSettings, readJSON, writeJSON, watchedFolders, runCheck, messageText, pastTime, tidy, TEST_TEXT } from '../server/morning-pull.js';
+import { morningPaths, readSettings, readJSON, writeJSON, watchedFolders, runCheck, messageText, pastTime, tidy, TEST_TEXT, waitForInternet } from '../server/morning-pull.js';
 import { sendText } from '../server/mac.js';
 
 const codeRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,6 +57,8 @@ if (!s.enabled || !pastTime(s.time, now) || agent.lastScheduledDay === dayKey(no
 // Mark the day first, so a second wake-up during the check does not send a second text.
 writeJSON(p.agent, { ...agent, lastScheduledDay: dayKey(now) });
 log('Morning check started.');
+// No internet yet (a phone hotspot not on, for example): wait for it, every minute for up to 3 hours.
+if (!(await waitForInternet())) { log('No internet for 3 hours after the set time: no check and no text today.'); process.exit(0); }
 let check = null;
 for (let attempt = 0; attempt < 3 && !check; attempt++) {
     try { check = await runCheck({ root, folders: folders(), now, retries: 3, retryDelay: 30000 }); }
@@ -68,5 +70,7 @@ for (let attempt = 0; attempt < 3 && !check; attempt++) {
 }
 if (!check) { writeJSON(p.agent, { ...readJSON(p.agent, {}), lastScheduledDay: '' }); process.exit(1); }
 log(`Morning check finished: ${check.folders.length} folders.`);
-await text('morning', messageText(check));
+// Messages accepts a text even offline and then fails it quietly, so the internet must still be there.
+if (await waitForInternet({ tries: 30 })) await text('morning', messageText(check));
+else log('The internet went away before the text: no text today.');
 tidy(root, now);

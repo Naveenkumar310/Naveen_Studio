@@ -232,7 +232,8 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         due: (j, t) => { const m = morningSettings(root); return byEngine() && m.enabled ? dailyDue(m.time, readJSON(agentFile, {}).lastScheduledDay, t) : null; },
         done: t => writeJSON(agentFile, { ...readJSON(agentFile, {}), lastScheduledDay: dayKey(t) }),
         canRun: () => morningSettings(root).enabled,
-        timeout: 40 * 60000, run: ({ now, signal }) => morningJob({ root, db, now, signal }),
+        // Up to 3 hours waiting for the internet (server/morning-pull.js waitForInternet), then up to 40 minutes checking.
+        timeout: 4 * 60 * 60000, run: ({ now, signal }) => morningJob({ root, db, now, signal }),
     });
     engine.register({
         id: 'evening-update', label: 'Evening update', about: 'Every linked folder that has not reported today sends a fresh report.',

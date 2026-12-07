@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { createStudio } from '../server/app.js';
 import { jobEngine, dailyDue, auditLog, approvals, RETRY_MINUTES } from '../server/jobs.js';
 import { gitAllowed, git } from '../server/morning.js';
-import { morningPull, morningJob, morningPaths, readJSON } from '../server/morning-pull.js';
+import { morningPull, morningJob, morningPaths, readJSON, waitForInternet } from '../server/morning-pull.js';
 import { checkFile } from '../server/migrate.js';
 
 const tmp = t => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-jobs-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
@@ -143,6 +143,34 @@ test('nothing in Naveen Studio can push, commit or rebase; a merge needs the own
     assert.equal(execFileSync('git', ['-C', dir, 'rev-list', '--all', '--count'], { encoding: 'utf8' }).trim(), '0', 'no commit was made');
 });
 
+test('the morning check waits for the internet: no check and no text while it is down, one text once it is back', async t => {
+    const root = tmp(t);
+    fs.mkdirSync(path.join(root, 'system/configurations'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'system/configurations/morning.json'), JSON.stringify({ enabled: true, time: '08:30', phone: '+911234567890' }));
+    const studio = createStudio({ root, watch: false });
+    t.after(() => studio.stop());
+    // Down for the first three checks, then back: one text, after the wait.
+    let calls = 0;
+    const texts = [];
+    const back = await morningJob({ root, db: studio.store.db, now: new Date(), everyMs: 1, tries: 10, online: async () => ++calls > 3, send: async (to, text) => { texts.push(text); } });
+    assert.match(back.summary, /text sent/);
+    assert.equal(texts.length, 1);
+    assert.ok(calls >= 4, 'it waited for the internet');
+    // Down the whole time: no check, no text, the day still counts as done, and the reason is kept.
+    fs.rmSync(morningPaths(root).agent, { force: true });
+    const down = await morningJob({ root, db: studio.store.db, now: new Date(), everyMs: 1, tries: 5, online: async () => false, send: async () => { throw new Error('must not send'); } });
+    assert.match(down.summary, /No internet .* no check and no text/);
+    const agent = readJSON(morningPaths(root).agent, {});
+    assert.ok(agent.lastScheduledDay, 'the day is marked, so it does not run again and again');
+    assert.equal(agent.lastSend.ok, false);
+    // Stopping (quiet mode) ends the wait at once.
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), 20);
+    const started = Date.now();
+    assert.equal(await waitForInternet({ online: async () => false, everyMs: 60000, tries: 180, signal: stop.signal }), false);
+    assert.ok(Date.now() - started < 5000, 'the wait ends when stopped');
+});
+
 test('the morning check as a job: one text with counts, the day marked first; the separate timer can come back', async t => {
     const root = tmp(t);
     fs.mkdirSync(path.join(root, 'system/configurations'), { recursive: true });
@@ -150,7 +178,7 @@ test('the morning check as a job: one text with counts, the day marked first; th
     const studio = createStudio({ root, watch: false });
     t.after(() => studio.stop());
     const texts = [];
-    const r = await morningJob({ root, db: studio.store.db, now: new Date(), send: async (to, text) => { texts.push([to, text]); } });
+    const r = await morningJob({ root, db: studio.store.db, now: new Date(), online: async () => true, send: async (to, text) => { texts.push([to, text]); } });
     assert.match(r.summary, /0 folders checked · nothing to decide · text sent/);
     assert.deepEqual(texts, [['+911234567890', '☀️ Morning Pull: nothing new on GitHub today.']]);
     assert.ok(readJSON(morningPaths(root).agent, {}).lastScheduledDay, 'the day is marked');

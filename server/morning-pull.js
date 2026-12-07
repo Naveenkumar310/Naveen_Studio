@@ -121,15 +121,40 @@ export function tidy(root, now = new Date()) {
 }
 
 /** What the app uses: today's check and decisions, actions per folder, and the settings (which install or remove the timer). */
+/** Is the internet there? GitHub answering at all, with any status, counts. */
+export async function internetUp(fetchImpl = (...a) => fetch(...a)) {
+    try { await fetchImpl('https://github.com', { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(10000) }); return true; }
+    catch { return false; }
+}
+/**
+ * Waits until the internet is there: checks now, then every `everyMs`, at most `tries` more times. On 7 Dec 2026 the
+ * Mac had no internet at 08:30 (it uses a phone hotspot): every folder came back "GitHub could not be reached", and the
+ * text Messages accepted was never delivered. So the morning check waits for the internet instead of running offline.
+ */
+export async function waitForInternet({ online = internetUp, everyMs = 60000, tries = 180, signal } = {}) {
+    const pause = ms => new Promise(r => { const t = setTimeout(r, ms); signal?.addEventListener('abort', () => { clearTimeout(t); r(); }, { once: true }); });
+    for (let i = 0; ; i++) {
+        if (await online()) return true;
+        if (i >= tries || signal?.aborted) return false;
+        await pause(everyMs);
+    }
+}
+
 /**
  * The daily morning check as a job of the engine (server/jobs.js), used while Naveen Studio runs by itself (Start at
  * login). Same steps as bin/studio-morning.mjs --scheduled, which the LaunchAgent runs otherwise: mark the day
- * first (so a second wake-up never sends a second text), check with retries, send the counts-only text, tidy up.
+ * first (so a second wake-up never sends a second text), wait for the internet (up to 3 hours), check with retries,
+ * make sure the internet is still there, send the counts-only text, tidy up.
  */
-export async function morningJob({ root, db, now = new Date(), signal, send = sendText }) {
+export async function morningJob({ root, db, now = new Date(), signal, send = sendText, online = internetUp, everyMs = 60000, tries = 180 }) {
     const p = morningPaths(root), s = readSettings(root);
     fs.mkdirSync(p.dir, { recursive: true });
     writeJSON(p.agent, { ...readJSON(p.agent, {}), lastScheduledDay: dayKey(now) });
+    if (!(await waitForInternet({ online, everyMs, tries, signal }))) {
+        if (signal?.aborted) return { summary: 'Stopped while waiting for the internet' };
+        writeJSON(p.agent, { ...readJSON(p.agent, {}), lastSend: { at: new Date().toISOString(), ok: false, kind: 'morning', error: 'No internet this morning' } });
+        return { summary: `No internet for ${Math.round(tries * everyMs / 60000)} minutes after ${s.time}, so no check and no text today` };
+    }
     let check = null, lastError = null;
     for (let attempt = 0; attempt < 3 && !check && !signal?.aborted; attempt++) {
         try { check = await runCheck({ root, folders: watchedFolders(db), now, retries: 3, retryDelay: 30000 }); }
@@ -144,6 +169,11 @@ export async function morningJob({ root, db, now = new Date(), signal, send = se
     if (signal?.aborted) return { summary: `${check.folders.length} folders checked; no text (stopped)` };
     let sent = 'no number set, so no text';
     if (s.phone) {
+        // Messages accepts a text even offline and then fails it quietly, so the internet must still be there now.
+        if (!(await waitForInternet({ online, everyMs, tries: 30, signal }))) {
+            writeJSON(p.agent, { ...readJSON(p.agent, {}), lastSend: { at: new Date().toISOString(), ok: false, kind: 'morning', error: 'The internet went away before the text' } });
+            return { summary: `${check.folders.length} folders checked · the internet went away, so no text` };
+        }
         try { await send(s.phone, messageText(check)); sent = 'text sent'; writeJSON(p.agent, { ...readJSON(p.agent, {}), lastSend: { at: new Date().toISOString(), ok: true, kind: 'morning' } }); }
         catch (e) { writeJSON(p.agent, { ...readJSON(p.agent, {}), lastSend: { at: new Date().toISOString(), ok: false, kind: 'morning', error: e.message } }); throw Object.assign(Error('Checked, but the text failed: ' + e.message), { permanent: /not allowed|not signed in/i.test(e.message) }); }
     }
