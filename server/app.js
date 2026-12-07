@@ -27,7 +27,6 @@ import { eventLog } from './events.js';
 import { sourcesManagement } from './sources.js';
 import { voiceStudio } from './voice.js';
 import { coreService } from './mac.js';
-import { phoneWarm } from './phone-warm.js';
 
 /** Reads the local report key, creating it on first start. Only processes on this Mac can read it. */
 function reportKey(file) {
@@ -312,9 +311,6 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     engine.recover();
     const stopEvents = events.onAny(e => engine.onEvent(e));
     const engineTimer = watch ? setInterval(() => engine.check(), 15000) : null;
-    // While phone access is on, keep Tailscale Funnel's entry servers awake so a phone visit never waits for them (server/phone-warm.js).
-    const warm = watch ? phoneWarm({ origin: remote }) : null;
-    warm?.start();
     // The background copy took over the morning check: the separate timer is no longer needed.
     if (watch && byEngine()) morning.dropTimer().then(done => done && audit('studio', 'removed the separate Morning Pull timer', 'local.mystudio.morning-pull', 'the morning check now runs inside Naveen Studio')).catch(() => { });
     scan();
@@ -565,7 +561,6 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         voice.close();
         clearInterval(timer);
         clearInterval(engineTimer);
-        warm?.stop();
         engine.stop();
         stopEvents();
         watcher?.close();
