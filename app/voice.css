@@ -25,15 +25,20 @@
 .v-listen-t { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 .v-listen-t small { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: #8fb0ff; }
 .v-error { max-width: 420px; font-size: 13px; line-height: 18px; color: var(--muted); }
+/* before the one-time download: the same pill, quieter, opening Settings → Voices */
+.v-listen-wrap .v-listen.setup .v-orb { opacity: .55; }
+.v-listen-wrap .v-listen.setup .v-listen-t small { font-weight: 500; letter-spacing: 0; color: var(--muted); }
 
 /* on the glowing Home hero */
 .v-listen-wrap.glow .v-listen { color: #fff; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14); }
 .v-listen-wrap.glow .v-listen:hover { background: rgba(255, 255, 255, .16); }
 .v-listen-wrap.glow .v-error { color: var(--g-muted, rgba(235, 235, 245, .6)); }
+.v-listen-wrap.glow .v-listen.setup .v-listen-t small { color: rgba(235, 235, 245, .6); }
 .h-voice { margin-top: 14px; }
 .h-voice:empty { display: none; }
 
-/* Settings → Voices */
+/* Settings → Voices (opened from "Set up voices": stop below the top bar) */
+.v-settings { scroll-margin-top: 92px; }
 .v-settings .v-people { display: grid; margin-top: 14px; }
 .v-person { display: grid; grid-template-columns: 52px minmax(160px, 1.3fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
 .v-person-t { display: grid; gap: 1px; min-width: 0; }
@@ -60,6 +65,7 @@
 [data-theme=light] .v-listen-wrap.glow .v-listen { color: var(--s-ink, #0b1a3a); background: rgba(255, 255, 255, .72); box-shadow: var(--s-frost-edge); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); }
 [data-theme=light] .v-listen-wrap.glow .v-listen:hover { background: rgba(255, 255, 255, .86); }
 [data-theme=light] .v-listen-wrap.glow .v-error { color: rgba(255, 255, 255, .86); }
+[data-theme=light] .v-listen-wrap .v-listen.setup .v-listen-t small { color: var(--s-ink-2, rgba(11, 26, 58, .64)); }
 [data-theme=light] .v-progress i, [data-theme=light] .v-speed input { accent-color: #2459e8; background: #2459e8; }
 [data-theme=light] .v-speed input { background: none; }
 

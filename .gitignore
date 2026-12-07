@@ -7,6 +7,8 @@ system/inbox/
 system/outbox/
 system/skills/
 system/logs/
+system/models/
+system/voice-cache/
 workspaces/*/assets/
 workspaces/**/*.md
 backups/*

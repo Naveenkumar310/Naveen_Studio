@@ -120,15 +120,26 @@ export function VoiceOrb({ phase, size = 'md' }: { phase: 'preparing' | 'speakin
     </span>;
 }
 
-/** A Listen button for text already on the screen. Hidden until the voices are downloaded and on. */
-export function Listen({ workspace, who, getText, question, sources, label = 'Listen', tone = 'page' }: {
-    workspace: string; who: Who | 'auto'; getText: () => string; question?: string; sources?: Source[]; label?: string; tone?: 'page' | 'glow';
+/** A Listen button for text already on the screen. Hidden while the voices are off. Before the one-time download it is
+ *  a quiet "Set up voices" button that opens Settings → Voices (only where `onSetup` is given), so it never just vanishes. */
+export function Listen({ workspace, who, getText, question, sources, label = 'Listen', tone = 'page', onSetup }: {
+    workspace: string; who: Who | 'auto'; getText: () => string; question?: string; sources?: Source[]; label?: string; tone?: 'page' | 'glow'; onSetup?: () => void;
 }) {
     const s = useVoiceStatus();
     const p = usePlay();
     const key = useId();
     useEffect(() => () => { if (play?.key === key) stopVoice(); }, [key]);
-    if (!ready(s)) return null;
+    if (!ready(s)) {
+        if (!onSetup || !s?.enabled) return null;
+        const downloading = s.model.state === 'downloading';
+        return <span className={`v-listen-wrap ${tone}`}>
+            <button type="button" className="v-listen setup" onClick={onSetup}
+                aria-label={downloading ? 'The voices are downloading. Open Settings, Voices' : 'Set up voices: a one-time download in Settings'}>
+                <VoiceOrb phase={null} size="sm" />
+                <span className="v-listen-t">{downloading ? 'Voices downloading…' : 'Set up voices'}<small>{downloading ? 'Settings' : 'one-time download'}</small></span>
+            </button>
+        </span>;
+    }
     const mine = p?.key === key;
     const phase = mine ? p!.phase : null;
     const fixed = who === 'auto' ? null : s!.people.find(x => x.id === who);

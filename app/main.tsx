@@ -173,6 +173,11 @@ function App() {
         setPage(p); setSelectedId(projectId); setSelectedDoc(null); setPalette(false); setSpacesOpen(false);
         window.scrollTo({ top: 0 });
     }
+    /** Settings → Voices, where the one-time voice download is. */
+    function openVoices() {
+        go('Settings');
+        setTimeout(() => document.getElementById('voices-settings')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 80);
+    }
     /** Open a project from All Projects, switching to its workspace first when needed. */
     function openAny(ws: string, id: string) {
         if (ws !== workspace) { if (!changeWorkspace(ws)) return; }
@@ -230,7 +235,7 @@ function App() {
                     {page === 'Morning' && <MorningPage onPending={pending => setMorning(x => ({ ...x, pending }))} openSettings={() => { go('Settings'); setTimeout(() => document.getElementById('morning-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} />}
                     {page === 'Memory' && <MemoriesPage workspace={workspace} workspaceName={workspaceName} start={memoryStart} notify={setNotice} />}
                     {page === 'Today' && <Home workspace={workspace} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')}
-                        openMorning={() => go('Morning')} openGuide={() => go('Guide')} openReplay={() => go('Replay')} openAutomations={() => go('Automations')} openMemory={() => { setMemoryStart('waiting'); go('Memory'); }} openSkills={() => go('Skills')} />}
+                        openMorning={() => go('Morning')} openGuide={() => go('Guide')} openReplay={() => go('Replay')} openAutomations={() => go('Automations')} openMemory={() => { setMemoryStart('waiting'); go('Memory'); }} openSkills={() => go('Skills')} openVoices={openVoices} />}
                     {page === 'Automations' && <><PageHead title="Automations" description="What Naveen Studio does by itself, and how each run went." /><AutomationsPage notify={setNotice} /></>}
                     {page === 'Replay' && <><PageHead title="Replay" description={`What happened in ${workspaceName}, day by day.`} />
                         <ReplayDay workspace={workspace} data={data} />
@@ -286,7 +291,7 @@ function App() {
         {assistant && <div className="assistant-backdrop" onClick={() => setAssistant(false)}><section className="assistant-sheet" role="dialog" aria-modal="true" aria-label="Studio Agent" onClick={e => e.stopPropagation()}>
             <div className="assistant-title"><h2>Studio Agent</h2><button className="icon" aria-label="Close Studio Agent" onClick={() => setAssistant(false)}><X size={19} /></button></div>
             <p className="muted">Answers from {workspaceName} only, with the local model on this Mac. Every answer lists its sources; when they don’t say, it says so.</p>
-            {answer && <div className="answer"><p>{answer.answer}</p><Listen workspace={workspace} who="auto" question={question} sources={answer.sources} getText={() => answer.answer} />{answer.sources.map((s: any) => <button key={s.kind + s.id} onClick={() => {
+            {answer && <div className="answer"><p>{answer.answer}</p><Listen workspace={workspace} who="auto" question={question} sources={answer.sources} getText={() => answer.answer} onSetup={() => { setAssistant(false); openVoices(); }} />{answer.sources.map((s: any) => <button key={s.kind + s.id} onClick={() => {
                 if (s.kind === 'document') { const d = data.documents.find(x => x.id === s.id); if (d) { openDoc(d); setAssistant(false); } }
                 else if (s.kind === 'memory') { setAssistant(false); go('Memory'); }
                 else if (s.project) { setAssistant(false); go('Projects', s.project); }

@@ -114,8 +114,8 @@ function WeekBars({ events, end }: { events: StudioEvent[]; end: Date }) {
         <i style={{ height: 6 + n[i] / max * 52 }} /><span>{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>)}</div>;
 }
 
-export function Home({ workspace, data, openProject, openInbox, openTasks, openMorning, openGuide, openReplay, openAutomations, openMemory, openSkills }: {
-    workspace: string; data: StudioState; openAutomations: () => void; openMemory: () => void; openSkills: () => void;
+export function Home({ workspace, data, openProject, openInbox, openTasks, openMorning, openGuide, openReplay, openAutomations, openMemory, openSkills, openVoices }: {
+    workspace: string; data: StudioState; openAutomations: () => void; openMemory: () => void; openSkills: () => void; openVoices?: () => void;
     openProject: (id: string) => void; openInbox: () => void; openTasks: () => void; openMorning: () => void; openGuide: () => void; openReplay: () => void;
 }) {
     const [activity, setActivity] = useState<Activity | null>(null);
@@ -244,7 +244,7 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
                     <span className="g-tag">{dateTag}</span>
                     <h1 className="g-statement h-statement" ref={statement}><span className="l1">{greeting()}.</span><span className="l2" key={first ? 'first' : written ? 'ai' : 'lead'}>{first ? <>Link a project folder and your studio <em>fills itself</em>.</> : written ? brief!.text : lead}</span></h1>
                     {!first && <p className="h-src">{source}</p>}
-                    {!first && <div className="h-voice"><Listen workspace={workspace} who="kairo" getText={spoken} tone="glow" /></div>}
+                    {!first && <div className="h-voice"><Listen workspace={workspace} who="kairo" getText={spoken} tone="glow" onSetup={openVoices} /></div>}
                     {first && <><div className="h-first"><button className="h-pill white" onClick={openGuide}>See how</button></div>
                         <p className="h-hint">Run the end-of-day report in a project folder, then choose its project in the Inbox. Reports, agent sessions and the morning check then appear here by themselves.</p></>}
                     {n > 0 && <div className="h-rows" role="list" aria-label="Needs you">{needs.slice(0, 4).map((r, i) => <div className="h-row" role="listitem" key={r.key}>
