@@ -122,6 +122,28 @@ test('phone access: only the shared tunnel address, only with a PIN, never repor
     assert.equal((await request('GET', '/api/lock', { headers: tunnel })).status, 403, 'stopping the share closes the address');
 });
 
+test('phone access through Tailscale Funnel: the fixed address needs the PIN, and Tailscale headers never count as this Mac', async t => {
+    const { root, request, port } = await server(t);
+    const fixed = 'https://naveen-studio.tail1234.ts.net';
+    const funnel = { Host: 'naveen-studio.tail1234.ts.net', 'Tailscale-Funnel-Request': '?1', Origin: fixed };
+    const sneaky = { Host: `127.0.0.1:${port}`, 'Tailscale-Funnel-Request': '?1' };
+    assert.equal((await request('GET', '/api/lock', { headers: funnel })).status, 403, 'phone access is off until the address is shared');
+    assert.equal((await request('GET', '/api/lock', { headers: sneaky })).status, 403, 'a Funnel request with a local Host is still a phone visit');
+    fs.writeFileSync(path.join(root, 'system/configurations/remote-origin'), fixed + '\n');
+    assert.match((await request('GET', '/api/lock', { headers: funnel })).body.error, /PIN/, 'needs a PIN set on the Mac first');
+    assert.equal((await request('POST', '/api/lock/setup', { body: { pin: '4826' } })).status, 200);
+    assert.equal((await request('GET', '/api/lock', { headers: funnel })).status, 200);
+    assert.equal((await request('GET', '/api/w/personal/state', { headers: funnel })).status, 401, 'locked until the PIN is entered');
+    const open = await request('POST', '/api/lock/unlock', { body: { pin: '4826' }, headers: funnel });
+    assert.equal(open.status, 200);
+    assert.match(open.cookie, /; Secure/);
+    const cookie = open.cookie.split(';')[0];
+    assert.equal((await request('GET', '/api/w/personal/state', { headers: { ...funnel, Cookie: cookie } })).status, 200, 'unlocked with the PIN');
+    assert.equal((await request('POST', '/api/voice/model', { body: {}, headers: { ...funnel, Cookie: cookie } })).status, 403, 'Mac-only actions are refused');
+    assert.equal((await request('POST', '/api/voice/model', { body: {}, headers: { ...sneaky, Origin: fixed, Cookie: cookie } })).status, 403, 'also with a local Host');
+    assert.equal((await request('POST', '/api/ingest', { body: report, headers: { ...funnel, Authorization: 'Bearer x' } })).status, 403, 'reports only from this Mac');
+});
+
 test('the app page allows only its own code and the one inline script; API answers are not cached or sniffed', async t => {
     const { request, port } = await server(t);
     void port;

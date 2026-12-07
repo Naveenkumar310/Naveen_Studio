@@ -95,9 +95,9 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     // which reach 127.0.0.1 under their own hostname and send no Origin header on GET.
     const origins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`, 'http://127.0.0.1:5173', 'http://localhost:5173', ...uiOrigins]);
     const hosts = new Set([...origins].map(o => new URL(o).host));
-    // Phone access (bin/studio-share.mjs): while a Cloudflare tunnel is shared, its one https address is
-    // written to system/configurations/remote-origin and is accepted too, but only once a PIN is set.
-    // Requests through the tunnel carry Cloudflare headers; they never get report ingest.
+    // Phone access (bin/studio-share.mjs): the one fixed https address (Tailscale Funnel; earlier a Cloudflare
+    // tunnel) is written to system/configurations/remote-origin and is accepted too, but only once a PIN is set.
+    // Requests through it carry Tailscale or Cloudflare headers; they never get report ingest or Mac-only actions.
     const remoteFile = path.join(root, 'system/configurations/remote-origin');
     let remoteCache = { at: -1, value: '' };
     const remote = () => {
@@ -115,7 +115,9 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.disable('x-powered-by');
     app.use((req, res, next) => {
         const host = String(req.headers.host || '').toLowerCase(), shared = remote();
-        const viaTunnel = (!!shared && host === new URL(shared).host) || !!req.headers['cf-ray'] || !!req.headers['cf-connecting-ip'];
+        // Tailscale Funnel and Serve add their own headers; with them a request is a phone visit whatever its Host says.
+        const viaTunnel = (!!shared && host === new URL(shared).host) || !!req.headers['cf-ray'] || !!req.headers['cf-connecting-ip']
+            || !!req.headers['tailscale-funnel-request'] || !!req.headers['tailscale-user-login'];
         if (viaTunnel) {
             if (!shared) return res.status(403).json({ error: 'Phone access is off' });
             const l = lock.status(req);

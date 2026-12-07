@@ -32,7 +32,7 @@ Size: server 1,889 lines, reporter and commands 580, app 3,238 lines of TypeScri
 | Evening auto-update (`server/auto-update.js`) | Runs the reporter at 19:00 for folders that have not reported | Works **only while the app is open** | Move into the job engine. |
 | Morning Pull (`server/morning*.js`, `server/mac.js`) | LaunchAgent at 9:00 fetches every linked folder and sends an iMessage with counts; Pull/Merge only on a press | Works; the LaunchAgent is installed and was last run 6 Dec | Keep the decision flow. Move scheduling into the job engine. |
 | PIN lock (`server/lock.js`) | scrypt hash, HttpOnly session, waits after wrong tries, 3-minute idle / 12-hour limit | Works | Keep for the Mac. Not strong enough for remote use (see §6). |
-| Phone link (`bin/studio-share.mjs`) | Temporary trycloudflare tunnel, PIN only, no ingest through it | Works, by the owner's choice | Replace with stronger access (decision D6). |
+| Phone link (`bin/studio-share.mjs`) | Tailscale Funnel at one fixed address (was a temporary trycloudflare tunnel until 7 Dec 2026), PIN only, no ingest or Mac-only actions through it | Works, by the owner's choice | Optional: Tailscale Serve (private, phone app needed) or Cloudflare Access in front. |
 | Skills page (`server/skills.js`) | Reads skills live from linked folders and `~/.claude` | Works, read-only | Keep as the "discover" step of the skill lifecycle. |
 | Memory page (`server/memory.js`) | Reads Claude Code memory notes live, read-only | Works, but sees only one of three Claude profiles (see §4) | Becomes one source for the memory store. |
 | Flowcharts (`server/flowcharts.js`) | Reads flowcharts live, serves them sandboxed with signed links | Works | Keep. |
