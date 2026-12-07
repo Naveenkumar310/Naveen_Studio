@@ -358,7 +358,7 @@ kbd { font: 12px/1 var(--font); color: var(--muted); padding: 4px 6px; border-ra
 .docs-list button { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; text-align: left; font-size: 15px; font-weight: 500; }
 .docs-list button small { display: block; font-weight: 400; }
 .docs-list button:hover, .docs-list button.active { background: var(--fill); }
-.doc-view { padding: 28px 32px; }
+.doc-view { padding: 28px 32px; grid-template-columns: minmax(0, 1fr); } /* the column fits the card; a long code line scrolls inside its own block */
 .doc-source { font-size: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .markdown-body { font-size: 16px; line-height: 26px; overflow-wrap: anywhere; }
 .markdown-body > * + * { margin-top: 12px; }
@@ -696,7 +696,7 @@ kbd { font: 12px/1 var(--font); color: var(--muted); padding: 4px 6px; border-ra
     .segmented button { padding: 0 10px; font-size: 15px; }
     .markdown-editor { grid-template-columns: 1fr; }
     .form-grid { grid-template-columns: 1fr; } .span-2 { grid-column: auto; }
-    .document-heading { flex-wrap: wrap; } .document-heading input { font-size: 32px; line-height: 36px; }
+    .document-heading { flex-wrap: wrap; } .document-heading > div { flex-basis: 100%; } .document-heading input { font-size: 32px; line-height: 36px; }
     .browser-page { height: 340px; }
     .compare-stage { height: 380px; }
     .screen-strip { grid-auto-columns: 78vw; }

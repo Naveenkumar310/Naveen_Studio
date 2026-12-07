@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { FileText, Star, Clock, Plus, Search, ArrowLeft, X, AlertTriangle } from 'lucide-react';
 import SafeMarkdown from './SafeMarkdown';
+import { Listen } from './Voice';
 import { api, ApiError, message, ago, categories, type Doc } from './model';
 
 type Props = {
@@ -66,6 +67,7 @@ export default function Library({ workspace, documents, selected, onSelect, refr
             </div>}
             <div className="document-heading">
                 <div><small>{selected.category} · v{selected.version}{dirty ? ' · unsaved changes' : ''}</small><input aria-label="Document title" value={title} onChange={e => setTitle(e.target.value)} /></div>
+                <Listen workspace={workspace} who="lyra" getText={() => `${title}. ${draft}`} />
                 <button className="button" onClick={() => run(async () => setHistory(await api(`/w/${workspace}/documents/${selected.id}/versions`)))}><Clock size={15} /> History</button>
                 <button className="button dark" disabled={busy || changedOutside} title={changedOutside ? 'Choose which version to keep first' : undefined} onClick={save}>Save changes</button>
             </div>

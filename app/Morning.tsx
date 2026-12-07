@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownToLine, Check, CircleX, Copy, Eye, GitBranch, GitMerge, MessageCircle, RefreshCw, Settings as SettingsIcon, Sun, TriangleAlert, Upload } from 'lucide-react';
 import { api, message, initials, type MorningFolder, type MorningHint, type MorningStatus } from './model';
 import { DotMatrix, DotSphere, Slider } from './glow/parts';
+import { Listen } from './Voice';
 
 // Morning Pull, one project at a time (idea B in docs/concepts/morning-pull.html): Studio asks about each
 // folder with new changes on GitHub — Pull, Merge for me, Check again, Show me, Skip — then shows a summary.
@@ -19,7 +20,7 @@ const tones = ['#2563eb', '#d0367a', '#0f8a63', '#7c3aed', '#c2620a', '#0e7490',
 const tone = (name: string) => tones[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % tones.length];
 const copy = (text: string, done: (s: string) => void) => navigator.clipboard.writeText(text).then(() => done('Copied: ' + text), () => done('Copy failed — select the command instead.'));
 
-export function MorningPage({ openSettings, onPending }: { openSettings: () => void; onPending?: (n: number) => void }) {
+export function MorningPage({ workspace, openSettings, openVoices, onPending }: { workspace: string; openSettings: () => void; openVoices?: () => void; onPending?: (n: number) => void }) {
     const [m, setM] = useState<MorningStatus | null>(null);
     const [error, setError] = useState('');
     const [all, setAll] = useState(false);
@@ -83,6 +84,12 @@ export function MorningPage({ openSettings, onPending }: { openSettings: () => v
     const value = m.checking ? (m.progress?.done ?? 0) : queue.length ? queue.length : folders.length;
     const label = m.checking ? 'checking GitHub…' : queue.length ? (queue.length === 1 ? 'project to decide' : 'projects to decide') : (folders.length === 1 ? 'folder checked' : 'folders checked');
     const checkedAt = m.check ? (m.check.day === m.day ? `Checked at ${clock(m.check.at)}` : `Last check · ${new Date(m.check.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${clock(m.check.at)}`) : 'Not checked yet today';
+    // ATLAS (Engineering & Execution) reads the check aloud: only what this page shows, project names and counts.
+    const spoken = () => !m.check ? '' : [
+        checkedAt + '.',
+        queue.length ? `${queue.length} ${queue.length === 1 ? 'project has' : 'projects have'} new changes on GitHub for you to decide: ${queue.slice(0, 6).map(title).join(', ')}${queue.length > 6 ? `, and ${queue.length - 6} more` : ''}.` : 'Nothing new on GitHub for you to decide.',
+        `${fresh} up to date, ${push} to push, ${pull} to pull.`,
+    ].join(' ');
 
     return <>
     <section className="g-mhero" aria-label="Morning Pull">
@@ -95,6 +102,7 @@ export function MorningPage({ openSettings, onPending }: { openSettings: () => v
         <p className="g-when top">{m.checking ? `Checking GitHub… ${m.progress ? `${m.progress.done} of ${m.progress.total} folders` : ''}` : checkedAt}</p>
         <div className="g-orbit"><div className="g-orbit-in"><DotSphere scanning={m.checking} /><div className="g-readout"><DotMatrix value={value} animate={!m.checking} label={`${value} ${label}`} /><span className="g-lbl">{label}</span></div></div></div>
         {!!folders.length && <div className="g-chips"><span className="g-chip">{fresh} up to date</span><span className="g-chip">{push > 0 && <i className="g-blue-dot" />}{push} to push</span><span className="g-chip">{pull > 0 && <i className="g-blue-dot" />}{pull} to pull</span></div>}
+        {!!m.check && !m.checking && <div className="g-mvoice"><Listen workspace={workspace} who="atlas" getText={spoken} tone="glow" onSetup={openVoices} /></div>}
         <div className="g-mslide"><Slider label={m.checking ? 'Checking…' : 'Slide to check now'} onCommit={check} disabled={m.checking} hold={600} /></div>
     </section>
     <div className="mp">

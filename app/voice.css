@@ -35,6 +35,10 @@
 .v-listen-wrap.glow .v-error { color: var(--g-muted, rgba(235, 235, 245, .6)); }
 .v-listen-wrap.glow .v-listen.setup .v-listen-t small { color: rgba(235, 235, 245, .6); }
 .h-voice { margin-top: 14px; }
+/* ATLAS on Morning Pull's header; LYRA on a project's documents (the Library's sits in its heading row) */
+.g-mvoice { display: flex; justify-content: center; margin-top: 16px; }
+.doc-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.doc-top .doc-source { margin: 0; padding-bottom: 0; border-bottom: 0; }
 .h-voice:empty { display: none; }
 
 /* Settings → Voices (opened from "Set up voices": stop below the top bar) */

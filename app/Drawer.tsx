@@ -5,6 +5,7 @@ import { ProjectHero } from './ProjectHero';
 import { FlowGrid, FlowViewer } from './Flowcharts';
 import { TaskBoard } from './Tasks';
 import { Sparkline, buckets } from './Charts';
+import { Listen } from './Voice';
 import {
     api, message, ago, asset, host, initials, shortHash, dateLabel, overdue, kinds, kindOf, liveOf, repoOf,
     type Project, type Task, type Doc, type DrawerSummary, type InboxItem, type ProjectDrawer, type Deploy, type StudioState, type Snapshot, type Flowchart
@@ -364,7 +365,8 @@ function RepoDocs({ workspace, drawer, notify }: { workspace: string; drawer: Pr
     return <div className="docs-layout">
         <nav className="card docs-list" aria-label="Project documents">{drawer.docs.map(d => <button key={d.id} className={selected === d.id ? 'active' : ''} onClick={() => setSelected(d.id)}><FileText size={15} /><span>{d.name}<small>{drawer.repos.length > 1 && d.folder ? `${d.folder} · ` : ''}{ago(d.created)}{d.versions > 1 ? ` · ${d.versions} versions` : ''}</small></span></button>)}</nav>
         <article className="card doc-view">{docError && <div className="page-error" role="alert"><p>Couldn’t open this document. {docError}</p><button className="button" onClick={fetchDoc}>Retry</button></div>}{!doc && !docError && <p className="muted">Loading…</p>}{doc && <>
-            <p className="muted doc-source">Copy of <b>{doc.name}</b> from {new Date(doc.created).toLocaleString()}{head ? <> at <code>{shortHash(head)}</code></> : null}. Read-only.</p>
+            <div className="doc-top"><p className="muted doc-source">Copy of <b>{doc.name}</b> from {new Date(doc.created).toLocaleString()}{head ? <> at <code>{shortHash(head)}</code></> : null}. Read-only.</p>
+                <Listen workspace={workspace} who="lyra" getText={() => `${doc.name.replace(/\.(md|markdown|txt)$/i, '')}. ${doc.content}`} /></div>
             <SafeMarkdown>{doc.content}</SafeMarkdown>
         </>}</article>
     </div>;
