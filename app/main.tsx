@@ -15,13 +15,13 @@ import { SkillsPage } from './Skills';
 import { Home, ReplayDay } from './Home';
 import { AutomationsPage } from './Automations';
 import { AllProjects } from './AllProjects';
-import { TopBar, SpacesSheet, type Space } from './Spaces';
+import { TopBar, SpacesSheet, useWaiting, needsCount, waitingUrls, type Space } from './Spaces';
 import { MorningPage } from './Morning';
 import { MorningSettings } from './MorningSettings';
 import { MemoriesPage, type MemoryTab } from './Memories';
 import { Gate, LockSettings, lockNow } from './Lock';
 import { StartAtLogin, AgentSources, LocalAI, AgentsPage } from './Sources';
-import { api, message, colors, kinds, priorities, projectStatuses, taskStatuses, emptyState, ago, type Project, type Task, type Doc, type StudioState } from './model';
+import { api, message, colors, kinds, priorities, projectStatuses, taskStatuses, emptyState, ago, overdue, today, type Project, type Task, type Doc, type StudioState } from './model';
 import { AppearanceSettings } from './theme';
 import { Listen, VoicesSettings } from './Voice';
 import { cached, prefetch, remember } from './cache';
@@ -40,13 +40,14 @@ type Sync = {
     paused: boolean; interval: number; lastScan: string | null; error: string | null; outbox: string | null; reporter: string;
     autoUpdate: { enabled: boolean; time: string; lastRun: string | null; lastResult: AutoResult | null }; autoRunning?: boolean;
 };
-// Four places (docs/ARCHITECTURE.md §5): Home, Projects, Knowledge, Studio. 'Today' is the Home page's id.
-const SPACES: [Page, typeof LayoutDashboard, string, string][] = [
-    ['Today', House, 'What needs you', 'Home'], ['Replay', History, 'Day by day, charts', 'Home'],
-    ['Projects', Archive, 'All workspaces', 'Projects'], ['Morning', Sunrise, 'GitHub each morning', 'Projects'], ['Tasks', ListChecks, 'To do, all projects', 'Projects'],
-    ['Library', BookOpen, 'Your documents', 'Knowledge'], ['Memory', Brain, 'Kept and waiting', 'Knowledge'], ['Skills', Wand2, 'Claude skills', 'Knowledge'],
-    ['Automations', CalendarClock, 'What runs by itself', 'Studio'], ['AI Agents', Bot, 'What is connected', 'Studio'], ['Workspaces', Layers, 'Switch or add', 'Studio'], ['Settings', SettingsIcon, 'PIN, sources, backups', 'Studio'],
-    ['Guide', CircleHelp, 'How it works', 'Studio'], ['Developer Tools', Code, 'Files and commands', 'Studio'],
+// Every page, in the order of the Spaces panel (app/Spaces.tsx, direction B chosen 7 Dec): main = the four big tiles used
+// every day, more = the smaller rows, quiet = text links, off = reached another way (Workspaces is the + beside the
+// workspace switch, Developer Tools is in Settings; both stay in search). 'Today' is the Home page's id.
+const SPACES: [Page, typeof LayoutDashboard, Space['tier']][] = [
+    ['Today', House, 'main'], ['Morning', Sunrise, 'main'], ['Projects', Archive, 'main'], ['Tasks', ListChecks, 'main'],
+    ['Library', BookOpen, 'more'], ['Memory', Brain, 'more'], ['Skills', Wand2, 'more'], ['Replay', History, 'more'], ['Automations', CalendarClock, 'more'], ['AI Agents', Bot, 'more'],
+    ['Settings', SettingsIcon, 'quiet'], ['Guide', CircleHelp, 'quiet'],
+    ['Workspaces', Layers, 'off'], ['Developer Tools', Code, 'off'],
 ];
 const allPages: Page[] = SPACES.map(([p]) => p);
 const icons = new Map(SPACES.map(([p, Icon]) => [p, Icon]));
@@ -93,6 +94,7 @@ function App() {
     const [loading, setLoading] = useState(true);
     const [offline, setOffline] = useState('');
     const [morning, setMorning] = useState({ pending: 0, checking: false });
+    const waiting = useWaiting(workspace, spacesOpen);
     const offlineRef = useRef('');
     const active = useRef(workspace);
     const generation = useRef(0);
@@ -143,7 +145,7 @@ function App() {
     const ready = !loading && workspaces.length > 0;
     useEffect(() => {
         if (!ready) return;
-        prefetch([...visible.filter(w => w.id !== workspace).map(w => `/w/${w.id}/state`), '/all', '/all/flowcharts']);
+        prefetch([...visible.filter(w => w.id !== workspace).map(w => `/w/${w.id}/state`), '/all', '/all/flowcharts', ...waitingUrls(workspace)]);
     }, [ready]);
     // Dark or Light (Sky) look: app/theme.tsx sets data-theme; see docs/concepts/blue-glow.html and app/sky.css.
     useEffect(() => { fetch('/api/lock').then(r => r.json()).then(l => setLockable(!!l.required && !!l.configured)).catch(() => { }); }, []);
@@ -231,6 +233,22 @@ function App() {
     const recency = (p: Project) => summary.get(p.id)?.lastCommit || summary.get(p.id)?.reported || p.updated || p.created;
     const recentProjects = [...data.projects].sort((a, b) => recency(b).localeCompare(recency(a)));
     const openTasks = data.tasks.filter(t => t.status !== 'Done').length;
+    // One live line per place in Spaces: blue when only the owner can decide, red only for overdue, no number badges.
+    const spaceHint = (p: Page): Pick<Space, 'hint' | 'tone'> => {
+        const needs = needsCount(data, waiting, morning.pending);
+        const late = data.tasks.filter(t => overdue(t.due, t.status)).length;
+        const dueToday = data.tasks.filter(t => t.due === today() && !['Done', 'Complete'].includes(t.status)).length;
+        switch (p) {
+            case 'Today': return needs ? { hint: `${needs} ${needs === 1 ? 'thing needs' : 'things need'} you`, tone: 'act' } : { hint: 'All clear' };
+            case 'Morning': return morning.pending ? { hint: `${morning.pending} to decide`, tone: 'act' } : { hint: 'Nothing to decide' };
+            case 'Projects': return { hint: 'All workspaces' };
+            case 'Tasks': return late ? { hint: `${late} overdue`, tone: 'warn' } : dueToday ? { hint: `${dueToday} due today`, tone: 'act' } : { hint: openTasks ? `${openTasks} open` : 'Nothing open' };
+            case 'Memory': return waiting.memory ? { hint: String(waiting.memory) } : {};
+            case 'Skills': return waiting.proposals ? { hint: `${waiting.proposals} new` } : {};
+            case 'Automations': return waiting.asks ? { hint: `${waiting.asks} stopped`, tone: 'act' } : {};
+            default: return {};
+        }
+    };
     const glow = glowPages.includes(page);
     const back = project && page === 'Projects' ? { label: 'Back to projects', run: () => go('Projects') } : selectedDoc && page === 'Library' ? { label: 'Back to Library', run: () => go('Library') } : undefined;
 
@@ -276,18 +294,18 @@ function App() {
                         {hidden.length > 0 && <section className="card wide ws-hidden"><h3>Hidden</h3><p className="muted">Hidden workspaces keep everything. They are left out of the switcher and All Projects until you show them again.</p>
                             <div className="hidden-workspaces">{hidden.map(w => <div className="button-row" key={w.id}><b>{w.name}</b><button className="button sm" onClick={() => setHidden(w.id, false)} aria-label={`Show ${w.name} again`}>Show again</button></div>)}</div></section>}</>}
                     {page === 'AI Agents' && <><PageHead title="AI Agents" description="What is connected to Naveen Studio. It never starts an AI tool by itself." /><AgentsPage openSettings={() => go('Settings')} /></>}
-                    {page === 'Settings' && <Settings sync={sync} setSync={setSync} data={data} workspace={workspace} run={run} notify={setNotice} refresh={refresh} />}
+                    {page === 'Settings' && <Settings sync={sync} setSync={setSync} data={data} workspace={workspace} run={run} notify={setNotice} refresh={refresh} open={p => go(p)} />}
                     {page === 'Guide' && <article className="card guide"><SafeMarkdown>{guide}</SafeMarkdown></article>}
                     {page === 'Developer Tools' && <><PageHead title="Developer tools" description="Where Naveen Studio keeps its files, and the commands that run it." /><section className="card"><h3>Managed files</h3><p>Markdown lives in <code>workspaces/{workspace}/</code>; report screenshots in <code>workspaces/{workspace}/assets/</code>. Outside folders are only read: reports read linked project folders, the Skills page reads their <code>.claude/skills</code> and <code>.agents/skills</code> plus <code>~/.claude</code>, and Memory reads <code>~/.claude/projects/*/memory</code>. The one exception is Morning Pull: a folder changes only when you press Pull or Merge for it.</p><div className="command-list"><code>npm run dev</code><code>npm run build</code><code>npm test</code></div></section></>}
                 </PageBoundary>}
             </main>
         </div>
         {spacesOpen && <SpacesSheet current={page} go={id => go(id as Page)} close={() => setSpacesOpen(false)}
-            spaces={SPACES.map(([p, Icon, hint, group]): Space => ({ id: p, label: label(p), hint, Icon, group, badge: p === 'Tasks' ? openTasks : p === 'Morning' ? morning.pending : 0 }))}
-            workspaces={visible} workspace={workspace} changeWorkspace={id => { if (changeWorkspace(id)) setSpacesOpen(false); }}
+            spaces={SPACES.map(([p, Icon, tier]): Space => ({ id: p, label: label(p), Icon, tier, ...spaceHint(p) }))}
+            workspaces={visible} workspace={workspace} changeWorkspace={id => { if (changeWorkspace(id)) setSpacesOpen(false); }} manageWorkspaces={() => go('Workspaces')}
             agent={() => { setSpacesOpen(false); setAssistant(true); }} newProject={() => { setSpacesOpen(false); setForm({ kind: 'project' }); }}
             inbox={data.inbox.length} openInbox={() => { setSpacesOpen(false); setInboxOpen(true); }}
-            status={<><span className={'status-dot ' + status.cls} /> {status.text} · {workspaceName}</>} />}
+            problem={offline ? 'Can’t reach Naveen Studio. Last known numbers.' : status.cls ? status.text : undefined} stale={!!offline} />}
         {form && <ItemForm key={form.kind + ('item' in form ? form.item?.id || 'new' : 'new')} form={form} projects={data.projects} close={() => setForm(null)} save={saveForm} />}
         {inboxOpen && <InboxDialog workspace={workspace} workspaceName={workspaceName} inbox={data.inbox} projects={data.projects} close={() => setInboxOpen(false)} notify={setNotice}
             filed={async id => { await refresh(); if (id) { setInboxOpen(false); go('Projects', id); } }} />}
@@ -306,8 +324,9 @@ function App() {
             {answer && <div className="answer"><p>{answer.answer}</p><Listen workspace={workspace} who="auto" question={question} sources={answer.sources} getText={() => answer.answer} onSetup={() => { setAssistant(false); openVoices(); }} />{answer.sources.map((s: any) => <button key={s.kind + s.id} onClick={() => {
                 if (s.kind === 'document') { const d = data.documents.find(x => x.id === s.id); if (d) { openDoc(d); setAssistant(false); } }
                 else if (s.kind === 'memory') { setAssistant(false); go('Memory'); }
+                else if (s.kind === 'studio') { setAssistant(false); go('Today'); }
                 else if (s.project) { setAssistant(false); go('Projects', s.project); }
-            }}><b>{s.n ? `[${s.n}] ` : ''}{s.title}</b><p>{s.excerpt}</p><small>{({ document: 'Your document', memory: 'Kept memory', note: 'Project note', report: 'Report' } as Record<string, string>)[s.kind] || s.kind}{answer.cited?.includes(s.n) ? ' · cited' : ''}</small></button>)}</div>}
+            }}><b>{s.n ? `[${s.n}] ` : ''}{s.title}</b><p>{s.excerpt}</p><small>{({ document: 'Your document', memory: 'Kept memory', note: 'Project note', report: 'Report', studio: 'Live from your studio' } as Record<string, string>)[s.kind] || s.kind}{answer.cited?.includes(s.n) ? ' · cited' : ''}</small></button>)}</div>}
             <form className="ask-form" onSubmit={e => { e.preventDefault(); const w = workspace; setAsking(true); run(async () => { try { const r = await api(wpath + '/ask', { question }); if (active.current === w) setAnswer(r); } finally { setAsking(false); } }); }}>
                 <textarea aria-label="Ask Studio Agent" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask about your projects…" />
                 <button className="button dark" disabled={asking || !question.trim()}>{asking ? 'Thinking…' : 'Ask'}<ArrowRight size={15} /></button>
@@ -320,9 +339,9 @@ function PageHead({ title, description, action }: { title: string; description: 
     return <section className="hero compact"><h1>{title}</h1><p>{description}</p>{action}</section>;
 }
 
-function Settings({ sync, setSync, data, workspace, run, notify, refresh }: {
+function Settings({ sync, setSync, data, workspace, run, notify, refresh, open }: {
     sync: Sync; setSync: (s: Sync) => void; data: StudioState; workspace: string;
-    run: (fn: () => Promise<void>) => Promise<void>; notify: (s: string) => void; refresh: () => Promise<void>;
+    run: (fn: () => Promise<void>) => Promise<void>; notify: (s: string) => void; refresh: () => Promise<void>; open: (p: Page) => void;
 }) {
     const [autoBusy, setAutoBusy] = useState(false);
     const last = sync.autoUpdate.lastResult;
@@ -363,6 +382,8 @@ function Settings({ sync, setSync, data, workspace, run, notify, refresh }: {
             <VoicesSettings workspace={workspace} notify={notify} />
             <Backups run={run} notify={notify} />
             <AgentSources workspace={workspace} projects={data.projects} notify={notify} />
+            <section className="card"><h3>Workspaces and files</h3><p className="muted">Add, switch or hide workspaces, and see where Naveen Studio keeps its files and which commands run it.</p>
+                <div className="button-row"><button className="button" onClick={() => open('Workspaces')}><Layers size={15} /> Workspaces</button><button className="button" onClick={() => open('Developer Tools')}><Code size={15} /> Developer tools</button></div></section>
         </div></>;
 }
 

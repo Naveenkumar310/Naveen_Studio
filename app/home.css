@@ -156,20 +156,49 @@
 [data-theme=light] .h-week .on i { background: var(--s-blue); box-shadow: none; }
 [data-theme=light] .h-track:focus-visible { outline-color: var(--s-blue); }
 
-/* Spaces: the four places as small headings over two columns of compact rows (icon left, name and hint right),
-   so the whole panel, footer included, fits a 1440×900 screen and a phone without scrolling. */
-.g-space-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.g-space { grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; row-gap: 0; align-items: center; justify-items: stretch; padding: 8px 10px 8px 8px; border-radius: 16px; }
-.g-space-ic { grid-row: 1 / span 2; width: 32px; height: 32px; margin: 0; border-radius: 10px; }
-.g-space-ic svg { width: 18px; height: 18px; }
-.g-space b, .g-space small { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.g-space b { align-self: end; font-size: 14px; line-height: 17px; }
-.g-space small { align-self: start; font-size: 12px; line-height: 15px; }
-.g-space-group { grid-column: 1 / -1; margin: 8px 2px 0; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--g-muted); }
-.g-space-group:first-child { margin-top: 0; }
-.g-spaces .g-ws { margin: 12px 0 10px; }
-.g-spaces .g-spaces-foot { margin-top: 12px; }
+/* Spaces, direction B (docs/concepts/spaces-v2.html, chosen 7 Dec): the workspace switch is the header; four big
+   tiles for the places used every day, each with one live line; six compact rows; Settings and Guide as quiet
+   links; the Ask bar for Studio Agent at the bottom, where the thumb is. Light counterparts are in sky.css. */
+.g-sp-head { display: flex; align-items: center; gap: 8px; }
+.g-spaces .g-ws { flex: 1; min-width: 0; margin: 0; }
+.g-ws .g-ws-add { flex: none; width: 32px; padding: 0; display: grid; place-items: center; }
+.g-sp-problem { margin: 10px 4px 0; display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--g-muted); }
+.g-sp-problem::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; }
+.g-sp-inbox { margin-top: 12px; width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 16px; font-size: 14px; font-weight: 550; color: #fff; background: var(--g-blue); }
+.g-sp-inbox span { flex: 1; min-width: 0; text-align: left; }
+.g-sp-main { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.g-sp-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.g-sp-main.stale, .g-sp-more.stale { opacity: .55; }
+.g-sp-tile { text-align: left; background: rgba(255, 255, 255, .05); transition: background .2s, transform 120ms var(--g-ease); }
+.g-sp-tile:hover { background: rgba(255, 255, 255, .09); }
+.g-sp-tile.on { background: rgba(255, 255, 255, .13); }
+.g-sp-ic { flex: none; display: grid; place-items: center; color: #7ea6ff; background: rgba(255, 255, 255, .08); }
+.g-sp-tile.on .g-sp-ic { color: #fff; background: var(--g-blue); }
+.g-sp-big { min-height: 104px; padding: 12px; border-radius: 22px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.g-sp-big .g-sp-ic { width: 36px; height: 36px; border-radius: 12px; }
+.g-sp-txt { display: grid; min-width: 0; max-width: 100%; }
+.g-sp-txt b { font-size: 16px; line-height: 20px; font-weight: 600; letter-spacing: -.01em; }
+.g-sp-txt small { font-size: 13px; line-height: 17px; color: var(--g-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.g-sp-mini { height: 46px; padding: 0 10px 0 8px; border-radius: 15px; display: flex; align-items: center; gap: 10px; }
+.g-sp-mini .g-sp-ic { width: 30px; height: 30px; border-radius: 9px; }
+.g-sp-mini b { min-width: 0; font-size: 14px; font-weight: 550; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.g-sp-mini em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--g-muted); }
+.g-sp-dot { flex: none; margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: #8fb0ff; }
+.g-sp-dot.tone-warn { background: var(--critical); }
+.g-spaces .tone-act { color: #8fb0ff; font-weight: 550; }
+.g-spaces .tone-warn { color: var(--critical); font-weight: 550; }
+.g-space-group { margin: 14px 4px 6px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--g-muted); }
+.g-sp-quiet { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 2px; }
+.g-sp-link { height: 34px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--g-muted); transition: background .2s, color .2s; }
+.g-sp-link:hover, .g-sp-link.on { color: #fff; background: rgba(255, 255, 255, .07); }
+.g-sp-ask { margin-top: 12px; display: flex; gap: 8px; }
+.g-sp-askbar { flex: 1; min-width: 0; height: 50px; padding: 0 16px; border-radius: 999px; display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--g-muted); background: rgba(255, 255, 255, .08); transition: background .2s, transform 120ms var(--g-ease); }
+.g-sp-askbar:hover { background: rgba(255, 255, 255, .12); }
+.g-sp-askbar svg { flex: none; color: #7ea6ff; }
+.g-sp-new { flex: none; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--g-blue); transition: transform 120ms var(--g-ease); }
+:is(.g-sp-tile, .g-sp-askbar, .g-sp-new, .g-sp-inbox, .g-ws-add):active { transform: scale(.96); }
 @media (min-width: 900px) { .g-spaces { width: 500px; } }
-@media (max-width: 520px) { .g-space { column-gap: 8px; padding-right: 6px; } .g-space b { font-size: 13px; } }
+@media (max-width: 520px) { .g-sp-big { min-height: 96px; } }
+@media (prefers-reduced-motion: reduce) { :is(.g-sp-tile, .g-sp-askbar, .g-sp-new, .g-sp-inbox, .g-ws-add):active { transform: none; } }
 .h-story { margin: 12px 0 4px; }
 .h-story p { margin: 0; padding: 12px 14px; border-radius: 16px; font-size: 15px; line-height: 22px; background: var(--fill); }

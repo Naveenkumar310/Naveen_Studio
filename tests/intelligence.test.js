@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { createStudio } from '../server/app.js';
-import { governor, ollama, DONT_KNOW, cleanSource, supported } from '../server/intelligence.js';
+import { governor, ollama, DONT_KNOW, cleanSource, supported, citesIn, attribute, tidy } from '../server/intelligence.js';
 
 /** A model that answers what the test tells it to, and remembers what it was asked. */
 function fakeModel(reply = () => 'Blue is the one accent colour [1].') {
@@ -203,4 +203,33 @@ test('orders hidden in found text are left out, and an answer must be backed by 
     assert.equal(supported('Which accent colour does the Lantern site use?', [lantern]), true);
     assert.equal(supported('Where is the morning check hosted?', [lantern]), false, 'a fact borrowed from another project does not count');
     assert.equal(supported('Which font do the pages use?', [{ title: 'Fonts', text: 'All pages use Google Sans Flex.' }]), true, 'the title counts too');
+});
+
+test('a question about the work gets the studio today as source [1]; another workspace never reaches it', async t => {
+    const llm = fakeModel(req => req.user.includes('Overdue: 1') ? 'One task is overdue: Ship the menu.' : DONT_KNOW);
+    const { request, db } = await server(t, { llm });
+    const at = new Date().toISOString();
+    db.prepare("INSERT INTO projects(id,workspace,name,description,status,created) VALUES('p','personal','Bakery Site','','In progress',?)").run(at);
+    db.prepare("INSERT INTO projects(id,workspace,name,description,status,created) VALUES('q','professional','Work Portal','','In progress',?)").run(at);
+    db.prepare("INSERT INTO tasks(id,workspace,project,title,status,priority,due,created,updated) VALUES('t1','personal','p','Ship the menu','To do','High','2020-01-01',?,?)").run(at, at);
+    db.prepare("INSERT INTO tasks(id,workspace,project,title,status,priority,due,created,updated) VALUES('t2','professional','q','Secret work task','To do','High','2020-01-01',?,?)").run(at, at);
+    const r = (await request('POST', '/api/w/personal/ask', { question: 'Is anything overdue?' })).body;
+    assert.equal(r.sources[0].kind, 'studio');
+    assert.match(llm.calls[0].user, /Overdue: 1/);
+    assert.ok(!llm.calls[0].user.includes('Secret work task'), 'Work tasks never reach a Personal question');
+    assert.equal(r.grounded, true, 'a right answer without [n] still counts when every sentence is in the source');
+    assert.deepEqual(r.cited, [1]);
+    const off = (await request('POST', '/api/w/personal/ask', { question: 'What is the capital of France?' })).body;
+    assert.deepEqual(off.sources, []);
+    assert.equal(llm.calls.length, 1, 'a question about something else still wakes no model');
+});
+
+test('citations as a small model writes them, and the sentence-by-sentence check', () => {
+    assert.deepEqual(citesIn('A [source 1]. B [1, 3]. C [2 and 4]. D [Source: 5].'), [1, 1, 3, 2, 4, 5]);
+    const src = [{ n: 1, title: 'Your studio today', text: 'Open tasks, not done yet: 22. Overdue: 0 (no task is overdue).' }];
+    assert.deepEqual(attribute('You have 22 open tasks. No task is overdue.', src), [1]);
+    assert.deepEqual(attribute('You have 23 open tasks.', src), [], 'a number the source does not hold');
+    assert.deepEqual(attribute('The launch party is on Friday.', src), [], 'words the source does not hold');
+    assert.deepEqual(attribute('You have 22 open tasks. The sources do not say when they are due.', src), [1], '"the sources do not say" needs no source');
+    assert.equal(tidy('Done [Naveen Studio: In progress] [1]'), 'Done [1]');
 });

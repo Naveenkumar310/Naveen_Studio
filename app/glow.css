@@ -24,7 +24,7 @@ body { background: #000; }
     transition: transform 120ms var(--g-ease), background-color .2s;
 }
 .g-circle:hover { background: rgba(255, 255, 255, .13); }
-.g-circle:active, .g-cta:active, .g-chip:active, .g-key:active, .g-space:active { transform: scale(.96); }
+.g-circle:active, .g-cta:active, .g-chip:active, .g-key:active { transform: scale(.96); }
 .g-circle.lg { width: 64px; height: 64px; }
 .g-circle.sm { width: 38px; height: 38px; }
 .g-circle-spacer { width: 48px; flex: none; }
@@ -146,22 +146,9 @@ body { background: #000; }
 }
 @keyframes g-sheet-in { from { transform: translateY(24px) scale(.97); opacity: 0; } }
 @keyframes g-fade-in { from { opacity: 0; } }
-.g-spaces-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 0 4px; }
-.g-spaces-head h2 { font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -.02em; }
-.g-spaces-head p { margin-top: 4px; font-size: 13px; color: var(--g-muted); display: flex; align-items: center; gap: 6px; }
 .g-ws { display: flex; gap: 6px; margin: 16px 0 14px; overflow-x: auto; scrollbar-width: none; padding: 0 2px; }
 .g-ws button { height: 32px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; white-space: nowrap; color: rgba(255, 255, 255, .75); background: rgba(255, 255, 255, .07); }
 .g-ws button.on { background: #fff; color: #000; }
-.g-space-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.g-space { display: grid; justify-items: start; gap: 2px; padding: 12px; border-radius: 20px; text-align: left; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .06); transition: background .2s, transform 120ms var(--g-ease); }
-.g-space:hover { background: rgba(255, 255, 255, .09); }
-.g-space.on { background: rgba(255, 255, 255, .14); }
-.g-space-ic { position: relative; width: 38px; height: 38px; margin-bottom: 8px; border-radius: 12px; display: grid; place-items: center; color: #7ea6ff; background: rgba(255, 255, 255, .08); }
-.g-space.on .g-space-ic { background: var(--g-blue); color: #fff; box-shadow: 0 6px 18px -4px rgba(47, 109, 255, .7); }
-.g-space-ic em { position: absolute; top: -5px; right: -7px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; font-style: normal; font-weight: 650; line-height: 18px; text-align: center; background: var(--g-blue); color: #fff; box-shadow: 0 0 0 2px #1a1a1c; }
-.g-space b { font-size: 14px; line-height: 18px; font-weight: 550; }
-.g-space small { font-size: 12px; line-height: 15px; color: var(--g-muted); }
-.g-spaces-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
 /* ---------- Today ---------- */
 .g-today { position: relative; height: 100svh; min-height: 600px; overflow: hidden; background: #000; touch-action: pan-y; }

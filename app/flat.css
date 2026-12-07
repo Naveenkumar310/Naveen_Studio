@@ -15,7 +15,7 @@ html[data-theme=light] {
 
 /* small things: chips, tags, pills, buttons, round buttons, segmented controls, fields, icon tiles */
 html[data-theme] :is(.chip, .g-chip, .g-tag, .g-fchip, .g-ws-tag, .g-badge, .link-chip, .tree-count, .folder-chips button, .folder-badges .skill-icon,
-    .g-circle, .g-pill-act, .g-key, .g-lockb, .g-seg, .g-views, .g-search, .g-select, .g-track, .g-space, .g-space-ic em, .g-goal, .g-story, .g-info,
+    .g-circle, .g-pill-act, .g-key, .g-lockb, .g-seg, .g-views, .g-search, .g-select, .g-track, .g-ws-add, .g-goal, .g-story, .g-info,
     .g-projects-bar, .h-pill, .button, .segmented, .app-icon, .skill-icon, .fa-sticker, .mem-search, .g-cta) {
     box-shadow: none !important; border-color: transparent !important;
 }

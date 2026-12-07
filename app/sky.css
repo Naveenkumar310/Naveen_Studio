@@ -44,7 +44,6 @@
 [data-theme=light] .studio:has(.g-phero, .g-mhero) .g-top.scrolled .g-dot-badge { background: #2f6dff; box-shadow: 0 0 0 2px #fff; }
 [data-theme=light] .g-dot-badge { box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(47, 109, 255, .6); }
 [data-theme=light] .g-top.over .g-dot-badge { background: #fff; box-shadow: 0 0 0 2px #2a5cd6, 0 0 10px rgba(255, 255, 255, .85); }
-.g-spaces-tools { display: flex; gap: 8px; }
 @media (max-width: 699px) { .g-theme-top { display: none !important; } }
 
 /* ---------- shared pieces on the sky ---------- */
@@ -105,12 +104,19 @@
 [data-theme=light] .g-spaces .g-chip.need { color: #fff; background: #2f6dff; }
 [data-theme=light] .g-ws button { color: var(--s-ink-2); background: rgba(11, 26, 58, .05); }
 [data-theme=light] .g-ws button.on { color: #fff; background: var(--s-ink); }
-[data-theme=light] .g-space { background: rgba(255, 255, 255, .7); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .06), 0 1px 2px rgba(16, 48, 140, .05); }
-[data-theme=light] .g-space:hover { background: #fff; }
-[data-theme=light] .g-space.on { background: #fff; box-shadow: inset 0 0 0 1px rgba(47, 109, 255, .45); }
-[data-theme=light] .g-space-ic { color: var(--s-blue); background: rgba(47, 109, 255, .1); }
-[data-theme=light] .g-space.on .g-space-ic { color: #fff; background: #2f6dff; }
-[data-theme=light] .g-space-ic em { box-shadow: 0 0 0 2px #f6f9ff; }
+[data-theme=light] .g-sp-tile { background: #fff; box-shadow: 0 1px 2px rgba(16, 48, 140, .06); }
+[data-theme=light] .g-sp-tile:hover { background: #fff; box-shadow: 0 1px 2px rgba(16, 48, 140, .06), 0 10px 24px -16px rgba(16, 48, 140, .35); }
+[data-theme=light] .g-sp-tile.on { background: rgba(47, 109, 255, .1); box-shadow: none; }
+[data-theme=light] .g-sp-ic { color: var(--s-blue); background: rgba(47, 109, 255, .1); }
+[data-theme=light] .g-sp-tile.on .g-sp-ic { color: #fff; background: var(--s-blue); }
+[data-theme=light] .g-spaces .tone-act { color: var(--s-blue); }
+[data-theme=light] .g-sp-dot.tone-act { background: var(--s-blue); }
+[data-theme=light] .g-sp-inbox, [data-theme=light] .g-sp-new { color: #fff; background: var(--s-blue); }
+[data-theme=light] .g-sp-link { color: var(--s-ink-2); }
+[data-theme=light] .g-sp-link:hover, [data-theme=light] .g-sp-link.on { color: var(--s-ink); background: rgba(11, 26, 58, .06); }
+[data-theme=light] .g-sp-askbar { color: var(--s-ink-2); background: rgba(11, 26, 58, .06); }
+[data-theme=light] .g-sp-askbar:hover { background: rgba(11, 26, 58, .09); }
+[data-theme=light] .g-sp-askbar svg { color: var(--s-blue); }
 
 /* ---------- Projects: the fan, filters and views ---------- */
 [data-theme=light] :is(.g-projects, .g-all) { background: var(--s-deep); }
