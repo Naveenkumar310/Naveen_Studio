@@ -4,6 +4,8 @@ import { Deck, stateLine } from './Deck';
 import { Orb } from './glow/parts';
 import { DocReader, FlowGrid, FlowViewer } from './Flowcharts';
 import { api, ago, asset, kindOf, message, type AllDoc, type AllState, type AllUpdate, type DrawerSummary, type Flowchart, type Project } from './model';
+import { cached, fetchCached, prefetch } from './cache';
+import { Pending } from './Pending';
 
 // All Projects: every workspace in one place. Filters (workspace, status, type, search, sort) are remembered.
 // Views: Cards (the fan), Grid, Updates (every report, newest first), Flowcharts (live from project folders)
@@ -25,13 +27,31 @@ const dayLabel = (iso: string) => {
 };
 const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
+// One row per project per day: a project with several linked folders, or several reports in a day, used to
+// fill the list with the same name again and again. Items arrive newest first, so a row sits at its newest report.
+type UpdateRow = { project: string; workspace: string; items: AllUpdate[] };
+function groupUpdates(items: AllUpdate[]): [string, UpdateRow[]][] {
+    const days: [string, UpdateRow[]][] = [];
+    for (const u of items) {
+        const d = dayLabel(u.created);
+        let day = days[days.length - 1];
+        if (!day || day[0] !== d) days.push(day = [d, []]);
+        let row = day[1].find(r => r.project === u.project);
+        if (!row) day[1].push(row = { project: u.project, workspace: u.workspace, items: [] });
+        row.items.push(u);
+    }
+    return days;
+}
+const rowCount = (items: AllUpdate[]) => new Set(items.map(u => `${u.project}|${new Date(u.created).toDateString()}`)).size;
+
 export function AllProjects({ stamp, open, create, inbox, openInbox, notify }: {
     stamp: string; open: (workspace: string, id: string) => void; create: () => void; inbox: number; openInbox: () => void; notify: (s: string) => void;
 }) {
-    const [all, setAll] = useState<AllState | null>(null);
+    // Start from the last answers (fetched ahead after login, or from the last visit) and refresh quietly.
+    const [all, setAll] = useState<AllState | null>(() => cached<AllState>('/all') || null);
     const [error, setError] = useState('');
-    const [flows, setFlows] = useState<Flowchart[] | null>(null);
-    const [docs, setDocs] = useState<AllDoc[] | null>(null);
+    const [flows, setFlows] = useState<Flowchart[] | null>(() => cached<Flowchart[]>('/all/flowcharts') || null);
+    const [docs, setDocs] = useState<AllDoc[] | null>(() => cached<AllDoc[]>('/all/docs') || null);
     const [f, setF] = useState<Filters>(() => read('all-filters', { ws: 'all', status: 'All', kind: 'All', q: '', sort: 'Latest' } as Filters));
     const [view, setView] = useState<View>(() => (read('all-view', { v: 'cards' as View })).v);
     const [updating, setUpdating] = useState(false);
@@ -41,11 +61,19 @@ export function AllProjects({ stamp, open, create, inbox, openInbox, notify }: {
     const set = (patch: Partial<Filters>) => setF(x => { const n = { ...x, ...patch }; save('all-filters', n); return n; });
     const pick = (v: View) => { setView(v); save('all-view', { v }); };
 
-    const load = () => api('/all').then(a => { setAll(a); setError(''); }).catch(e => setError(message(e)));
-    const loadFlows = () => api('/all/flowcharts').then(setFlows).catch(() => setFlows([]));
-    const loadDocs = () => api('/all/docs').then(setDocs).catch(() => setDocs([]));
-    useEffect(() => { load(); loadFlows(); }, [stamp]);
-    useEffect(() => { if (view === 'docs' && !docs) loadDocs(); }, [view]);
+    const load = () => fetchCached<AllState>('/all').then(a => { setAll(a); setError(''); }).catch(e => setError(message(e)));
+    const loadFlows = () => fetchCached<Flowchart[]>('/all/flowcharts').then(setFlows).catch(() => setFlows(f => f || []));
+    const loadDocs = () => fetchCached<AllDoc[]>('/all/docs').then(setDocs).catch(() => setDocs(d => d || []));
+    useEffect(() => { load(); loadFlows(); if (docs) loadDocs(); }, [stamp]);
+    useEffect(() => { if (view === 'docs' && !docs) { const known = cached<AllDoc[]>('/all/docs'); if (known) setDocs(known); loadDocs(); } }, [view]);
+    // The notes list is small once compressed (about 30 KB), so fetch it while the page is idle: Documents then opens at once.
+    useEffect(() => { if (all && !docs) prefetch(['/all/docs']); }, [!!all]);
+    // Pointing at a project (or at the Documents tab) fetches what opening it needs, so it opens without waiting.
+    const warm = (e: { target: EventTarget }) => {
+        const el = (e.target as HTMLElement).closest?.('[data-project]') as HTMLElement | null;
+        if (el?.dataset.project) { const ws = el.dataset.ws || 'personal'; prefetch([`/w/${ws}/state`, `/w/${ws}/projects/${el.dataset.project}/drawer`, `/w/${ws}/projects/${el.dataset.project}/flowcharts`]); }
+        else if ((e.target as HTMLElement).closest?.('[data-warm=docs]')) prefetch(['/all/docs']);
+    };
     useEffect(() => { if (!error) return; const t = setTimeout(load, 3000); return () => clearTimeout(t); }, [error]);
 
     const wsName = useMemo(() => new Map((all?.workspaces || []).map(w => [w.id, w.name.replace(/ Workspace$/, '')])), [all]);
@@ -66,7 +94,7 @@ export function AllProjects({ stamp, open, create, inbox, openInbox, notify }: {
     const byId = useMemo(() => new Map((all?.projects || []).map(p => [p.id, p])), [all]);
     const notes = useMemo(() => { const m = new Map<string, string>(); for (const u of all?.updates || []) if (u.summary && !m.has(u.project)) m.set(u.project, firstLine(u.summary)); return m; }, [all]);
     const flowCount = useMemo(() => { const m = new Map<string, number>(); for (const x of flows || []) m.set(x.project, (m.get(x.project) || 0) + 1); return m; }, [flows]);
-    const updatesFor = (id: string) => (all?.updates || []).filter(u => u.project === id).length;
+    const updatesFor = (id: string) => rowCount((all?.updates || []).filter(u => u.project === id));
     const counts = (p: Project) => [plural(updatesFor(p.id), 'update'), plural(all?.docs[p.id] || 0, 'document'), plural(flowCount.get(p.id) || 0, 'flowchart'), all?.tasks[p.id] ? plural(all.tasks[p.id], 'open task') : ''].filter(Boolean).join(' · ');
     const go = (p: { workspace?: string; id: string }) => open(p.workspace || 'personal', p.id);
 
@@ -74,7 +102,7 @@ export function AllProjects({ stamp, open, create, inbox, openInbox, notify }: {
     const updates = (all?.updates || []).filter(u => shown.has(u.project) && (!q || `${u.summary} ${byId.get(u.project)?.name || ''} ${u.commits.map(c => c.subject).join(' ')}`.toLowerCase().includes(q) || byId.get(u.project)?.name.toLowerCase().includes(q)));
     const flowItems = (flows || []).filter(x => shown.has(x.project) || (q && x.name.toLowerCase().includes(q) && (f.ws === 'all' || x.workspace === f.ws)));
     const docItems = (docs || []).filter(d => shown.has(d.project) || (q && d.name.toLowerCase().includes(q) && (f.ws === 'all' || d.workspace === f.ws)));
-    const week = (all?.updates || []).filter(u => Date.now() - Date.parse(u.created) < 7 * 864e5).length;
+    const week = rowCount((all?.updates || []).filter(u => Date.now() - Date.parse(u.created) < 7 * 864e5));
     const usedWs = (all?.workspaces || []).map(w => ({ ...w, n: all!.projects.filter(p => p.workspace === w.id).length })).filter(w => w.n > 0);
     const filtered = f.ws !== 'all' || f.status !== 'All' || f.kind !== 'All' || !!f.q;
 
@@ -89,10 +117,10 @@ export function AllProjects({ stamp, open, create, inbox, openInbox, notify }: {
         finally { setUpdating(false); }
     }
 
-    if (!all) return <div className="g-all"><div className="g-haze" aria-hidden="true" /><div className="g-all-loading">{error ? <>Couldn’t load your projects. Retrying… <small>{error}</small></> : <><RefreshCw size={18} className="spin" /> Loading every workspace…</>}</div></div>;
-    const views: [View, string, typeof Rows3, number][] = [['cards', 'Cards', Rows3, projects.length], ['grid', 'Grid', LayoutGrid, projects.length], ['updates', 'Updates', History, updates.length], ['flowcharts', 'Flowcharts', Workflow, flowItems.length], ['docs', 'Documents', FileText, docs ? docItems.length : projects.reduce((n, p) => n + (all.docs[p.id] || 0), 0)]];
+    if (!all) return <div className="g-all"><div className="g-haze" aria-hidden="true" />{error ? <div className="g-all-loading">Couldn’t load your projects. Retrying… <small>{error}</small></div> : <Pending />}</div>;
+    const views: [View, string, typeof Rows3, number][] = [['cards', 'Cards', Rows3, projects.length], ['grid', 'Grid', LayoutGrid, projects.length], ['updates', 'Updates', History, rowCount(updates)], ['flowcharts', 'Flowcharts', Workflow, flowItems.length], ['docs', 'Documents', FileText, docs ? docItems.length : projects.reduce((n, p) => n + (all.docs[p.id] || 0), 0)]];
 
-    return <div className="g-all">
+    return <div className="g-all" onPointerOver={warm} onFocus={warm}>
         <div className="g-haze" aria-hidden="true" />
         <header className="g-all-head">
             <div>
@@ -125,25 +153,25 @@ export function AllProjects({ stamp, open, create, inbox, openInbox, notify }: {
             </div>}
         </div>
 
-        <nav className="g-views" role="tablist" aria-label="View">{views.map(([v, name, Icon, n]) => <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => pick(v)}><Icon size={15} /> {name}<em>{n}</em></button>)}</nav>
+        <nav className="g-views" role="tablist" aria-label="View">{views.map(([v, name, Icon, n]) => <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} data-warm={v} onClick={() => pick(v)}><Icon size={15} /> {name}<em>{n}</em></button>)}</nav>
 
         {!projects.length && view !== 'flowcharts' && view !== 'docs' ? <div className="g-empty"><p className="g-sub">No project matches these filters.</p><button className="g-chip" onClick={() => set({ ws: 'all', status: 'All', kind: 'All', q: '' })}>Clear filters</button></div>
             : view === 'cards' ? <Deck projects={projects} summary={summary} notes={notes} label={label} counts={counts} open={go} />
                 : view === 'grid' ? <div className="g-pgrid">{projects.map(p => <ProjectTile key={p.id} p={p} s={summary.get(p.id)} label={label(p)} counts={counts(p)} open={() => go(p)} />)}</div>
                     : view === 'updates' ? <Updates items={updates} name={id => byId.get(id)?.name || 'Project'} kind={id => { const p = byId.get(id); return p ? kindOf(p, summary.get(id)) : 'Other'; }} label={u => wsName.get(u.workspace) || ''} open={u => go({ workspace: u.workspace, id: u.project })} />
-                        : view === 'flowcharts' ? (flows === null ? <div className="g-all-loading"><RefreshCw size={18} className="spin" /> Looking through project folders…</div>
+                        : view === 'flowcharts' ? (flows === null ? <Pending />
                             : flowItems.length ? <div className="g-wrap-in"><FlowGrid items={flowItems} projectName={x => `${byId.get(x.project)?.name || ''} · ${wsName.get(x.workspace) || ''}`} open={setFlow} /></div>
                                 : <div className="g-empty"><p className="g-sub">No flowcharts in these projects. A page or picture counts when its name says flow, flowchart, workflow or diagram.</p></div>)
                             : <Documents items={docItems} loading={!docs} name={id => byId.get(id)?.name || 'Project'} label={d => wsName.get(d.workspace) || ''} open={setDoc} />}
 
         {flow && <FlowViewer item={flow} title={`${byId.get(flow.project)?.name || ''} · ${wsName.get(flow.workspace) || ''}`} close={() => setFlow(null)} />}
-        {doc && <DocReader workspace={doc.workspace} id={doc.id} title={`${byId.get(doc.project)?.name || ''} · ${doc.folder || wsName.get(doc.workspace) || ''}`} close={() => setDoc(null)} />}
+        {doc && <DocReader workspace={doc.workspace} id={doc.id} name={doc.name} title={`${byId.get(doc.project)?.name || ''} · ${doc.folder || wsName.get(doc.workspace) || ''}`} close={() => setDoc(null)} />}
     </div>;
 }
 
 function ProjectTile({ p, s, label, counts, open }: { p: Project; s?: DrawerSummary; label: string; counts: string; open: () => void }) {
-    return <button className="g-ptile" onClick={open} aria-label={`Open project ${p.name}`}>
-        <span className="g-ptile-visual">{s?.screenshot ? <img src={asset(p.workspace || 'personal', s.screenshot)} alt="" loading="lazy" /> : <Orb name={p.name} kind={kindOf(p, s)} size={72} />}<span className="g-ws-tag">{label}</span></span>
+    return <button className="g-ptile" onClick={open} aria-label={`Open project ${p.name}`} data-project={p.id} data-ws={p.workspace}>
+        <span className="g-ptile-visual">{s?.screenshot ? <img src={asset(p.workspace || 'personal', s.screenshot)} alt="" loading="lazy" decoding="async" fetchPriority="low" /> : <Orb name={p.name} kind={kindOf(p, s)} size={72} />}<span className="g-ws-tag">{label}</span></span>
         <span className="g-ptile-body"><b>{p.name}</b><small>{stateLine(p, s)}{s ? ` · ${ago(s.lastCommit || s.reported)}` : ''}</small><small className="c">{counts}</small></span>
     </button>;
 }
@@ -151,24 +179,40 @@ function ProjectTile({ p, s, label, counts, open }: { p: Project; s?: DrawerSumm
 function Updates({ items, name, kind, label, open }: { items: AllUpdate[]; name: (id: string) => string; kind: (id: string) => string; label: (u: AllUpdate) => string; open: (u: AllUpdate) => void }) {
     const [limit, setLimit] = useState(60);
     if (!items.length) return <div className="g-empty"><p className="g-sub">No updates in the last four months for these projects.</p></div>;
-    const days: [string, AllUpdate[]][] = [];
-    for (const u of items.slice(0, limit)) { const d = dayLabel(u.created); const last = days[days.length - 1]; if (last && last[0] === d) last[1].push(u); else days.push([d, [u]]); }
+    const days = groupUpdates(items.slice(0, limit));
     return <div className="g-updates">
-        {days.map(([d, list]) => <section key={d}><h3>{d}</h3>{list.map(u => <button key={u.id} className="g-upd" onClick={() => open(u)}>
-            <Orb name={name(u.project)} kind={kind(u.project)} size={40} />
-            <span className="g-upd-main">
-                <span className="g-upd-top"><b>{name(u.project)}</b><span className="g-ws-pill">{label(u)}</span>{u.version && <span className="g-ws-pill">{/^\d/.test(u.version) ? 'v' + u.version : u.version}</span>}<small>{clock(u.created)}{u.folder ? ` · ${u.folder}` : ''}</small></span>
-                {u.summary ? <span className="g-upd-text">{u.summary.replace(/[#*_`>]/g, '')}</span> : null}
-                {!!u.commitCount && <span className="g-upd-commits"><GitCommitHorizontal size={14} /> {plural(u.commitCount, 'commit')}{u.commits[0] ? `: ${u.commits.slice(0, 3).map(c => c.subject).join(' · ')}` : ''}</span>}
-                {(u.unpushed ?? 0) > 0 || u.dirty > 0 ? <span className="g-upd-git">{[(u.unpushed ?? 0) > 0 ? `${u.unpushed} to push` : '', u.dirty > 0 ? `${u.dirty} not committed` : ''].filter(Boolean).join(' · ')}</span> : null}
-            </span>
-        </button>)}</section>)}
+        {days.map(([d, rows]) => <section key={d}><h3>{d}</h3>{rows.map(r => <UpdateRowView key={r.items[0].id} row={r} name={name(r.project)} kind={kind(r.project)} label={label(r.items[0])} open={() => open(r.items[0])} />)}</section>)}
         {items.length > limit && <button className="g-chip more" onClick={() => setLimit(l => l + 60)}>Show older updates</button>}
     </div>;
 }
 
+function UpdateRowView({ row, name, kind, label, open }: { row: UpdateRow; name: string; kind: string; label: string; open: () => void }) {
+    const [u] = row.items, last = row.items[row.items.length - 1];
+    // Per folder: the newest report says what is unpushed or uncommitted; commits are counted once per folder.
+    const folders = [...new Set(row.items.map(x => x.folder).filter(Boolean))];
+    const newest = new Map<string, AllUpdate>(), commits = new Map<string, number>();
+    for (const x of row.items) { if (!newest.has(x.folder)) newest.set(x.folder, x); commits.set(x.folder, Math.max(commits.get(x.folder) || 0, x.commitCount)); }
+    const commitCount = [...commits.values()].reduce((a, b) => a + b, 0);
+    const subjects = [...new Set(row.items.flatMap(x => x.commits.map(c => c.subject)))].slice(0, 3);
+    const unpushed = [...newest.values()].reduce((a, x) => a + (x.unpushed ?? 0), 0), dirty = [...newest.values()].reduce((a, x) => a + x.dirty, 0);
+    const summaries = [...new Set(row.items.map(x => x.summary.replace(/[#*_`>]/g, '').trim()).filter(Boolean))];
+    const version = row.items.find(x => x.version)?.version;
+    const more = row.items.length - 1;
+    return <button className="g-upd" onClick={open} data-project={row.project} data-ws={row.workspace}>
+        <Orb name={name} kind={kind} size={40} />
+        <span className="g-upd-main">
+            <span className="g-upd-top"><b>{name}</b><span className="g-ws-pill">{label}</span>{version && <span className="g-ws-pill">{/^\d/.test(version) ? 'v' + version : version}</span>}
+                <small>{more ? `${clock(last.created)} – ${clock(u.created)}` : clock(u.created)}{folders.length ? ` · ${folders.length > 2 ? plural(folders.length, 'folder') : folders.join(', ')}` : ''}</small></span>
+            {summaries[0] ? <span className="g-upd-text">{summaries[0]}</span> : null}
+            {!!commitCount && <span className="g-upd-commits"><GitCommitHorizontal size={14} /> {plural(commitCount, 'commit')}{subjects.length ? `: ${subjects.join(' · ')}` : ''}</span>}
+            {unpushed > 0 || dirty > 0 ? <span className="g-upd-git">{[unpushed > 0 ? `${unpushed} to push` : '', dirty > 0 ? `${dirty} not committed` : ''].filter(Boolean).join(' · ')}</span> : null}
+            {more > 0 && <span className="g-upd-more">{plural(row.items.length, 'report')} this day{summaries.length > 1 ? ` · ${plural(summaries.length - 1, 'more note')}` : ''} · open the project for all of them</span>}
+        </span>
+    </button>;
+}
+
 function Documents({ items, loading, name, label, open }: { items: AllDoc[]; loading: boolean; name: (id: string) => string; label: (d: AllDoc) => string; open: (d: AllDoc) => void }) {
-    if (loading) return <div className="g-all-loading"><RefreshCw size={18} className="spin" /> Loading documents…</div>;
+    if (loading) return <Pending />;
     if (!items.length) return <div className="g-empty"><p className="g-sub">No documents for these projects yet. Reports copy every note (Markdown) from the project folders.</p></div>;
     const groups = new Map<string, AllDoc[]>();
     for (const d of items) groups.set(d.project, [...(groups.get(d.project) || []), d]);

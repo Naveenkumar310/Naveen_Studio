@@ -24,6 +24,8 @@ import { StartAtLogin, AgentSources, LocalAI, AgentsPage } from './Sources';
 import { api, message, colors, kinds, priorities, projectStatuses, taskStatuses, emptyState, ago, type Project, type Task, type Doc, type StudioState } from './model';
 import { AppearanceSettings } from './theme';
 import { Listen, VoicesSettings } from './Voice';
+import { cached, prefetch, remember } from './cache';
+import { Pending } from './Pending';
 import './style.css';
 import './glow.css';
 import './sky.css';
@@ -104,6 +106,7 @@ function App() {
         const version = ++generation.current;
         const [state, health, mp] = await Promise.all([api(wpath + '/state'), api('/sync'), api('/morning/summary')]);
         setMorning(mp);
+        remember(wpath + '/state', state);
         if (active.current !== workspace || generation.current !== version) return;
         setData({ ...emptyState, ...state }); setSync(health); setLoading(false);
     };
@@ -123,8 +126,8 @@ function App() {
         setRecent(readRecent(workspace));
         const tick = async () => {
             try {
-                if (!workspaces.length) setWorkspaces(await api('/workspaces'));
-                await refresh();
+                // The workspace list and the workspace's data are asked for together, not one after the other.
+                await Promise.all([workspaces.length ? null : api('/workspaces').then(setWorkspaces), refresh()]);
                 offlineRef.current = ''; if (alive) setOffline('');
             } catch (e) {
                 offlineRef.current = message(e); if (alive) setOffline(message(e));
@@ -135,6 +138,13 @@ function App() {
         return () => { alive = false; clearTimeout(timer); };
     }, [workspace]);
     const retryNow = () => run(async () => { if (!workspaces.length) setWorkspaces(await api('/workspaces')); await refresh(); offlineRef.current = ''; setOffline(''); });
+    // Once the first page is up, fetch what is opened next while the browser is idle: the other workspaces
+    // (most projects open in another workspace from All Projects) and All Projects itself (app/cache.ts).
+    const ready = !loading && workspaces.length > 0;
+    useEffect(() => {
+        if (!ready) return;
+        prefetch([...visible.filter(w => w.id !== workspace).map(w => `/w/${w.id}/state`), '/all', '/all/flowcharts']);
+    }, [ready]);
     // Dark or Light (Sky) look: app/theme.tsx sets data-theme; see docs/concepts/blue-glow.html and app/sky.css.
     useEffect(() => { fetch('/api/lock').then(r => r.json()).then(l => setLockable(!!l.required && !!l.configured)).catch(() => { }); }, []);
     useEffect(() => {
@@ -164,8 +174,10 @@ function App() {
     function changeWorkspace(id: string) {
         if (id === workspace || !leave()) return false;
         active.current = id; generation.current++;
-        setWorkspace(id); setData(emptyState); setSelectedId(null); setSelectedDoc(null); setForm(null); setInboxOpen(false);
-        setQuestion(''); setAnswer(null); setFound([]); setQuery(''); setLoading(true);
+        // Show the workspace's last known data at once (fetched ahead after login) while it refreshes.
+        const known = cached<StudioState>(`/w/${id}/state`);
+        setWorkspace(id); setData(known ? { ...emptyState, ...known } : emptyState); setSelectedId(null); setSelectedDoc(null); setForm(null); setInboxOpen(false);
+        setQuestion(''); setAnswer(null); setFound([]); setQuery(''); setLoading(!known);
         return true;
     }
     function go(p: Page, projectId: string | null = null) {
@@ -231,7 +243,7 @@ function App() {
                 {offline && !loading && <div className="notice offline" role="status"><span>Lost the connection to Naveen Studio’s local service. Showing the last loaded data and retrying every few seconds.</span><button className="button" onClick={retryNow}>Retry now</button></div>}
                 {loading ? (offline
                     ? <div className="page-error" role="alert"><h2>Naveen Studio’s local service isn’t answering</h2><p className="muted">It may be starting or restarting. Retrying every few seconds. If this stays, open <b>Start Naveen Studio.command</b> and keep its Terminal window open.</p><p className="muted fine">{offline}</p><div className="button-row"><button className="button dark" onClick={retryNow}>Retry now</button></div></div>
-                    : <div className="loading"><RefreshCw size={20} /> Opening your workspace…</div>) : <PageBoundary resetKey={`${workspace}|${page}|${selectedId}|${selectedDoc?.id || ''}`}>
+                    : <Pending />) : <PageBoundary resetKey={`${workspace}|${page}|${selectedId}|${selectedDoc?.id || ''}`}>
                     {page === 'Morning' && <MorningPage workspace={workspace} openVoices={openVoices} onPending={pending => setMorning(x => ({ ...x, pending }))} openSettings={() => { go('Settings'); setTimeout(() => document.getElementById('morning-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} />}
                     {page === 'Memory' && <MemoriesPage workspace={workspace} workspaceName={workspaceName} start={memoryStart} notify={setNotice} />}
                     {page === 'Today' && <Home workspace={workspace} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')}

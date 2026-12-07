@@ -3,6 +3,7 @@ import { ArrowDownToLine, Check, CircleX, Copy, Eye, GitBranch, GitMerge, Messag
 import { api, message, initials, type MorningFolder, type MorningHint, type MorningStatus } from './model';
 import { DotMatrix, DotSphere, Slider } from './glow/parts';
 import { Listen } from './Voice';
+import { Pending } from './Pending';
 
 // Morning Pull, one project at a time (idea B in docs/concepts/morning-pull.html): Studio asks about each
 // folder with new changes on GitHub — Pull, Merge for me, Check again, Show me, Skip — then shows a summary.
@@ -75,7 +76,7 @@ export function MorningPage({ workspace, openSettings, openVoices, onPending }: 
     });
 
     if (!m) return error ? <div className="page-error" role="alert"><h2>Morning Pull couldn’t be loaded</h2><p className="muted">{error}</p><button className="button dark" onClick={load}>Try again</button></div>
-        : <div className="loading"><RefreshCw size={20} /> Loading Morning Pull…</div>;
+        : <Pending />;
     const hour = new Date().getHours();
     const segments = [...handled, ...queue];
 

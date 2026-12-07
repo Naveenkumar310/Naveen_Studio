@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Brain, RefreshCw, Search, X } from 'lucide-react';
+import { Brain, Search, X } from 'lucide-react';
 import SafeMarkdown from './SafeMarkdown';
 import { api, ago, message } from './model';
+import { Pending } from './Pending';
 
 // Claude's memory notes on this Mac (~/.claude/projects/<folder>/memory), read-only, behind the PIN.
 
@@ -25,7 +26,7 @@ export function MemoryPage({ embedded = false }: { embedded?: boolean } = {}) {
     const read = (f: Folder, n: Note) => api(`/memory/${encodeURIComponent(f.id)}/${encodeURIComponent(n.name)}`).then(r => setOpen({ ...r, folder: f.label })).catch(e => setError(message(e)));
 
     if (!folders) return error ? <div className="page-error" role="alert"><h2>Memory couldn’t be loaded</h2><p className="muted">{error}</p><button className="button dark" onClick={load}>Try again</button></div>
-        : <div className="loading"><RefreshCw size={20} /> Reading Claude’s notes…</div>;
+        : <Pending />;
     const total = folders.reduce((n, f) => n + f.files.length, 0);
     return <div className="mem">
         {embedded ? <p className="muted">What Claude Code remembers on this Mac: {total} notes from {folders.length} places. Read-only — they stay where Claude keeps them; Naveen Studio suggests memories from them.</p>

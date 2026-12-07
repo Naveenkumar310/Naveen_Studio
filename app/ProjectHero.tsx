@@ -81,7 +81,7 @@ export function ProjectHero({ workspace, project: p, summary, drawer, live, repo
                 : version ? <div className="g-readout"><DotMatrix value={version} label={`Version ${version}`} /><span className="g-lbl">Version</span></div>
                     : <div className="g-readout"><Orb name={p.name} kind={kindOf(p, summary)} size={112} /><span className="g-lbl">{stateLine(p, summary)}</span></div>}
         </div></div>
-        <p className="g-when" ref={when}>{s ? [shot && version ? 'v' + version : '', stamp(s.created), latestShown ? 'latest report' : ''].filter(Boolean).join(' · ') : drawer ? 'No reports yet' : 'Loading reports…'}</p>
+        <p className="g-when" ref={when}>{s ? [shot && version ? 'v' + version : '', stamp(s.created), latestShown ? 'latest report' : ''].filter(Boolean).join(' · ') : drawer ? 'No reports yet' : ''}</p>
         <div className="g-sheet" ref={sheet}>
             <div className="g-grab"
                 onPointerDown={e => { if (wide) return; e.currentTarget.setPointerCapture(e.pointerId); sy.current.stop(); gs.current = { y: e.clientY, s: sy.current.x, m: false, tr: tracker() }; gs.current.tr.add(e.clientY, e.timeStamp); }}

@@ -92,4 +92,6 @@ export type AllState = {
     docs: Record<string, number>; tasks: Record<string, number>; folders: Record<string, number>; reports: Record<string, number>;
 };
 export type AllDoc = { id: string; workspace: string; project: string; name: string; created: string; size: number; folder: string; versions: number };
-export type Flowchart = { id: string; workspace: string; project: string; repo: string; folder: string; rel: string; name: string; ext: string; size: number; modified: string; url: string };
+export type FlowFile = { id: string; folder: string; rel: string; name: string; ext: string; size: number; modified: string; url: string };
+// One flow: its newest file, plus every file of that flow (v2, copies, backups), newest first, in `versions`.
+export type Flowchart = FlowFile & { workspace: string; project: string; repo: string; versions: FlowFile[] };

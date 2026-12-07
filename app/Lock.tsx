@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Delete, Lock, RefreshCw } from 'lucide-react';
+import { Delete, Lock } from 'lucide-react';
 import { Face } from './glow/parts';
 import { message, type LockStatus } from './model';
 import { Entrance, entranceMode, type EntranceMode } from './Brand';
+import { clearCache } from './cache';
+import { Pending } from './Pending';
 
 // The PIN gate around the whole app. Until a PIN is set it asks for one; after that it asks for it on
 // every open, and locks again after the chosen minutes without use. While locked the app is not mounted,
@@ -25,6 +27,8 @@ export function Gate({ children }: { children: ReactNode }) {
     };
     useEffect(() => { load(); }, []);
     useEffect(() => { if (!offline) return; const t = setTimeout(load, 3000); return () => clearTimeout(t); }, [offline]);
+    // Locked (by the button, the timer or the service): drop every answer kept in memory (app/cache.ts).
+    useEffect(() => { if (s && !s.unlocked) clearCache(); }, [s?.unlocked]);
     useEffect(() => {
         const locked = () => setS(x => x && x.required && x.configured ? { ...x, unlocked: false } : x);
         // Settings changed "Lock after": use the new time now, not after the next unlock.
@@ -48,9 +52,11 @@ export function Gate({ children }: { children: ReactNode }) {
 
     if (!s) return offline
         ? <LockStage mood="sad"><h1 className="g-statement sm"><span className="l2">Not answering<span className="dim">.</span></span></h1><p className="g-sub">Naveen Studio’s local service isn’t answering. Open <b>Start Naveen Studio.command</b> and keep its Terminal window open. Retrying every few seconds.</p></LockStage>
-        : <div className="lock-screen"><div className="loading"><RefreshCw size={20} /> Opening Naveen Studio…</div></div>;
+        : <div className="lock-screen"><Pending /></div>;
     if (s.required && !s.configured) return <SetPin done={() => { setEntrance(entranceMode()); setS({ ...s, configured: true, unlocked: true }); }} />;
-    if (!s.unlocked) return <Unlock wait={s.wait} length={s.length || 0} done={() => { setEntrance(entranceMode()); load(); }} />;
+    // The PIN was accepted: open the app now instead of asking the service again first (one round trip less,
+    // which is seconds on the phone link); the status refreshes in the background.
+    if (!s.unlocked) return <Unlock wait={s.wait} length={s.length || 0} done={() => { setEntrance(entranceMode()); setS(x => x && { ...x, unlocked: true, wait: 0 }); load(); }} />;
     // After the PIN: the logo writes itself and flies to the top bar over the opening app (app/Brand.tsx).
     return <>{children}{entrance && <Entrance mode={entrance} done={() => setEntrance(null)} />}</>;
 }

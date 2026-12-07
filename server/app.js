@@ -177,6 +177,23 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
             fs.createReadStream(null, { fd, autoClose: true }).on('error', next).pipe(res);
         } catch (e) { next(e); }
     });
+    // Answers go out compressed when they are bigger than one network packet: on the phone link (about 60 KB/s)
+    // a project's 140 KB answer took over 2 seconds and now takes a fraction of that. Brotli at a low level is
+    // fast enough to make per answer (a few milliseconds for the biggest one).
+    app.use('/api', (req, res, next) => {
+        const accepts = String(req.headers['accept-encoding'] || '');
+        const encoding = /\bbr\b/.test(accepts) ? 'br' : /\bgzip\b/.test(accepts) ? 'gzip' : '';
+        if (!encoding) return next();
+        const json = res.json.bind(res);
+        res.json = body => {
+            const raw = Buffer.from(JSON.stringify(body) ?? 'null');
+            if (raw.length < 1400 || res.headersSent) return json(body);
+            const packed = encoding === 'br' ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }) : zlib.gzipSync(raw, { level: 6 });
+            res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Encoding': encoding, 'Vary': 'Accept-Encoding' });
+            return res.send(packed);
+        };
+        next();
+    });
     app.use('/api', (req, res, next) => lock.allowed(req) ? next() : res.status(401).json({ error: 'Naveen Studio is locked', locked: true }));
     app.post('/api/lock/change', (req, res) => { sessionCookie(res, lock.cookie(lock.change(req, req.body?.current, req.body?.pin))); res.json({ ok: true }); });
     app.post('/api/lock/auto', (req, res) => { lock.setAutoLock(req, Number(req.body?.minutes)); res.json(lock.status(req)); });

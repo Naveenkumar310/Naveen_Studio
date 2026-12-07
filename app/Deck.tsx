@@ -101,11 +101,11 @@ export function Deck({ projects, summary, notes, label, counts, open }: {
             onPointerCancel={() => { g.current = null; sp.current!.to(clamp(Math.round(sp.current!.x), 0, projects.length - 1)); }}>
             {projects.map((x, i) => {
                 const sx = summary.get(x.id);
-                return <article key={x.id} className="g-card" data-i={i} ref={el => { if (el) { cards.current[i] = el; if (i === projects.length - 1) layoutRef.current(sp.current!.x); } }} aria-label={x.name}>
+                return <article key={x.id} className="g-card" data-i={i} data-project={x.id} data-ws={x.workspace} ref={el => { if (el) { cards.current[i] = el; if (i === projects.length - 1) layoutRef.current(sp.current!.x); } }} aria-label={x.name}>
                     <div className="g-panel">
                         <span className="g-badge">{(sx?.unpushed ?? 0) > 0 ? <><ArrowUp size={14} />{sx!.unpushed}</> : (sx?.dirty ?? 0) > 0 ? <><Pencil size={13} />{sx!.dirty}</> : sx?.head ? <Check size={14} /> : <Clock size={14} />}</span>
                         <span className="g-ws-tag">{label(x)}</span>
-                        {sx?.screenshot ? <img className="g-panel-shot" src={asset(x.workspace || 'personal', sx.screenshot)} alt="" loading="lazy" draggable={false} /> : <Orb name={x.name} kind={kindOf(x, sx)} size={96} />}
+                        {sx?.screenshot ? <img className="g-panel-shot" src={asset(x.workspace || 'personal', sx.screenshot)} alt="" loading="lazy" decoding="async" fetchPriority="low" draggable={false} /> : <Orb name={x.name} kind={kindOf(x, sx)} size={96} />}
                     </div>
                     <div className="nm">{x.name}</div>
                     <div className="mt">{stateLine(x, sx)}</div>
@@ -118,7 +118,7 @@ export function Deck({ projects, summary, notes, label, counts, open }: {
             <p className="g-sub one">{sub}</p>
             <div className="g-info"><div><b>Last update</b><span>{note || (s ? 'No summary in its reports yet' : 'No reports yet')}</span></div><strong>{s ? new Date(s.reported).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '—'}</strong></div>
             <p className="g-counts">{counts(p)}</p>
-            <button className="g-cta" onClick={() => open(p)} aria-label={`Open project ${p.name}`}>Open {p.name} <ChevronRight size={20} /></button>
+            <button className="g-cta" onClick={() => open(p)} aria-label={`Open project ${p.name}`} data-project={p.id} data-ws={p.workspace}>Open {p.name} <ChevronRight size={20} /></button>
             <div className="g-links">{live ? <a href={live} {...external}>Live site</a> : null}{live && p.repo_url ? <i /> : null}{p.repo_url ? <a href={p.repo_url} {...external}>Repository</a> : null}{!live && !p.repo_url && <span>No links yet</span>}</div>
         </div>}
     </div>;

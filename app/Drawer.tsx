@@ -6,6 +6,8 @@ import { FlowGrid, FlowViewer } from './Flowcharts';
 import { TaskBoard } from './Tasks';
 import { Sparkline, buckets } from './Charts';
 import { Listen } from './Voice';
+import { cached, fetchCached } from './cache';
+import { Pending } from './Pending';
 import {
     api, message, ago, asset, host, initials, shortHash, dateLabel, overdue, kinds, kindOf, liveOf, repoOf,
     type Project, type Task, type Doc, type DrawerSummary, type InboxItem, type ProjectDrawer, type Deploy, type StudioState, type Snapshot, type Flowchart
@@ -108,14 +110,16 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ba
     openDoc: (d: Doc) => void; linkDoc: (id: string, linked: boolean) => void; notify: (s: string) => void; refresh: () => Promise<void>;
 }) {
     const [tab, setTab] = useState<Tab>('Overview');
-    const [drawer, setDrawer] = useState<ProjectDrawer | null>(null);
+    // A project opened before (or fetched ahead from All Projects) shows at once and refreshes quietly (app/cache.ts).
+    const drawerUrl = `/w/${workspace}/projects/${p.id}/drawer`, flowsUrl = `/w/${workspace}/projects/${p.id}/flowcharts`;
+    const [drawer, setDrawer] = useState<ProjectDrawer | null>(() => cached<ProjectDrawer>(drawerUrl) || null);
     const [lightbox, setLightbox] = useState('');
     const [adding, setAdding] = useState(false);
     const [loadError, setLoadError] = useState('');
-    const [flows, setFlows] = useState<Flowchart[] | null>(null);
+    const [flows, setFlows] = useState<Flowchart[] | null>(() => cached<Flowchart[]>(flowsUrl) || null);
     const [flow, setFlow] = useState<Flowchart | null>(null);
-    const load = () => api(`/w/${workspace}/projects/${p.id}/drawer`).then(d => { setDrawer(d); setLoadError(''); }).catch(e => setLoadError(message(e)));
-    useEffect(() => { api(`/w/${workspace}/projects/${p.id}/flowcharts`).then(setFlows).catch(() => setFlows([])); }, [p.id, data.repos.length]);
+    const load = () => fetchCached<ProjectDrawer>(drawerUrl).then(d => { setDrawer(d); setLoadError(''); }).catch(e => setLoadError(message(e)));
+    useEffect(() => { fetchCached<Flowchart[]>(flowsUrl).then(setFlows).catch(() => setFlows(f => f || [])); }, [p.id, data.repos.length]);
     useEffect(() => { load(); }, [p.id, summary?.reported, data.repos.length]);
     // If the project's reports could not be loaded (for example while the service restarts), try again.
     useEffect(() => { if (!loadError) return; const t = setTimeout(load, 3000); return () => clearTimeout(t); }, [loadError]);
@@ -156,7 +160,7 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ba
 
         {!drawer && !['Tasks', 'Notes'].includes(tab) && (loadError
             ? <div className="page-error" role="alert"><h2>Couldn’t load this project’s reports</h2><p className="muted">Retrying every few seconds. {loadError}</p><div className="button-row"><button className="button" onClick={load}>Retry now</button></div></div>
-            : <div className="loading">Loading project…</div>)}
+            : <Pending />)}
         {tab === 'Overview' && drawer && <>
             <div className="studio-grid">
                 <Viewer workspace={workspace} project={p} drawer={drawer} live={live} full={setLightbox} />
@@ -213,7 +217,7 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ba
 
         {tab === 'Visuals' && drawer && <Visuals workspace={workspace} drawer={drawer} view={setLightbox} />}
 
-        {tab === 'Flowcharts' && (flows === null ? <div className="loading">Looking through the project’s folders…</div> : flows.length
+        {tab === 'Flowcharts' && (flows === null ? <Pending /> : flows.length
             ? <FlowGrid items={flows} open={setFlow} />
             : <div className="empty-state"><h2>No flowcharts yet</h2><p>Pages and pictures in this project’s folders show here when their name says flow, flowchart, workflow or diagram (for example <code>flowchart.html</code>). They are read live and never changed.</p></div>)}
         {flow && <FlowViewer item={flow} title={p.name} close={() => setFlow(null)} />}
@@ -364,7 +368,7 @@ function RepoDocs({ workspace, drawer, notify }: { workspace: string; drawer: Pr
     const head = doc ? drawer.snapshots.find(s => s.id === doc.snapshot)?.head : '';
     return <div className="docs-layout">
         <nav className="card docs-list" aria-label="Project documents">{drawer.docs.map(d => <button key={d.id} className={selected === d.id ? 'active' : ''} onClick={() => setSelected(d.id)}><FileText size={15} /><span>{d.name}<small>{drawer.repos.length > 1 && d.folder ? `${d.folder} · ` : ''}{ago(d.created)}{d.versions > 1 ? ` · ${d.versions} versions` : ''}</small></span></button>)}</nav>
-        <article className="card doc-view">{docError && <div className="page-error" role="alert"><p>Couldn’t open this document. {docError}</p><button className="button" onClick={fetchDoc}>Retry</button></div>}{!doc && !docError && <p className="muted">Loading…</p>}{doc && <>
+        <article className="card doc-view">{docError && <div className="page-error" role="alert"><p>Couldn’t open this document. {docError}</p><button className="button" onClick={fetchDoc}>Retry</button></div>}{!doc && !docError && <Pending small />}{doc && <>
             <div className="doc-top"><p className="muted doc-source">Copy of <b>{doc.name}</b> from {new Date(doc.created).toLocaleString()}{head ? <> at <code>{shortHash(head)}</code></> : null}. Read-only.</p>
                 <Listen workspace={workspace} who="lyra" getText={() => `${doc.name.replace(/\.(md|markdown|txt)$/i, '')}. ${doc.content}`} /></div>
             <SafeMarkdown>{doc.content}</SafeMarkdown>

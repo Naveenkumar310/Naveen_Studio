@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — No loading screens (2026-12-07, branch `studio-os`)
+
+**Pages appear instead of loading.** After the PIN, opening All Projects, opening a project (also one in another workspace), going back, Flowcharts and Documents no longer show "Opening your workspace…", "Loading every workspace…", "Loading project…", "Loading reports…" or "Loading documents…". The app keeps the last answers in the page's memory (never on disk, emptied when it locks), fetches the next likely page while you are idle, and asks the service for several things at once instead of one after another. If something still takes more than 2.5 seconds (the phone link), one quiet line says so. Answers are compressed (a project 140 → 39 KB, All Projects 92 → 23 KB, the notes list 214 → 32 KB), and screenshots load after the data. Measured on a copy with a simulated phone link (60 KB/s, 0.7 s delay): opening a Work project 15.4 s → 1.4 s, All Projects 4.4 → 1.1 s, Documents 8.4 → 0.2 s, PIN to Home 4.4 → 2.3 s.
+
+## Unreleased — All projects without repeats (2026-12-07, branch `studio-os`)
+
+**One card per flow.** Flowcharts shows each flow once. Its other files (flowchart-v2, flowchart copy, a copy in a backups folder) are versions of it: the card says "3 versions", and the viewer has a row to switch between them, newest first. A flowchart inside a linked sub-folder is listed once, under that sub-folder, instead of again under the parent folder.
+
+**One update row per project per day.** Updates no longer repeats a project once per linked folder or per report. The row shows the newest note, the time span, the folders, commits counted once per folder, and how many reports the day had.
+
+**Proposal.** `docs/concepts/all-projects-v2.html`: Work projects shown as one product whose flows come first (each flow with its flowchart, steps, apps, notes and updates; a flow-by-app map), notes arranged by folder with flow filters, and a flowchart builder in the approved request-flowchart style that starts from a flow's steps. Nothing from it is built yet.
+
 ## Unreleased — a Mac app with the Bite icon (2026-12-06, branch `studio-os`)
 
 **Naveen Studio.app.** `node bin/studio-app.mjs` puts an app in your Applications folder with the Bite logo as its icon. Opening it opens the studio in your browser, or starts it first. Keep it in the Dock like any app; `--remove` takes it away. The two .command launchers show the same icon in Finder. On macOS 26 the icon is a full blue square that macOS rounds itself; a pre-rounded icon would sit in a grey frame there.

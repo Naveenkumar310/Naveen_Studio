@@ -156,6 +156,10 @@
 [data-theme=light] .g-viewer { color: var(--s-ink); background: #f8faff; box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08), 0 40px 100px -20px rgba(8, 30, 110, .5); }
 [data-theme=light] :is(.g-viewer .g-circle, .g-viewer .g-chip) { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: none; }
 [data-theme=light] .g-viewer-head { border-bottom-color: rgba(11, 26, 58, .1); }
+[data-theme=light] .g-viewer-versions { border-bottom-color: rgba(11, 26, 58, .1); }
+[data-theme=light] .g-viewer .g-fchip { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: none; }
+[data-theme=light] .g-viewer .g-fchip.on { color: #fff; background: var(--s-ink); }
+[data-theme=light] .g-viewer .g-fchip.on em { color: rgba(255, 255, 255, .6); }
 [data-theme=light] .g-viewer-ic { color: var(--s-blue); background: rgba(47, 109, 255, .1); }
 [data-theme=light] .g-viewer-body.g-doc { color: rgba(11, 26, 58, .88); }
 [data-theme=light] .g-doc :is(h1, h2, h3) { color: var(--s-ink); }
