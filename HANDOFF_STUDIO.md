@@ -5,13 +5,21 @@ Last session: 8 Dec 2026, morning. Branch `studio-os` (run `git status -sb` to s
 ## Status (8 Dec 2026) — intelligence first: audit, Phase 0, M1
 
 - **New direction (owner, 7 Dec):** Naveen Studio becomes the knowledge and learning engine behind the owner's agents; UI polish, reports and PDFs wait. Audit and roadmap: `docs/AUDIT_2026-12-07_INTELLIGENCE.md`. Paused by the owner: All Projects v2 picks and the flowchart builder; the Cloudflare move (so all agent and knowledge routes stay Mac-only).
-- **Live since 8 Dec ~10:11 IST (database version 8), not pushed** (`studio-os` ahead of GitHub by 4):
+- **Live since 8 Dec ~10:11 IST (database version 8), not pushed** (run `git status -sb`):
   - Phase 0 (ebc01fd): notes full-text search (migration 7, `drawer.searchNotes`); event-triggered jobs queue instead of being dropped; the Day summary catches up after sleep; kept-memory use counts.
   - Hooks (a5de66d): on this Mac Claude Code runs hooks only from the shared `~/.claude/settings.json`, so Connect writes there, each entry guarded by `CLAUDE_CONFIG_DIR`; only the connected profile acts. Older entries in a profile's own file are moved out byte for byte.
   - M1 (57cda9a): `server/knowledge.js` (entities, links with evidence, checkpoints, grants), `server/indexer.js` (linked folders read-only → modules, screens, notes, links with file and line), `server/learning.js` (scope, risk, repeat, conflict; 30-day probation), `server/context.js` (session-start context, no model, ≤6,000 characters), Mac-only `/api/agent/*`, job "Project map", `bin/studio-agent.mjs` (learn, checkpoint, context, search, relate), Settings switch "Share this workspace". a8ceb2e (other session): answers and the briefing count the kept memory they use.
 - **Measured on a data copy:** a Work prototype read into 100 parts / 567 links in 0.24 s; context built in 2 ms; notes index 775 notes in 0.2 s, searches 2–8 ms. Tests 158/158 (three runs in a row).
 - **Waiting on the owner:** switch on "Share this workspace" for the connected profile in Work, open a new session in that profile in the M1 module's folder, and confirm the context arrives. Then: sort the waiting memory suggestions through the learning rules, a baseline week, 20 golden questions.
 - **Not done:** MCP server and plugin (it is not yet known where each profile reads its MCP list on this Mac); Phase 2 graph across the backend; design intelligence; skill versions. Old harmless warning: Morning Pull's internet wait adds a listener per retry.
+
+## Status (7 Dec 2026, evening) — Spaces direction B, a Studio Agent that sees the work
+
+- **Live and on GitHub studio-os (da8b8df); `main` not updated (715d0d8).**
+- **Spaces panel = direction B "Daily four"** (`docs/concepts/spaces-v2.html`): workspace switch as the header (+ opens Workspaces), four big tiles (Home, Morning Pull, Projects, Tasks) with one live line each, six compact rows, Settings / Guide / light-dark as quiet text, an "Ask Studio Agent…" bar and a blue + for a new project. Developer tools moved into Settings → "Workspaces and files". Code: `app/Spaces.tsx` (`SpacesSheet`, `useWaiting`, `needsCount`), `app/main.tsx` (`SPACES` as `[Page, Icon, tier]`, `spaceHint`), `.g-sp-*` in `app/home.css` + `app/sky.css`.
+- **Studio Agent** (`server/intelligence.js`): work questions get a live "Your studio today" source first (`studioToday`: what needs you, tasks, each project's git state, recent end-of-day reports). The citation check accepts the ways a small model writes numbers (`citesIn`) and otherwise checks each sentence against one source (`attribute`). Off-topic questions still never wake the model. Limit: the 1.7B model sometimes mixes today and yesterday.
+- **8 Dec, a8ceb2e (live, not pushed):** kept memory that an answer cites, and the briefing's preferences, count as used (`memories.markUsed`).
+- **Waiting on the owner:** push `studio-os`; move `main` up to it and push (starts a Cloudflare build). Possible next: the Agent's note search could use `drawer.searchNotes` (notes full-text search from ebc01fd).
 
 ## Status (7 Dec 2026) — voices, Morning Pull, phone link
 
