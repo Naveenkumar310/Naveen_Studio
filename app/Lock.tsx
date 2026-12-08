@@ -5,6 +5,7 @@ import { message, type LockStatus } from './model';
 import { Entrance, entranceMode, type EntranceMode } from './Brand';
 import { clearCache } from './cache';
 import { Pending } from './Pending';
+import { logoSoundOn, primeLogoSound, setLogoSound } from './logoSound';
 
 // The PIN gate around the whole app. Until a PIN is set it asks for one; after that it asks for it on
 // every open, and locks again after the chosen minutes without use. While locked the app is not mounted,
@@ -87,7 +88,7 @@ function LockStage({ mood = 'idle', look, children, side }: { mood?: 'idle' | 'h
 function SetPin({ done }: { done: () => void }) {
     const [pin, setPin] = useState(''), [again, setAgain] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
     const submit = async (e: FormEvent) => {
-        e.preventDefault(); setError('');
+        e.preventDefault(); setError(''); primeLogoSound();
         if (pin.length < 4) return setError('Use 4 to 8 digits.');
         if (pin !== again) return setError('The two PINs are not the same.');
         setBusy(true);
@@ -127,6 +128,7 @@ function Unlock({ wait: initialWait, length, done }: { wait: number; length: num
     };
     const press = (k: string) => {
         if (busy) return;
+        primeLogoSound();   // browsers allow sound only after a tap or key: this one lets the entrance after the PIN play its sound
         setPressed(k); setTimeout(() => setPressed(''), 110);
         if (k === 'del') setPin(v => v.slice(0, -1));
         else if (k === 'ok') submit();
@@ -163,6 +165,7 @@ function Unlock({ wait: initialWait, length, done }: { wait: number; length: num
 export function LockSettings({ notify }: { notify: (s: string) => void }) {
     const [s, setS] = useState<LockStatus | null>(null);
     const [current, setCurrent] = useState(''), [pin, setPin] = useState(''), [again, setAgain] = useState(''), [error, setError] = useState('');
+    const [sound, setSound] = useState(logoSoundOn);
     useEffect(() => { fetch('/api/lock').then(r => r.json()).then(setS).catch(() => { }); }, []);
     if (!s || !s.required) return null;
     const change = async (e: FormEvent) => {
@@ -179,6 +182,8 @@ export function LockSettings({ notify }: { notify: (s: string) => void }) {
                 {[5, 15, 30, 60].map(n => <option key={n} value={n}>{n} minutes</option>)}</select></label>
             <button className="button" onClick={() => { post('/lock/lock').finally(() => window.dispatchEvent(new Event('studio-locked'))); }}><Lock size={15} /> Lock now</button>
         </div>
+        <label className="switch"><input type="checkbox" checked={sound} onChange={e => { const on = e.target.checked; setLogoSound(on); setSound(on); notify(on ? 'The logo plays its sound after your PIN.' : 'The logo opens without sound.'); }} /><span />Sound with the logo after the PIN</label>
+        <p className="muted fine">A short typewriter sound as the logo writes itself. Your iPhone's silent switch mutes it. This choice is kept on this device only.</p>
         <form className="pin-change" onSubmit={change}>
             <PinInput label="Current PIN" value={current} set={setCurrent} />
             <PinInput label="New PIN" value={pin} set={setPin} />

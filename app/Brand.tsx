@@ -1,10 +1,12 @@
 import { useId, useLayoutEffect, useRef } from 'react';
 import './brand.css';
+import { playLogoSound } from './logoSound';
 
 // The Naveen Studio brand: the "Bite" logo (a soft N whose right stem is bitten round, with the dot sitting
 // in the bite), the "naveen studio." wordmark, and the "Write" entrance that plays after the PIN: the dot
 // writes the N in one line, hops into the bite, the tile forms, the name rises, and the logo flies to the
-// top bar. Designs: docs/concepts/studio-logo.html (logo) and docs/concepts/studio-mark.html (entrance).
+// top bar. Designs: docs/concepts/studio-logo.html (logo) and docs/concepts/studio-mark.html (entrance). Its sound,
+// "Typewriter", is app/logoSound.ts (docs/concepts/logo-sounds.html).
 
 const CORE = '33.5,66.5 33.5,33.5 39.5,33.5 61.5,60.4 61.5,33.5 66.5,33.5 66.5,66.5 60.5,66.5 38.5,39.6 38.5,66.5';
 const BITE = { cx: 64, cy: 34, r: 10.5 };
@@ -74,7 +76,7 @@ export function Entrance({ mode, done }: { mode: EntranceMode; done: () => void 
         const logo = $<SVGSVGElement>('.ent-logo'), word = $<HTMLElement>('.ent-word'), lockup = $<HTMLElement>('.ent-lockup');
         const tile = $<SVGPathElement>('.bite-tile'), glyph = $<SVGGElement>('.bite-glyph'), n = $<SVGPolygonElement>('.bite-n'), dot = $<SVGCircleElement>('.bite-dot');
         const anims: Animation[] = [];
-        let raf = 0, ended = false, flown = false;
+        let raf = 0, ended = false, flown = false, stopSound: (() => void) | null = null;
         // One clock for everything: it starts on the first painted frame (the app mounting underneath can keep
         // the browser busy for a moment), and every animation is paused and moved to that clock's time each frame.
         let start = -1;
@@ -88,15 +90,17 @@ export function Entrance({ mode, done }: { mode: EntranceMode; done: () => void 
         tile.style.fill = tileEnd;
         html.classList.add('studio-entering');
 
-        const finish = () => {
+        // skipped: the sound stops with the picture; at the natural end its last notes ring out
+        const finish = (skipped = false) => {
             if (ended) return;
             ended = true; cancelAnimationFrame(raf);
+            if (skipped) stopSound?.();
             el.style.visibility = 'hidden'; // hide first, so cancelling the animations can't flash a frame
             anims.forEach(a => a.cancel());
             html.classList.remove('studio-entering');
             done();
         };
-        const skip = (e: Event) => { if (e instanceof KeyboardEvent && (e.metaKey || e.ctrlKey || e.altKey)) return; finish(); };
+        const skip = (e: Event) => { if (e instanceof KeyboardEvent && (e.metaKey || e.ctrlKey || e.altKey)) return; finish(true); };
         window.addEventListener('pointerdown', skip, true);
         window.addEventListener('keydown', skip, true);
 
@@ -157,7 +161,7 @@ export function Entrance({ mode, done }: { mode: EntranceMode; done: () => void 
         };
         const tick = (now: number) => {
             if (ended) return;
-            if (start < 0) start = now;
+            if (start < 0) { start = now; stopSound = playLogoSound(full ? 'full' : 'short'); }   // on the first painted frame, with the picture
             const t = now - start;
             anims.forEach(a => { a.currentTime = t; });
             drawFrame(t);
@@ -177,6 +181,7 @@ export function Entrance({ mode, done }: { mode: EntranceMode; done: () => void 
         }
 
         return () => {
+            if (!ended) stopSound?.();
             ended = true; cancelAnimationFrame(raf);
             window.removeEventListener('pointerdown', skip, true);
             window.removeEventListener('keydown', skip, true);

@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naveen Studio · Logo sound</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wdth,wght,ROND@6..144,25..151,1..1000,0..100&display=swap">
+<style>
+/* Concept: a sound for the "Write" entrance after the PIN (app/Brand.tsx). One blue accent, no outlines, dark and Sky. */
+:root { --font: 'Google Sans Flex', system-ui, sans-serif; --blue: #2f6dff; --ink: #fff; --muted: rgba(235, 235, 245, .62); --faint: rgba(235, 235, 245, .36);
+  --card: #141416; --card-2: #1c1c1f; --on: rgba(47, 109, 255, .16); }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.page { max-width: 1180px; margin: 0 auto; padding: 48px 24px 80px; }
+.page-head h1 { margin: 0; font-size: 40px; line-height: 1.05; letter-spacing: -.03em; font-weight: 650; }
+.page-head p { margin: 10px 0 0; max-width: 640px; font-size: 16px; line-height: 1.45; color: var(--muted); }
+.layout { margin-top: 32px; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } .stage-col { justify-self: center; } }
+
+/* the phone and the entrance inside it (sizes from app/brand.css at 390 px wide, scaled to this frame) */
+.stage-col { position: sticky; top: 24px; display: grid; gap: 14px; justify-items: center; }
+.phone { position: relative; width: 330px; height: 714px; border-radius: 48px; overflow: hidden; background: #000; box-shadow: 0 0 0 10px #0c0c0e, 0 0 0 11px #26262a, 0 40px 80px -30px rgba(0, 0, 0, .9); }
+.home { position: absolute; inset: 0; background: radial-gradient(120% 60% at 60% -10%, rgba(47, 109, 255, .55), rgba(20, 50, 200, .12) 45%, rgba(0, 0, 0, 0) 70%), #000; }
+.home .bar { position: absolute; left: 18px; right: 18px; top: 58px; display: flex; align-items: center; gap: 8px; }
+.home .bar .tile { width: 34px; height: 34px; }
+.home .bar i { margin-left: auto; width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, .1); }
+.home .bar i + i { margin-left: 0; }
+.home h2 { position: absolute; left: 18px; right: 18px; top: 150px; margin: 0; font-size: 31px; line-height: 1.08; font-weight: 600; letter-spacing: -.03em; }
+.home h2 span { color: rgba(170, 195, 255, .8); }
+.home .rows { position: absolute; left: 14px; right: 14px; top: 330px; height: 250px; border-radius: 22px; background: #141416; }
+.clock { position: absolute; z-index: 30; left: 0; right: 0; top: 0; height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 4px 30px 0 40px; font-size: 15px; font-weight: 600; pointer-events: none; }
+.clock b { width: 104px; height: 30px; border-radius: 16px; background: #000; }
+.homebar { position: absolute; z-index: 30; left: 50%; bottom: 8px; width: 120px; height: 5px; margin-left: -60px; border-radius: 3px; background: rgba(255, 255, 255, .85); }
+
+.ent { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; overflow: hidden; color: #fff; --mk: 70px; }
+.ent-bg { position: absolute; inset: 0; background: #000; }
+.ent-bg > * { position: absolute; pointer-events: none; }
+.ent-glow { left: 50%; top: -60%; width: 140%; height: 100%; margin-left: -70%; border-radius: 50%; filter: blur(10px); background: radial-gradient(closest-side, rgba(47, 109, 255, .5), rgba(20, 60, 230, .16) 55%, rgba(0, 0, 0, 0)); }
+.ent-bloom { left: 50%; top: 50%; width: 120%; height: 56%; margin: -28% 0 0 -60%; border-radius: 50%; background: radial-gradient(closest-side, rgba(47, 109, 255, .42), rgba(30, 80, 240, .12) 52%, rgba(0, 0, 0, 0)); }
+.ent-center { position: relative; display: grid; place-items: center; pointer-events: none; }
+.ent-lockup { display: flex; align-items: center; gap: calc(var(--mk) * .2); }
+.ent-logo { width: var(--mk); height: var(--mk); flex: none; transform-origin: 0 0; }
+.ent-word { font-size: calc(var(--mk) * .42); transform-origin: 0 0; }
+.ent-word .ch { display: inline-block; white-space: pre; }
+.ent-hint { position: absolute; left: 0; right: 0; bottom: 30px; margin: 0; text-align: center; font-size: 12px; color: rgba(235, 235, 245, .4); opacity: 0; }
+.bite { display: block; overflow: visible; }
+.bite-tile { fill: #2f6dff; transform-box: fill-box; transform-origin: 50% 50%; }
+.bite-n { fill: #fff; stroke: #fff; }
+.bite-dot { fill: #fff; }
+.brand-word { display: inline-block; font-weight: 650; letter-spacing: -.035em; line-height: 1; white-space: nowrap; font-variation-settings: "ROND" 100; }
+.brand-word b { font-weight: inherit; }
+.brand-word em { font-style: normal; font-weight: 420; margin-left: .24em; color: rgba(235, 235, 245, .6); }
+.brand-word i { font-style: normal; color: #2f6dff; }
+
+/* Sky (light) look of the stage */
+html[data-theme=light] .home { background: linear-gradient(180deg, #1846c2 0%, #2659d6 28%, #3f78e3 58%, #7eaaee 88%, #a9c8f4 100%); }
+html[data-theme=light] .home .bar i { background: rgba(255, 255, 255, .22); }
+html[data-theme=light] .home h2 span { color: rgba(255, 255, 255, .7); }
+html[data-theme=light] .home .rows { background: rgba(255, 255, 255, .94); }
+html[data-theme=light] .ent-bg { background: linear-gradient(180deg, #1846c2 0%, #2659d6 28%, #3f78e3 58%, #7eaaee 88%, #a9c8f4 100%); }
+html[data-theme=light] .ent-glow { background: radial-gradient(closest-side, rgba(255, 255, 255, .34), rgba(255, 255, 255, .08) 55%, rgba(255, 255, 255, 0)); }
+html[data-theme=light] .ent-bloom { background: radial-gradient(closest-side, rgba(255, 255, 255, .42), rgba(255, 255, 255, .1) 52%, rgba(255, 255, 255, 0)); }
+html[data-theme=light] .ent-word em { color: rgba(255, 255, 255, .78); }
+html[data-theme=light] .ent-word i { color: #cfe0ff; }
+
+/* controls */
+.controls { width: 330px; display: grid; gap: 10px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: 999px; background: var(--card-2); }
+.seg button { height: 34px; border-radius: 999px; font-size: 13px; font-weight: 550; color: var(--muted); }
+.seg button.on { background: #fff; color: #000; }
+.vol { display: flex; align-items: center; gap: 10px; padding: 0 6px; font-size: 13px; color: var(--muted); }
+.vol input { flex: 1; accent-color: var(--blue); }
+
+/* options */
+.options { display: grid; gap: 12px; }
+.opt { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 16px 16px 18px; border-radius: 22px; background: var(--card); transition: background .2s; }
+.opt.playing { background: var(--on); }
+.opt .ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-weight: 700; font-size: 17px; color: #8fb0ff; background: rgba(255, 255, 255, .06); }
+.opt h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.opt h3 small { font-size: 12px; font-weight: 600; color: #8fb0ff; }
+.opt p { margin: 4px 0 0; font-size: 14px; line-height: 1.42; color: var(--muted); }
+.opt select { margin-top: 8px; height: 32px; border-radius: 10px; border: 0; padding: 0 10px; font: inherit; font-size: 13px; color: #fff; background: var(--card-2); }
+.play { height: 40px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 600; color: #fff; background: var(--blue); }
+.play.ghost { background: var(--card-2); }
+.notes { margin-top: 28px; display: grid; gap: 12px; }
+.note { padding: 18px 20px; border-radius: 22px; background: var(--card); font-size: 14px; line-height: 1.5; color: var(--muted); }
+.note h3 { margin: 0 0 6px; font-size: 16px; color: #fff; font-weight: 600; }
+.note b { color: #fff; font-weight: 600; }
+.note ul { margin: 6px 0 0; padding-left: 18px; }
+.note a { color: #8fb0ff; }
+.timeline { display: grid; grid-template-columns: 64px 1fr; gap: 4px 12px; margin-top: 8px; font-size: 13px; }
+.timeline span:nth-child(odd) { color: #8fb0ff; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .opt { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="page-head">
+    <h1>Logo sound</h1>
+    <p>Round 2: five sounds with a character of their own, each telling the logo's story. Press <b>Play</b>: the logo plays with it, the way it opens after the PIN. Try headphones and the Mac's speakers.</p>
+  </header>
+
+  <div class="layout">
+    <div class="stage-col">
+      <div class="phone" id="phone">
+        <div class="home" aria-hidden="true">
+          <div class="bar"><svg class="tile bite" viewBox="0 0 100 100" id="bar-logo"></svg><i></i><i></i><i></i></div>
+          <h2><span>Good evening.</span><br>Four things need you.</h2>
+          <div class="rows"></div>
+        </div>
+        <div id="stage"></div>
+        <div class="clock" aria-hidden="true"><span>9:41</span><b></b><span>●●▮</span></div>
+        <div class="homebar" aria-hidden="true"></div>
+      </div>
+      <div class="controls">
+        <div class="seg" role="radiogroup" aria-label="Which opening">
+          <button role="radio" aria-checked="true" class="on" data-mode="full">First unlock of the day</button>
+          <button role="radio" aria-checked="false" data-mode="short">Later unlocks</button>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Look">
+          <button role="radio" aria-checked="true" class="on" data-look="dark">Dark</button>
+          <button role="radio" aria-checked="false" data-look="light">Light</button>
+        </div>
+        <label class="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.7" aria-label="Volume"></label>
+      </div>
+    </div>
+
+    <div>
+      <div class="options" id="options">
+        <article class="opt" data-opt="drawn">
+          <span class="ic">1</span>
+          <div><h3>Draw the N <small>My pick</small></h3><p>A harp follows the pen: up the first stroke, down the diagonal, up again. Then a deep, warm chord as the dot lands in the bite, a sparkle as the name appears, and a breath of air as the logo flies up. You hear the N being written; no other logo can have this sound.</p></div>
+          <button class="play">Play</button>
+        </article>
+        <article class="opt" data-opt="typewriter">
+          <span class="ic">2</span>
+          <div><h3>Typewriter</h3><p>A small motor hums while the N is drawn and clicks at each turn, the tile locks with a "clunk", every letter of "naveen studio" is typed, and the blue dot rings a typewriter bell.</p></div>
+          <button class="play">Play</button>
+        </article>
+        <article class="opt" data-opt="ink">
+          <span class="ic">3</span>
+          <div><h3>Ink drop</h3><p>The dot is a drop of ink: it plips in, trickles in tiny bubbles as it writes, lands with a liquid "bloop", and the name bubbles up after it.</p></div>
+          <button class="play">Play</button>
+        </article>
+        <article class="opt" data-opt="cinematic">
+          <span class="ic">4</span>
+          <div><h3>Cinematic</h3><p>A short movie-studio opening: a rising swell while the N is written, a deep impact and a wide chord as the tile lands, then glitter on the name. Best with headphones or good speakers.</p></div>
+          <button class="play">Play</button>
+        </article>
+        <article class="opt" data-opt="crunch">
+          <span class="ic">5</span>
+          <div><h3>Crunch</h3><p>The logo is called Bite, so it takes one: a crisp bite as the dot lands, then three bright notes. Playful.</p></div>
+          <button class="play">Play</button>
+        </article>
+        <article class="opt" data-opt="none">
+          <span class="ic">–</span>
+          <div><h3>No sound</h3><p>The opening as it is today, to compare.</p></div>
+          <button class="play ghost">Play</button>
+        </article>
+      </div>
+
+      <div class="notes">
+        <div class="note">
+          <h3>Why 1</h3>
+          Every option follows the logo's own story: a dot that writes an N, takes a bite, and sets the blue dot in "studio.". <b>Draw the N</b> is the one only this logo can have: the notes go up, down and up with the pen, so the sound <b>is</b> the N, and the chord lands exactly when the dot does. It plays once a day; later unlocks get a short version (switch above to hear it). <b>Typewriter</b> is the most fun second choice. All of them are made in code: no sound files and nothing to license.
+          <div class="timeline">
+            <span>0.10 s</span><span>the dot appears</span>
+            <span>0.35 s</span><span>the dot starts writing the N (two turns, at 0.66 s and 0.77 s)</span>
+            <span>1.32 s</span><span>it lands in the bite; the tile forms</span>
+            <span>1.90 s</span><span>the blue dot of "studio." pops</span>
+            <span>2.10 s</span><span>the logo flies up to the top bar</span>
+          </div>
+        </div>
+        <div class="note">
+          <h3>How it would work in the app</h3>
+          <ul>
+            <li>Only after a real PIN, never on its own. Any tap still skips the opening, and the sound stops with it.</li>
+            <li>The iPhone's silent switch mutes it.</li>
+            <li>A switch in Settings turns it off. It is quieter than music or the voices.</li>
+          </ul>
+        </div>
+        <div class="note">
+          <h3>Where this comes from</h3>
+          Apple designs a sound together with its animation, so each sound lands on a visual beat, short, soft and organic (<a href="https://developer.apple.com/videos/play/wwdc2021/10278">WWDC: Designing audio-haptic experiences</a>; <a href="https://developer.apple.com/design/human-interface-guidelines/launching">HIG: Launching</a>). Sounds in code: the browser's <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API">Web Audio</a>.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- the entrance, ported from app/Brand.tsx (same geometry and timings) ----------
+const CORE = '33.5,66.5 33.5,33.5 39.5,33.5 61.5,60.4 61.5,33.5 66.5,33.5 66.5,66.5 60.5,66.5 38.5,39.6 38.5,66.5';
+const DOT = { cx: 64, cy: 34, r: 6 }, WRITE = 'M36 74V28L64 72V34', GS = 1.1;
+const SQ = (() => { const N = 120, n = 5; let d = ''; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); d += (i ? 'L' : 'M') + (50 + 50 * Math.sign(c) * Math.abs(c) ** (2 / n)).toFixed(2) + ' ' + (50 + 50 * Math.sign(s) * Math.abs(s) ** (2 / n)).toFixed(2); } return d + 'Z'; })();
+const logoSVG = (write, id) => `<path class="bite-tile" d="${SQ}"/><g class="bite-glyph" transform="translate(50 50) scale(${GS}) translate(-50 -50)">
+  <mask id="bb${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><circle cx="64" cy="34" r="10.5" fill="#000"/></mask>
+  ${write ? `<mask id="bw${id}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"><path class="bite-pen" d="${WRITE}" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/></mask>` : ''}
+  <g mask="url(#bb${id})"><g ${write ? `mask="url(#bw${id})"` : ''}><polygon class="bite-n" points="${CORE}" stroke-width="7" stroke-linejoin="round"/></g></g>
+  <circle class="bite-dot" cx="64" cy="34" r="6"/></g>`;
+document.getElementById('bar-logo').innerHTML = logoSVG(false, 'bar');
+const wordHTML = `<span class="brand-word ent-word"><b>${[...'naveen'].map(c => `<span class="ch">${c}</span>`).join('')}</b><em>${[...'studio'].map(c => `<span class="ch">${c}</span>`).join('')}</em><i><span class="ch">.</span></i></span>`;
+
+const clamp = x => Math.max(0, Math.min(1, x));
+const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, p) => { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * p)).join(',')})`; };
+let running = null;
+
+/** Plays the entrance; clock() gives the time in ms since it started (the audio clock when there is sound). */
+function entrance(mode, clock, onEnd) {
+  running?.stop();
+  const stage = document.getElementById('stage');
+  const light = document.documentElement.dataset.theme === 'light', full = mode === 'full';
+  stage.innerHTML = `<div class="ent"><div class="ent-bg"><i class="ent-glow"></i><i class="ent-bloom"></i></div>
+    <div class="ent-center"><div class="ent-lockup"><svg class="bite ent-logo" viewBox="0 0 100 100">${logoSVG(full, 'e' + Date.now())}</svg>${wordHTML}</div></div><p class="ent-hint">Tap to skip</p></div>`;
+  const el = stage.firstElementChild, $ = s => el.querySelector(s);
+  const logo = $('.ent-logo'), w = $('.ent-word'), lockup = $('.ent-lockup'), tile = $('.bite-tile'), glyph = $('.bite-glyph'), n = $('.bite-n'), dot = $('.bite-dot');
+  const anims = []; let raf = 0, ended = false, flown = false;
+  const seq = (target, pts) => { if (!target) return; const t0 = pts[0][0], dur = Math.max(1, pts[pts.length - 1][0] - t0);
+    const a = target.animate(pts.map(([t, k, e]) => ({ ...k, offset: (t - t0) / dur, easing: e || 'linear' })), { delay: t0, duration: dur, fill: 'both' }); a.pause(); a.currentTime = 0; anims.push(a); };
+  const ink = light ? '#0b1a3a' : '#ffffff', dotEnd = light ? '#2f6dff' : '#ffffff';
+  tile.style.fill = light ? '#ffffff' : '#2f6dff';
+  const T = full ? { fly: 2100, out: 2160, end: 2860 } : { fly: 560, out: 600, end: 1180 };
+  let drawFrame = () => { };
+  if (full) {
+    const pen = $('.bite-pen'), L = pen.getTotalLength(), reveal = L - 6;
+    pen.style.strokeDasharray = `${L} ${L}`;
+    drawFrame = t => {
+      const p = easeIO(clamp((t - 350) / 710)), hop = clamp((t - 1060) / 260), q = clamp((t - 1060) / 300);
+      pen.style.strokeDashoffset = String(L - p * reveal);
+      const pt = pen.getPointAtLength(Math.max(.01, p * reveal + hop * 6));
+      dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y - Math.sin(hop * Math.PI) * 2.2);
+      const pop = clamp((t - 100) / 220);
+      dot.setAttribute('r', DOT.r * (t < 100 ? 0 : pop < 1 ? easeOut(pop) * 1.2 : 1 + .2 * (1 - q)));
+      dot.style.fill = mix(light ? '#0b1a3a' : '#2f6dff', dotEnd, q);
+      n.style.fill = n.style.stroke = light ? mix('#ffffff', ink, q) : ink;
+    };
+    drawFrame(0);
+    const shift = (lockup.getBoundingClientRect().width - logo.getBoundingClientRect().width) / 2;
+    seq(lockup, [[0, { transform: `translateX(${shift}px)` }], [1380, { transform: `translateX(${shift}px)` }, 'cubic-bezier(.65,0,.25,1)'], [2000, { transform: 'translateX(0px)' }]]);
+    seq(tile, [[0, { opacity: 0, transform: 'scale(.62)' }], [1040, { opacity: 0, transform: 'scale(.62)' }, 'cubic-bezier(.2,.9,.3,1.12)'], [1400, { opacity: 1, transform: 'scale(1)' }]]);
+    seq(glyph, [[0, { transform: 'translate(50px,50px) scale(1.4) translate(-50px,-50px)' }], [1040, { transform: 'translate(50px,50px) scale(1.4) translate(-50px,-50px)' }, 'cubic-bezier(.2,.9,.3,1)'], [1400, { transform: `translate(50px,50px) scale(${GS}) translate(-50px,-50px)` }]]);
+    seq($('.ent-hint'), [[0, { opacity: 0 }], [500, { opacity: 0 }], [800, { opacity: 1 }], [1900, { opacity: 1 }], [2100, { opacity: 0 }]]);
+    rise(1440, 26, 560);
+  } else {
+    n.style.fill = n.style.stroke = ink; dot.style.fill = dotEnd;
+    seq(logo, [[0, { opacity: 0, transform: 'scale(.86)' }, 'cubic-bezier(.2,.9,.3,1.1)'], [320, { opacity: 1, transform: 'scale(1)' }]]);
+    rise(60, 14, 380);
+  }
+  seq($('.ent-bloom'), [[0, { opacity: 0, transform: 'scale(.6)' }], [full ? 100 : 0, { opacity: 0, transform: 'scale(.6)' }, 'cubic-bezier(.2,.8,.2,1)'], [full ? 800 : 400, { opacity: 1, transform: 'scale(1)' }]]);
+  seq($('.ent-bg'), [[0, { opacity: 1 }], [T.out, { opacity: 1 }, 'cubic-bezier(.4,0,.2,1)'], [T.end - 100, { opacity: 0 }]]);
+  const fly = now => {
+    flown = true;
+    const dest = document.getElementById('bar-logo').getBoundingClientRect(), r = logo.getBoundingClientRect();
+    const a = logo.animate([{ transform: 'translate(0px,0px) scale(1)' }, { transform: `translate(${dest.left - r.left}px,${dest.top - r.top}px) scale(${dest.height / r.height})` }], { delay: T.fly, duration: full ? 720 : 560, easing: 'cubic-bezier(.75,0,.2,1)', fill: 'forwards' });
+    a.pause(); a.currentTime = now; anims.push(a);
+    const b = w.animate([{ opacity: 1 }, { opacity: 0 }], { delay: T.fly, duration: 260, fill: 'forwards' }); b.pause(); b.currentTime = now; anims.push(b);
+  };
+  function rise(at, stagger, dur) {
+    const letters = [...w.querySelectorAll('.ch')];
+    letters.forEach((c, i) => { const last = i === letters.length - 1, t = at + i * stagger + (last ? 120 : 0);
+      if (last) seq(c, [[0, { opacity: 0, transform: 'scale(0)' }], [t, { opacity: 0, transform: 'scale(0)' }, 'cubic-bezier(.34,1.8,.5,1)'], [t + 420, { opacity: 1, transform: 'scale(1)' }]]);
+      else seq(c, [[0, { opacity: 0, transform: 'translateY(.5em)', filter: 'blur(8px)' }], [t, { opacity: 0, transform: 'translateY(.5em)', filter: 'blur(8px)' }, 'cubic-bezier(.2,.8,.2,1)'], [t + dur, { opacity: 1, transform: 'translateY(0em)', filter: 'blur(0px)' }]]); });
+  }
+  const stop = () => { if (ended) return; ended = true; cancelAnimationFrame(raf); el.style.visibility = 'hidden'; anims.forEach(a => a.cancel()); onEnd?.(); };
+  const tick = () => { if (ended) return; const t = clock(); anims.forEach(a => { a.currentTime = Math.max(0, t); }); drawFrame(Math.max(0, t)); if (!flown && t >= T.fly) fly(t); if (t >= T.end) return stop(); raf = requestAnimationFrame(tick); };
+  raf = requestAnimationFrame(tick);
+  el.addEventListener('pointerdown', () => { sound.stopAll(); stop(); });
+  running = { stop };
+}
+
+// ---------- sound: made in code (Web Audio), all on one clock ----------
+const KENNEY = {};
+const sound = (() => {
+  let ctx, out, wet, live = [];
+  const buffers = {};
+  const init = () => {
+    if (!ctx) {
+      // On the iPhone, "ambient" follows the silent switch (Safari 16.4+); elsewhere this does nothing.
+      try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { }
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      out = ctx.createGain(); out.gain.value = Number(document.getElementById('vol').value);
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
+      out.connect(comp).connect(ctx.destination);
+      // a small, soft room so the chimes have air around them
+      const len = Math.round(ctx.sampleRate * 1.6), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+      const conv = ctx.createConvolver(); conv.buffer = ir; wet = ctx.createGain(); wet.gain.value = .22; wet.connect(conv).connect(out);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  };
+  const node = (dest, dry = 1, rev = 1) => { const g = ctx.createGain(); g.gain.value = dry; g.connect(out); const s = ctx.createGain(); s.gain.value = rev; g.connect(s).connect(wet); return g; };
+  const keep = n => { live.push(n); return n; };
+  let noiseBuf;
+  const noise = () => { if (!noiseBuf) { const len = ctx.sampleRate * 2; noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; } const s = ctx.createBufferSource(); s.buffer = noiseBuf; return keep(s); };
+  // A struck tone: partials [ratio, level, decay share]; two copies a hair apart for a little shimmer.
+  const tone = (t, f, gain, decay, partials, rev = 1) => {
+    const bus = node(null, 1, rev);
+    for (const [ratio, level, share] of partials) for (const cents of [-2.5, 2.5]) {
+      const o = keep(ctx.createOscillator()), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f * ratio; o.detune.value = cents;
+      const peak = gain * level / 2, end = t + decay * share;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .004); g.gain.exponentialRampToValueAtTime(.0001, end);
+      o.connect(g).connect(bus); o.start(t); o.stop(end + .05);
+    }
+  };
+  const GLASS = [[1, 1, 1], [2.0, .3, .55], [3.01, .12, .35], [4.18, .05, .22]];
+  const MALLET = [[1, 1, 1], [3.93, .22, .16], [9.2, .04, .06]];
+  const E5 = 659.25, Gs5 = 830.61, B5 = 987.77, B4 = 493.88, E6 = 1318.51, E7 = 2637.02;
+  const pop = (t, gain = .1) => { const o = keep(ctx.createOscillator()), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(1350, t); o.frequency.exponentialRampToValueAtTime(820, t + .05);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + .09); o.connect(g).connect(node(null, 1, .4)); o.start(t); o.stop(t + .12); };
+  const tok = (t, gain = .22) => {
+    const o = keep(ctx.createOscillator()), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(230, t + .05);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .002); g.gain.exponentialRampToValueAtTime(.0001, t + .11); o.connect(g).connect(node(null, 1, .3)); o.start(t); o.stop(t + .14);
+    const s = noise(), f = ctx.createBiquadFilter(), h = ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 2200;
+    h.gain.setValueAtTime(gain * .25, t); h.gain.exponentialRampToValueAtTime(.0001, t + .012); s.connect(f).connect(h).connect(node(null, 1, 0)); s.start(t); s.stop(t + .02);
+  };
+  // The pen: soft paper noise that follows the dot's speed while it writes the N (350 to 1060 ms).
+  const pen = (t, gain = .05) => {
+    const s = noise(), bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    bp.type = 'bandpass'; bp.Q.value = .8; lp.type = 'lowpass'; lp.frequency.value = 5200;
+    const N = 72, gains = new Float32Array(N), freqs = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const x = i / (N - 1), v = (x < .5 ? 12 * x * x : 3 * (2 - 2 * x) ** 2) / 3; gains[i] = gain * Math.pow(v, .85); freqs[i] = 1700 + 1900 * v; }
+    gains[0] = 0; gains[N - 1] = 0;
+    g.gain.value = 0; g.gain.setValueCurveAtTime(gains, t, .71); bp.frequency.setValueCurveAtTime(freqs, t, .71);
+    s.connect(bp).connect(lp).connect(g).connect(node(null, 1, .15)); s.start(t); s.stop(t + .75);
+  };
+  const whoosh = (t, dur = .7, gain = .05) => {
+    const s = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.Q.value = .6;
+    f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(2600, t + dur * .45); f.frequency.exponentialRampToValueAtTime(700, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + dur * .4); g.gain.linearRampToValueAtTime(0, t + dur);
+    s.connect(f).connect(g).connect(node(null, 1, .2)); s.start(t); s.stop(t + dur + .05);
+  };
+  const sample = async (name, t, gain = .9) => {
+    if (!buffers[name]) { const b64 = KENNEY[name].split(',')[1], bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); buffers[name] = await ctx.decodeAudioData(bin.buffer); }
+    const s = keep(ctx.createBufferSource()), g = ctx.createGain(); s.buffer = buffers[name]; g.gain.value = gain; s.connect(g).connect(node(null, 1, .25)); s.start(Math.max(t, ctx.currentTime + .01));
+  };
+  // ---- Round 2 (owner: "it all like normal, something interesting"): sounds with a character, each telling the logo's
+  // story. Times in seconds from the start of the opening; the beats come from app/Brand.tsx. ----
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);                    // MIDI note number to Hz
+  const speed = x => (x < .5 ? 12 * x * x : 3 * (2 - 2 * x) ** 2) / 3;   // the pen's speed (easeIO's slope), 0 to 1
+  const SEGS = [[36, 74, 36, 28], [36, 28, 64, 72], [64, 72, 64, 34]], LENS = SEGS.map(([a, b, c, d]) => Math.hypot(c - a, d - b));
+  const PATH = LENS.reduce((x, y) => x + y);
+  /** How high the writing dot is at a moment of the full opening (74 = bottom of the N, 28 = top). */
+  const penY = ms => {
+    let at = easeIO(clamp((ms - 350) / 710)) * (PATH - 6);
+    for (let i = 0; i < 3; i++) { if (at <= LENS[i] || i === 2) { const [, b, , d] = SEGS[i]; return b + (d - b) * Math.min(1, at / LENS[i]); } at -= LENS[i]; }
+  };
+  const HARP = [[1, 1, 1], [2, .45, .5], [3, .18, .3], [4.01, .08, .2]];
+  const harp = (t, m, gain = .1, decay = .9) => tone(t, hz(m), gain, decay, HARP, 1.1);
+  // a wide, warm chord: three slightly detuned saws per note through a filter that opens and closes
+  const pad = (t, notes, dur, gain) => {
+    const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.Q.value = .7;
+    f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(3800, t + .35); f.frequency.exponentialRampToValueAtTime(800, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .03); g.gain.setTargetAtTime(gain * .5, t + .2, .4); g.gain.setTargetAtTime(0, t + dur * .55, dur * .16);
+    f.connect(g).connect(node(null, .8, 1.1));
+    for (const m of notes) for (const c of [-7, 0, 7]) { const o = keep(ctx.createOscillator()), og = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = c; og.gain.value = 1 / notes.length / 3; o.connect(og).connect(f); o.start(t); o.stop(t + dur + .1); }
+  };
+  // a deep hit, with an octave above it so laptop speakers carry it too
+  const sub = (t, f0, gain, dur) => {
+    for (const [mul, lvl, len] of [[1, 1, 1], [2, .35, .6]]) {
+      const o = keep(ctx.createOscillator()), g = ctx.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(f0 * mul * 1.6, t); o.frequency.exponentialRampToValueAtTime(f0 * mul, t + .12);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain * lvl, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur * len);
+      o.connect(g).connect(node(null, 1, .2)); o.start(t); o.stop(t + dur * len + .05);
+    }
+  };
+  const sparkle = (t, notes, step, gain) => notes.forEach((m, i) => tone(t + i * step, hz(m), gain, .9, GLASS, 1.6));
+  const click = (t, gain = .12, freq = 3500, len = .006) => {
+    const s = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2;
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + len + .02); s.connect(f).connect(g).connect(node(null, 1, .15)); s.start(t); s.stop(t + len + .03);
+  };
+  const thump = (t, gain = .3) => {
+    const o = keep(ctx.createOscillator()), g = ctx.createGain(); o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(70, t + .07);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + .16); o.connect(g).connect(node(null, 1, .2)); o.start(t); o.stop(t + .2);
+  };
+  // a small servo: a buzzy tone whose pitch and level follow the pen's speed
+  const motor = (t, dur, gain = .05) => {
+    const o = keep(ctx.createOscillator()), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; f.type = 'bandpass'; f.Q.value = 2.5; f.frequency.value = 900;
+    const N = 64, fr = new Float32Array(N), gs = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const v = speed(i / (N - 1)); fr[i] = 70 + 110 * v; gs[i] = gain * Math.min(1, .25 + v); }
+    gs[0] = 0; gs[N - 1] = 0; g.gain.value = 0; g.gain.setValueCurveAtTime(gs, t, dur); o.frequency.setValueCurveAtTime(fr, t, dur);
+    o.connect(f).connect(g).connect(node(null, 1, .1)); o.start(t); o.stop(t + dur + .02);
+  };
+  const beep = (t, f, len, gain = .05) => {
+    const o = keep(ctx.createOscillator()), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 3000;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .003); g.gain.setValueAtTime(gain, t + len - .01); g.gain.linearRampToValueAtTime(0, t + len);
+    o.connect(lp).connect(g).connect(node(null, 1, .25)); o.start(t); o.stop(t + len + .02);
+  };
+  const bell = (t, gain = .16) => tone(t, 2093, gain, 1.6, [[1, 1, 1], [2.76, .5, .6], [5.4, .25, .4], [8.93, .1, .25]], 1.2); // a small typewriter bell
+  const drop = (t, from, to, gain = .18, len = .09) => {
+    const o = keep(ctx.createOscillator()), g = ctx.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len * .6);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(node(null, 1, .5)); o.start(t); o.stop(t + len + .02);
+  };
+  const riser = (t, dur, gain = .08) => {
+    const s = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'bandpass'; f.Q.value = 1.4;
+    f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(5000, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain * .2, t + dur * .5); g.gain.linearRampToValueAtTime(gain, t + dur - .02); g.gain.linearRampToValueAtTime(0, t + dur + .01);
+    s.connect(f).connect(g).connect(node(null, 1, .6)); s.start(t); s.stop(t + dur + .05);
+    const o = keep(ctx.createOscillator()), og = ctx.createGain(), lp = ctx.createBiquadFilter(); o.type = 'sawtooth'; lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(400, t); lp.frequency.exponentialRampToValueAtTime(2400, t + dur); o.frequency.setValueAtTime(hz(40), t); o.frequency.exponentialRampToValueAtTime(hz(52), t + dur);
+    og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(gain * .5, t + dur - .02); og.gain.linearRampToValueAtTime(0, t + dur + .01);
+    o.connect(lp).connect(og).connect(node(null, 1, .5)); o.start(t); o.stop(t + dur + .05);
+  };
+  const crunch = (t, gain = .5) => { // a crisp bite: a quick burst of tiny cracks
+    for (let i = 0; i < 14; i++) {
+      const at = t + i * (.006 + Math.random() * .01), s = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 4200; f.Q.value = 2 + Math.random() * 3;
+      g.gain.setValueAtTime(gain * (1 - i / 16) * (.5 + Math.random() * .5), at); g.gain.exponentialRampToValueAtTime(.0001, at + .012 + Math.random() * .02);
+      s.connect(f).connect(g).connect(node(null, 1, .2)); s.start(at); s.stop(at + .05);
+    }
+    thump(t, .18);
+  };
+  const STEPS = [64, 66, 68, 71, 73, 76, 78, 80, 83, 85, 88];          // E major pentatonic, E4 to E6, bottom to top of the N
+  const plans = {
+    drawn: {
+      full: t0 => {
+        let last = -1;
+        for (let ms = 350; ms <= 1060; ms += 3) {                         // one harp string each time the pen crosses a step
+          const idx = Math.round((74 - penY(ms)) / 46 * (STEPS.length - 1));
+          if (last === -1) { harp(t0 + ms / 1000, STEPS[idx]); last = idx; continue; }
+          for (let k = last; k !== idx; k += Math.sign(idx - k)) harp(t0 + ms / 1000 + Math.abs(k - last) * .002, STEPS[k + Math.sign(idx - k)], .085, .8);
+          last = idx;
+        }
+        harp(t0 + 1.13, 83, .1, .9); harp(t0 + 1.21, 88, .11, 1.3);    // the hop up into the bite
+        pad(t0 + 1.30, [40, 52, 59, 64, 68, 71], 2.8, .09); sub(t0 + 1.30, hz(40), .32, 1.2);
+        sparkle(t0 + 1.44, [88, 92, 95, 100, 104], .045, .045);         // the name rises
+        tone(t0 + 1.90, hz(100), .07, .8, [[1, 1, 1], [2, .2, .5]], 1.2);   // the dot of "studio."
+        whoosh(t0 + 2.06, .72, .05);
+      },
+      short: t0 => { [64, 68, 71, 76, 80].forEach((m, i) => harp(t0 + .02 + i * .03, m, .08, .7)); pad(t0 + .18, [52, 59, 64, 68], 1.4, .06); whoosh(t0 + .52, .56, .035); },
+    },
+    typewriter: {
+      full: t0 => {
+        click(t0 + .10, .1, 5000); motor(t0 + .35, .71); click(t0 + .662, .12, 2600); click(t0 + .768, .12, 2600);
+        click(t0 + 1.06, .08, 4200); beep(t0 + 1.10, 1318.5, .05, .035);
+        thump(t0 + 1.32, .32); click(t0 + 1.322, .22, 1800, .012); beep(t0 + 1.42, 1760, .06, .035);
+        for (let i = 0; i < 12; i++) { const at = t0 + 1.44 + i * .026; click(at, .07 + Math.random() * .04, 2400 + Math.random() * 1400, .008); thump(at, .04); }
+        bell(t0 + 1.90); motor(t0 + 2.08, .5, .035);
+      },
+      short: t0 => { thump(t0 + .08, .26); click(t0 + .082, .18, 1800, .012); for (let i = 0; i < 6; i++) click(t0 + .14 + i * .03, .08, 2600 + Math.random() * 1200, .008); bell(t0 + .36, .1); motor(t0 + .56, .4, .03); },
+    },
+    ink: {
+      full: t0 => {
+        drop(t0 + .10, 500, 1500, .2, .08);
+        let ms = 350; while (ms < 1060) { const v = speed((ms - 350) / 710), fq = 700 + Math.random() * 1500; drop(t0 + ms / 1000, fq, fq * (1.6 + Math.random() * .8), .05 + .07 * v, .05 + Math.random() * .03); ms += 70 - 50 * v + Math.random() * 15; }
+        drop(t0 + 1.30, 180, 900, .32, .16); tone(t0 + 1.32, hz(64), .16, 1.6, MALLET); tone(t0 + 1.335, hz(71), .12, 1.5, MALLET); tone(t0 + 1.35, hz(76), .1, 1.5, GLASS);
+        const s = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'bandpass'; f.Q.value = 3;   // a little splash
+        f.frequency.setValueAtTime(900, t0 + 1.31); f.frequency.exponentialRampToValueAtTime(3200, t0 + 1.45);
+        g.gain.setValueAtTime(0, t0 + 1.31); g.gain.linearRampToValueAtTime(.06, t0 + 1.33); g.gain.exponentialRampToValueAtTime(.0001, t0 + 1.6); s.connect(f).connect(g).connect(node(null, 1, .6)); s.start(t0 + 1.31); s.stop(t0 + 1.65);
+        for (let i = 0; i < 6; i++) { const fq = 1200 + i * 260; drop(t0 + 1.46 + i * .05, fq, fq * 1.7, .05, .05); }
+        drop(t0 + 1.90, 900, 2600, .14, .07); drop(t0 + 2.08, 300, 1300, .08, .35);
+      },
+      short: t0 => { drop(t0 + .06, 500, 1500, .18, .08); drop(t0 + .16, 200, 900, .26, .15); tone(t0 + .18, hz(76), .1, 1.2, MALLET); for (let i = 0; i < 4; i++) drop(t0 + .26 + i * .05, 1300 + i * 300, 2200 + i * 500, .045, .05); drop(t0 + .56, 300, 1300, .06, .3); },
+    },
+    cinematic: {
+      full: t0 => {
+        riser(t0 + .15, 1.15, .09); sub(t0 + 1.30, hz(28), .55, 1.8);
+        const s = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 1400;
+        g.gain.setValueAtTime(.35, t0 + 1.30); g.gain.exponentialRampToValueAtTime(.0001, t0 + 1.55); s.connect(f).connect(g).connect(node(null, 1, 1)); s.start(t0 + 1.30); s.stop(t0 + 1.6);
+        pad(t0 + 1.30, [40, 47, 52, 56, 59, 64], 3.2, .11);
+        sparkle(t0 + 1.46, [88, 95, 100, 92, 104, 99, 107], .05, .04);
+        tone(t0 + 1.90, hz(100), .07, 1.2, GLASS, 1.4); whoosh(t0 + 2.04, .8, .07);
+      },
+      short: t0 => { sub(t0 + .1, hz(28), .4, 1.2); pad(t0 + .1, [40, 52, 59, 64], 1.8, .08); sparkle(t0 + .2, [88, 95, 100], .05, .035); whoosh(t0 + .5, .6, .05); },
+    },
+    crunch: {
+      full: t0 => {
+        pop(t0 + .10, .12); pen(t0 + .35, .035); crunch(t0 + 1.30, .55); crunch(t0 + 1.43, .28);
+        tone(t0 + 1.55, hz(76), .13, 1.2, GLASS); tone(t0 + 1.63, hz(83), .11, 1.2, GLASS); tone(t0 + 1.71, hz(88), .1, 1.4, GLASS);
+        tone(t0 + 1.90, hz(100), .06, .7, [[1, 1, 1], [2, .2, .5]], 1); whoosh(t0 + 2.06, .7, .045);
+      },
+      short: t0 => { crunch(t0 + .1, .45); tone(t0 + .26, hz(83), .1, 1, GLASS); tone(t0 + .33, hz(88), .09, 1.2, GLASS); },
+    },
+    none: { full: () => { }, short: () => { } },
+  };
+  return {
+    init, setVolume: v => { if (out) out.gain.setTargetAtTime(v, ctx.currentTime, .02); },
+    play(opt, mode) { const c = init(); this.stopAll(); const t0 = c.currentTime + .12; plans[opt][mode](t0); return t0; },
+    /** ms since t0 as heard now (counts the speakers' delay), so the picture follows the sound. */
+    // The picture follows what is heard (speaker and Bluetooth delay included), but never falls more than 0.4 s behind
+    // real time, so a stalled or slow audio device can't freeze the logo.
+    clockFrom(t0) { const p0 = performance.now() + (t0 - ctx.currentTime) * 1000; return () => { const ts = ctx.getOutputTimestamp?.(); const heard = ts && ts.contextTime ? ts.contextTime + (performance.now() - ts.performanceTime) / 1000 : ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0); return Math.max((heard - t0) * 1000, performance.now() - p0 - 400); }; },
+    stopAll() { for (const n of live) { try { n.stop(); } catch { } } live = []; },
+  };
+})();
+
+// ---------- the page ----------
+let mode = 'full';
+const options = document.getElementById('options');
+const play = card => {
+  const opt = card.dataset.opt;
+  document.querySelectorAll('.opt').forEach(c => c.classList.toggle('playing', c === card));
+  const end = () => card.classList.remove('playing');
+  if (opt === 'none') { const s = performance.now() + 120; entrance(mode, () => performance.now() - s, end); return; }
+  const t0 = sound.play(opt, mode);
+  entrance(mode, sound.clockFrom(t0), end);
+};
+options.addEventListener('click', e => { const b = e.target.closest('.play'); if (b) play(b.closest('.opt')); });
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+}));
+document.querySelectorAll('[data-look]').forEach(b => b.addEventListener('click', () => {
+  document.documentElement.dataset.theme = b.dataset.look; document.querySelectorAll('[data-look]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+  document.getElementById('bar-logo').querySelector('.bite-tile').style.fill = b.dataset.look === 'light' ? '#fff' : '#2f6dff';
+  const n = document.getElementById('bar-logo').querySelector('.bite-n'), d = document.getElementById('bar-logo').querySelector('.bite-dot');
+  n.style.fill = n.style.stroke = b.dataset.look === 'light' ? '#0b1a3a' : '#fff'; d.style.fill = b.dataset.look === 'light' ? '#2f6dff' : '#fff';
+}));
+document.getElementById('vol').addEventListener('input', e => sound.setVolume(Number(e.target.value)));
+</script>
+</body>
+</html>
