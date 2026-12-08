@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — Intelligence first, Phase 0 (2026-12-07, branch `studio-os`)
+
+**A new direction, audited first.** `docs/AUDIT_2026-12-07_INTELLIGENCE.md` checks Naveen Studio against the owner's intelligence-first brief (a knowledge and learning engine behind the agents, not more screens) and sets the roadmap: Phase 0 foundation fixes, then a first milestone, "Never re-explain one project".
+
+**Why no agent session was ever recorded.** On this Mac Claude Code takes hooks only from the shared `~/.claude/settings.json`; the hooks Connect wrote into a profile's own settings never ran. Documented in INTEGRATIONS.md; moving the hook waits for the owner.
+
+**Project notes are searchable.** Migration 7 adds a full-text index over the newest copy of each project note (one per project, folder and name), kept in step after every report and repaired at start (`drawer.searchNotes`, `drawer.syncNotes`). On a copy of the owner's data: 775 notes indexed in 0.2 s, searches in 2–8 ms.
+
+**Nothing waits forever, nothing is dropped.** A session report that finds its job busy now waits its turn instead of being lost. The Day summary catches up a night the Mac slept through 23:30, and its Run now no longer takes the evening's slot.
+
+**Kept memory counts its use.** `memories.markUsed` records each time a kept item reaches the model.
+
 ## Unreleased — No loading screens (2026-12-07, branch `studio-os`)
 
 **Pages appear instead of loading.** After the PIN, opening All Projects, opening a project (also one in another workspace), going back, Flowcharts and Documents no longer show "Opening your workspace…", "Loading every workspace…", "Loading project…", "Loading reports…" or "Loading documents…". The app keeps the last answers in the page's memory (never on disk, emptied when it locks), fetches the next likely page while you are idle, and asks the service for several things at once instead of one after another. If something still takes more than 2.5 seconds (the phone link), one quiet line says so. Answers are compressed (a project 140 → 39 KB, All Projects 92 → 23 KB, the notes list 214 → 32 KB), and screenshots load after the data. Measured on a copy with a simulated phone link (60 KB/s, 0.7 s delay): opening a Work project 15.4 s → 1.4 s, All Projects 4.4 → 1.1 s, Documents 8.4 → 0.2 s, PIN to Home 4.4 → 2.3 s.

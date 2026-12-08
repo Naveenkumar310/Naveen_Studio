@@ -81,6 +81,14 @@ export const MIGRATIONS = [
                 backup_path TEXT NOT NULL DEFAULT '', before_hash TEXT NOT NULL DEFAULT '', after_hash TEXT NOT NULL DEFAULT '');
             CREATE INDEX IF NOT EXISTS skill_proposals_workspace ON skill_proposals(workspace, status);`)
     },
+    {
+        // Intelligence plan, Phase 0: full-text search over the newest copy of each project note. The index points at
+        // repo_docs rows (external content), so the text is not stored twice; notes_index records which copy of each
+        // note (project + folder + name) is in it. server/drawer.js keeps it in step after every report and at start.
+        version: 7, name: 'notes search', up: db => db.exec(`
+            CREATE VIRTUAL TABLE IF NOT EXISTS notes_search USING fts5(name, content, content='repo_docs', content_rowid='rowid', tokenize='unicode61 remove_diacritics 2');
+            CREATE TABLE IF NOT EXISTS notes_index (key TEXT PRIMARY KEY, doc INTEGER NOT NULL);`)
+    },
 ];
 
 const OWNER_DATA = ['projects', 'tasks', 'documents', 'snapshots', 'repo_links'];

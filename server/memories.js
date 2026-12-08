@@ -86,7 +86,7 @@ export function memoryStore({ db, now = () => new Date() }) {
     const shape = m => {
         const sources = db.prepare('SELECT source_kind AS kind, label, at FROM memory_sources WHERE memory=? ORDER BY at').all(m.id);
         return { id: m.id, workspace: m.workspace, project: m.project, kind: m.kind, text: m.text, status: m.status, shared: !!m.shared, created: m.created, approvedAt: m.approved_at,
-            reviewAfter: m.review_after, expiresAt: m.expires_at, due: !!m.review_after && m.review_after < iso() && m.status === 'approved', sources };
+            reviewAfter: m.review_after, expiresAt: m.expires_at, due: !!m.review_after && m.review_after < iso() && m.status === 'approved', useCount: m.use_count || 0, lastUsed: m.last_used || '', sources };
     };
     /** Kept (approved), archived, or waiting (this workspace's suggestions plus those from unlinked folders). */
     function list(w, status = 'approved') {
@@ -101,6 +101,14 @@ export function memoryStore({ db, now = () => new Date() }) {
         if (!tokens.length) return [];
         return db.prepare(`SELECT m.* FROM memory_search s JOIN memory m ON m.id=s.id WHERE memory_search MATCH ? AND s.workspace IN (?, '*') ORDER BY rank LIMIT 50`)
             .all(tokens.slice(0, 12).map(t => `"${t}"*`).join(any ? ' OR ' : ' AND '), w).map(shape);
+    }
+    /** Kept items that were given to a model or an agent: counted, with the time, so unused ones can be reviewed. */
+    function markUsed(w, ids = []) {
+        const list = [...new Set(ids.filter(id => typeof id === 'string' && id))].slice(0, 100);
+        if (!list.length) return 0;
+        const at = iso();
+        const bump = db.prepare("UPDATE memory SET use_count=use_count+1, last_used=? WHERE id=? AND status='approved' AND (workspace=? OR shared=1)");
+        return db.transaction(() => list.reduce((n, id) => n + bump.run(at, id, w).changes, 0))();
     }
     /** "Remember…": typed by you, so kept at once. */
     function remember(w, text, kind = 'fact') {
@@ -160,5 +168,5 @@ export function memoryStore({ db, now = () => new Date() }) {
     }
     const exportAll = w => db.prepare("SELECT * FROM memory WHERE status IN ('approved','archived') AND (workspace=? OR shared=1) ORDER BY approved_at").all(w).map(shape);
 
-    return { collect, suggest, list, search, remember, decide, update, remove, summary, exportAll, place };
+    return { collect, suggest, list, search, remember, decide, update, remove, summary, exportAll, place, markUsed };
 }

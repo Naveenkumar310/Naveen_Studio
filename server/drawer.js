@@ -169,6 +169,7 @@ export function drawerManagement(store, pm, { inboxDir }) {
             if (file) fs.rmSync(path.join(assets(w), file), { force: true });
             throw e;
         }
+        try { syncNotes(); } catch { }   // the report is saved either way; the next start repairs the index
         log(w, `End-of-day report received for ${project.name}`);
         return { id, created, screenshot: file, project };
     }
@@ -298,6 +299,48 @@ export function drawerManagement(store, pm, { inboxDir }) {
         };
     }
 
+    // Full-text search over the newest copy of each project note (migration 7). One entry per note per folder,
+    // like projectDrawer: two folders' README.md are two notes. syncNotes() swaps in newer copies and is safe to run
+    // any time; it also repairs the index after an older release added reports without keeping it in step.
+    const noteKey = (project, repo, name) => `${project}\0${repo}\0${name}`;
+    function syncNotes() {
+        if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='notes_search'").get()) return { added: 0, removed: 0 };
+        const newest = new Map();
+        for (const d of db.prepare(`SELECT d.rowid AS doc, d.project, d.name, d.created, COALESCE(s.repo, '') AS repo FROM repo_docs d
+            LEFT JOIN snapshots s ON s.id = d.snapshot ORDER BY d.created, d.rowid`).all()) newest.set(noteKey(d.project, d.repo, d.name), d.doc);
+        const indexed = new Map(db.prepare('SELECT key, doc FROM notes_index').all().map(r => [r.key, r.doc]));
+        const body = db.prepare('SELECT name, content FROM repo_docs WHERE rowid=?');
+        const drop = db.prepare("INSERT INTO notes_search(notes_search, rowid, name, content) VALUES('delete', ?, ?, ?)");
+        const add = db.prepare('INSERT INTO notes_search(rowid, name, content) VALUES(?, ?, ?)');
+        let added = 0, removed = 0;
+        db.transaction(() => {
+            for (const [key, doc] of indexed) {
+                if (newest.get(key) === doc) continue;
+                const old = body.get(doc);
+                if (old) { drop.run(doc, old.name, old.content); removed++; }
+                db.prepare('DELETE FROM notes_index WHERE key=?').run(key);
+            }
+            for (const [key, doc] of newest) {
+                if (indexed.get(key) === doc) continue;
+                const d = body.get(doc);
+                add.run(doc, d.name, d.content);
+                db.prepare('INSERT OR REPLACE INTO notes_index(key, doc) VALUES(?, ?)').run(key, doc);
+                added++;
+            }
+        })();
+        return { added, removed };
+    }
+    /** Newest project notes of one workspace that match the words (all of them, or any with `any`), best first. */
+    function searchNotes(w, q, { any = false, project = '', limit = 10 } = {}) {
+        const tokens = (String(q || '').match(/[\p{L}\p{N}]+/gu) || []).filter(t => t.length >= 2).slice(0, 12);
+        if (!tokens.length || !db.prepare("SELECT 1 FROM sqlite_master WHERE name='notes_search'").get()) return [];
+        const n = Math.max(1, Math.min(50, Number(limit) || 10));
+        return db.prepare(`SELECT d.id, d.project, d.name, d.created, snippet(notes_search, 1, '', '', ' … ', 24) AS excerpt, bm25(notes_search, 4.0, 1.0) AS score
+            FROM notes_search JOIN repo_docs d ON d.rowid = notes_search.rowid
+            WHERE notes_search MATCH ? AND d.workspace = ? AND (? = '' OR d.project = ?) ORDER BY score LIMIT ?`)
+            .all(tokens.map(t => `"${t}"*`).join(any ? ' OR ' : ' AND '), w, project, project, n);
+    }
+
     function projectDrawer(w, p) {
         pm.project(w, p);
         const snapshots = db.prepare(`SELECT id, repo, created, source, summary, branch, head, remote, version, kind, dirty, unpushed, commits, tech, screenshot, screenshot_url
@@ -351,5 +394,5 @@ export function drawerManagement(store, pm, { inboxDir }) {
         return file;
     }
 
-    return { ingest, inbox, dismiss, assign, repos, unlink, summaries, activity, projectDrawer, repoDoc, addLink, removeLink, asset };
+    return { ingest, inbox, dismiss, assign, repos, unlink, summaries, activity, projectDrawer, repoDoc, addLink, removeLink, asset, syncNotes, searchNotes };
 }

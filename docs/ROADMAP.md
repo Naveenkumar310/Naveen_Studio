@@ -1,5 +1,13 @@
 # Naveen Studio implementation roadmap
 
+## Intelligence first (from 7 Dec 2026)
+
+The owner changed direction: Naveen Studio becomes the knowledge and learning engine behind the agents; UI work waits. Audit and full roadmap: `docs/AUDIT_2026-12-07_INTELLIGENCE.md`.
+
+- [ ] **Phase 0 — Foundation fixes.** [x] Notes full-text index (migration 7). [x] Event-triggered runs queue instead of dropping. [x] Day summary catch-up. [x] Memory use counts. [x] Docs that disagreed with the code. [ ] Session hook moved to the shared settings with a profile check (needs the owner's yes), then a real event end to end.
+- [ ] **M1 — Never re-explain one project** (one Work module): knowledge tables (entities, relations, evidence, scoped learnings, checkpoints, grants), code indexer, Naveen Studio MCP server, session-start context, plugin, learning rules, baseline metrics and golden questions.
+- [ ] Phase 2 project graph and morning intelligence · Phase 3 design intelligence · Phase 4 self-improving skills and research as knowledge · Phase 5 proactive and adaptive.
+
 ## studio-os plan (proposed 6 Dec 2026, waiting for review)
 
 The master plan turns Naveen Studio into a local personal AI system. Read `docs/AUDIT.md` first; the design is in ARCHITECTURE.md, DATA_MODEL.md, INTEGRATIONS.md, AUTOMATIONS.md and SECURITY.md. Every phase is usable on its own, ships behind a feature flag on the `studio-os` branch, and merges into `main` only after its acceptance tests pass and the owner says yes. Sizes are guesses for one person working with agents. "This Mac" means the owner's M2 with 8 GB, measured with Chrome, VS Code and one Claude session open.

@@ -18,7 +18,7 @@ import { flowcharts as flowchartFiles } from './flowcharts.js';
 import { everywhere } from './everywhere.js';
 import { migrate } from './migrate.js';
 import { listBackups, requestRestore, lastRestore, autoBackup } from './restore.js';
-import { jobEngine, dailyDue, auditLog, approvals } from './jobs.js';
+import { jobEngine, dailyDue, summaryDay, auditLog, approvals } from './jobs.js';
 import { memoryStore } from './memories.js';
 import { proposalStore } from './proposals.js';
 import { openChecked } from './safefs.js';
@@ -56,6 +56,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const all = everywhere({ db, drawer });
     // Numbered schema steps (server/migrate.js); a checked copy is taken first when the database holds data.
     const schema = migrate(db, { backupDir: path.join(root, 'backups') });
+    drawer.syncNotes();
     // Phase 1: the event log. Naveen Studio's own activity, reports, Morning decisions and connected agents write here.
     const events = eventLog({ db });
     // A report already becomes its own event (with its summary), so its activity line is not logged twice.
@@ -271,23 +272,34 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         timeout: 10 * 60000,
         run: async ({ now }) => { const r = await autoBackup({ db, root, now }); engine.tidy(); return { summary: `Saved and checked · ${r.kept} daily ${r.kept === 1 ? 'copy' : 'copies'} kept${r.removed ? `, ${r.removed} older removed` : ''}` }; },
     });
+    // The Day summary is for a finished day: today once 23:30 has passed, otherwise yesterday, so a night the Mac
+    // slept through 23:30 is caught up the next time it is awake. Run now summarises today so far and leaves the
+    // evening's full summary free (it neither takes the day's slot nor marks the day done).
+    let summaryFor = '';
     engine.register({
-        id: 'day-summary', label: 'Day summary', about: 'At the end of the day, one line per workspace for Replay and the weekly summary.',
-        schedule: () => 'Every day at 23:30',
-        due: (j, t) => dailyDue('23:30', j.last_day, t),
-        run: async ({ now }) => {
-            const start = new Date(now); start.setHours(0, 0, 0, 0);
+        id: 'day-summary', label: 'Day summary', about: 'At the end of the day, one line per workspace for Replay and the weekly summary. A night the Mac slept through is caught up when it wakes.',
+        schedule: () => 'Every day at 23:30, or when the Mac is next awake',
+        due: (j, t) => summaryDay(t) > (j.last_day || '') ? 'run' : null,
+        done: () => { if (summaryFor) db.prepare('UPDATE jobs SET last_day=? WHERE id=?').run(summaryFor, 'day-summary'); },
+        run: async ({ now, trigger }) => {
+            const manual = trigger === 'manual';
+            const day = manual ? dayKey(now) : summaryDay(now);
+            summaryFor = manual ? '' : day;
+            const [y, m, d] = day.split('-').map(Number);
+            const since = new Date(y, m - 1, d), until = new Date(y, m - 1, d + 1);
             let n = 0;
             for (const w of db.prepare("SELECT id FROM workspaces WHERE archived=''").all()) {
-                const list = events.list(w.id, { since: start.toISOString(), limit: 1000 }).filter(e => e.kind !== 'tool.used' && e.kind !== 'day.summary');
+                const list = events.list(w.id, { since: since.toISOString(), until: until.toISOString(), limit: 1000 }).filter(e => e.kind !== 'tool.used' && e.kind !== 'day.summary');
                 if (!list.length) continue;
                 const sessions = new Set(list.filter(e => e.payload.session).map(e => e.actor + e.payload.session)).size;
                 const reports = list.filter(e => e.kind === 'report.received').length, decisions = list.filter(e => e.kind.startsWith('morning.')).length;
                 const say = (k, one) => k ? `${k} ${one}${k === 1 ? '' : 's'}` : '';
-                events.record({ source: 'jobs', kind: 'day.summary', workspace: w.id, subject: [say(sessions, 'agent session'), say(reports, 'report'), say(decisions, 'Morning decision')].filter(Boolean).join(' · ') || say(list.length, 'event'), payload: { sessions, reports, decisions, events: list.length }, dedupe: `day:${w.id}:${dayKey(now)}` });
+                const line = [say(sessions, 'agent session'), say(reports, 'report'), say(decisions, 'Morning decision')].filter(Boolean).join(' · ') || say(list.length, 'event');
+                events.record({ source: 'jobs', kind: 'day.summary', workspace: w.id, subject: manual ? `So far today: ${line}` : line, payload: { day, sessions, reports, decisions, events: list.length, partial: manual }, dedupe: manual ? null : `day:${w.id}:${day}` });
                 n++;
             }
-            return { summary: n ? `${n} workspace${n === 1 ? '' : 's'} summarised` : 'Nothing happened today' };
+            const which = manual ? 'today so far' : day === dayKey(now) ? 'today' : day;
+            return { summary: n ? `${n} workspace${n === 1 ? '' : 's'} summarised (${which})` : `Nothing happened (${which})` };
         },
     });
     engine.register({

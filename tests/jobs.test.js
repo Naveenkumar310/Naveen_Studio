@@ -6,7 +6,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { execFileSync } from 'node:child_process';
 import { createStudio } from '../server/app.js';
-import { jobEngine, dailyDue, auditLog, approvals, RETRY_MINUTES } from '../server/jobs.js';
+import { jobEngine, dailyDue, summaryDay, auditLog, approvals, RETRY_MINUTES } from '../server/jobs.js';
 import { gitAllowed, git } from '../server/morning.js';
 import { morningPull, morningJob, morningPaths, readJSON, waitForInternet } from '../server/morning-pull.js';
 import { checkFile } from '../server/migrate.js';
@@ -127,6 +127,44 @@ test('an event can start a job (a report after an agent session ends)', async t 
     e.onEvent({ kind: 'session.end', workspace: 'personal', payload: { session: 's1' } });
     await settle();
     assert.deepEqual(seen, ['s1']);
+});
+
+test('an event that finds its job busy waits its turn instead of being dropped', async t => {
+    const { e } = engine(t);
+    const gates = [];
+    e.register({ id: 'after', label: 'After sessions', triggers: ['session.end'], run: () => new Promise(resolve => gates.push(() => resolve({}))) });
+    e.register({ id: 'other', label: 'Other', triggers: ['session.end'], wants: () => false, run: async () => ({}) });
+    const end = s => e.onEvent({ kind: 'session.end', workspace: 'personal', payload: { session: s } });
+    end('s1'); end('s2'); end('s3');
+    await settle();
+    assert.equal(gates.length, 1, 'one run of a job at a time');
+    assert.equal(e.waiting(), 2, 'the other two wait instead of being dropped');
+    gates[0](); await settle();
+    assert.equal(gates.length, 2, 'the next one starts when the slot is free');
+    gates[1](); await settle(); gates[2](); await settle();
+    assert.equal(e.waiting(), 0);
+    assert.equal(e.runs('after').length, 3, 'all three sessions got their run');
+    e.setQuiet(true); end('s4'); assert.equal(e.waiting(), 0, 'nothing waits in Quiet mode'); e.setQuiet(false);
+});
+
+test('the day summary is for a finished day: a night slept through is caught up, and Run now leaves the evening free', async t => {
+    const day = new Date(2026, 11, 7);
+    assert.equal(summaryDay(at(day, 23, 30)), '2026-12-07');
+    assert.equal(summaryDay(at(day, 23, 59)), '2026-12-07');
+    assert.equal(summaryDay(at(day, 8, 0)), '2026-12-06', 'before 23:30 the finished day is yesterday');
+    assert.equal(summaryDay(at(new Date(2026, 0, 1), 1, 0)), '2025-12-31', 'across a year');
+    const root = tmp(t);
+    const studio = createStudio({ root, watch: false });
+    t.after(() => studio.stop());
+    const db = studio.store.db;
+    const last = () => db.prepare("SELECT last_day FROM jobs WHERE id='day-summary'").get().last_day;
+    const manual = await studio.engine.start('day-summary', { trigger: 'manual' });
+    assert.equal(manual.status, 'ok');
+    assert.match(manual.summary, /today so far/);
+    assert.equal(last(), '', 'Run now does not mark the day done');
+    const scheduled = await studio.engine.start('day-summary', { trigger: 'schedule' });
+    assert.equal(scheduled.status, 'ok');
+    assert.equal(last(), summaryDay(new Date()), 'a scheduled run marks the day it summarised');
 });
 
 test('nothing in Naveen Studio can push, commit or rebase; a merge needs the owner’s own press', async t => {

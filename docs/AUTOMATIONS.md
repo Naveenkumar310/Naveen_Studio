@@ -1,6 +1,6 @@
 # Automations
 
-**Built (Phase 3, 6 Dec):** the engine (`server/jobs.js`) and five jobs — Morning check, Evening update, Backup, Day summary, Session reports — shown in Studio → Automations. **Still planned:** GitHub checks (need the owner's read-only tokens), learning reviews and weekly summary (Phases 5 and 8). While Start at login is on, the Morning check runs inside Naveen Studio and its separate LaunchAgent is removed; turning Start at login off reinstalls it, so the check never stops.
+**Built (Phase 3, 6 Dec; Phases 5 and 7):** the engine (`server/jobs.js`) and eight jobs — Morning check, Evening update, Backup, Day summary, Session reports, Memory suggestions, Weekly summary, Skill proposals — shown in Studio → Automations. **Still planned:** GitHub checks (need the owner's read-only tokens) and learning reviews. While Start at login is on, the Morning check runs inside Naveen Studio and its separate LaunchAgent is removed; turning Start at login off reinstalls it, so the check never stops.
 
 ## 1. Job engine
 
@@ -14,7 +14,8 @@
 | Resource check | Before each heavy step the governor checks memory pressure and battery; on "warn" or below 20% battery the step waits up to 30 minutes, then the run is `skipped` with the reason |
 | Retries | 3 attempts, waiting 1, 5 and 30 minutes. No retry for permission refused, missing credential or invalid input |
 | Repeated failure | 3 failed runs in a row pause the job and put one item in Needs you, with the last error in plain words |
-| Missed runs | After sleep, a run missed by less than 12 hours runs once on wake; older ones are recorded as `skipped` |
+| Missed runs | After sleep, a run missed by less than 12 hours runs once on wake; older ones are recorded as `skipped`. The Day summary is always for a finished day, so a night the Mac slept through 23:30 is summarised when it next wakes; its Run now gives "today so far" and leaves the evening's summary free |
+| Event-triggered runs | A run whose job is busy, or that finds both slots taken, waits its turn (oldest first, up to 50) instead of being dropped; Quiet mode empties the queue |
 | Approvals | A step marked "ask" creates an approval and the run waits. Unanswered by the end of the day → `skipped`, never done by default |
 | Pause | Per job (until a time, or until resumed), and **Quiet mode**, which pauses every job at once |
 | Timeouts | Per step; default 2 minutes, fetches 10 minutes (as Morning Pull today) |

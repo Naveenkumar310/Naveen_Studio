@@ -5,7 +5,8 @@ import { dayKey, validTime } from './auto-update.js';
 // The job engine (docs/AUTOMATIONS.md §1). One scheduler inside the service: each job is a row in `jobs`, each
 // run a row in `job_runs`. A job says when it is due and what it does; the engine does the rest the same way for
 // every job: history, at most two runs at once, retries after 1, 5 and 30 minutes, a pause (and one item in
-// Needs you) after three failures in a row, a missed run done once on wake if it is less than 12 hours late, and
+// Needs you) after three failures in a row, a missed run done once on wake if it is less than 12 hours late, an
+// event-triggered run that finds no free slot waiting its turn (up to 50) instead of being dropped, and
 // Quiet mode, which stops everything at once. A run still marked running when Naveen Studio stopped counts as failed.
 
 export const RETRY_MINUTES = [1, 5, 30];
@@ -19,6 +20,15 @@ export function dailyDue(time, lastDay, now, window = 12) {
     at.setHours(h, m, 0, 0);
     if (now < at) return null;
     return now - at > window * HOUR ? 'skip' : 'run';
+}
+
+/** The finished day an end-of-day job at HH:MM is for: today once that time has passed, otherwise yesterday. */
+export function summaryDay(now, time = '23:30') {
+    const [h, m] = time.split(':').map(Number), at = new Date(now);
+    at.setHours(h, m, 0, 0);
+    if (now >= at) return dayKey(now);
+    const y = new Date(now); y.setDate(y.getDate() - 1);
+    return dayKey(y);
 }
 
 /** Small helpers kept with the engine: the audit log and the approvals behind Needs you. */
@@ -45,6 +55,9 @@ export function approvals(db, now = () => new Date()) {
 export function jobEngine({ db, now = () => new Date(), audit = () => { }, asks, settingsFile, maxConcurrent = 2 }) {
     const defs = new Map();
     const running = new Map();   // job id → { runId, controller, promise }
+    // Event-triggered runs that found no free slot wait here (oldest first) instead of being dropped.
+    const pending = [];
+    const MAX_PENDING = 50;
     let quiet = false;
     try { quiet = JSON.parse(fs.readFileSync(settingsFile, 'utf8')).quiet === true; } catch { }
     const row = id => db.prepare('SELECT * FROM jobs WHERE id=?').get(id);
@@ -107,6 +120,7 @@ export function jobEngine({ db, now = () => new Date(), audit = () => { }, asks,
             } finally {
                 clearTimeout(timer);
                 if (running.get(id)?.runId === runId) running.delete(id);
+                drain();
             }
             return db.prepare('SELECT * FROM job_runs WHERE id=?').get(runId);
         })();
@@ -114,9 +128,22 @@ export function jobEngine({ db, now = () => new Date(), audit = () => { }, asks,
         return promise;
     }
 
+    /** Starts waiting event-triggered runs while there is a free slot (one run per job at a time). */
+    function drain() {
+        if (quiet) return;
+        for (let i = 0; i < pending.length && running.size < maxConcurrent;) {
+            const p = pending[i], j = row(p.id);
+            if (!defs.has(p.id) || !j || j.paused) { pending.splice(i, 1); continue; }
+            if (running.has(p.id)) { i++; continue; }
+            pending.splice(i, 1);
+            start(p.id, { trigger: 'event', input: p.e }).catch(() => { });
+        }
+    }
+
     /** One look at every job; the service calls this every 15 seconds. */
     function check() {
         if (quiet) return;
+        drain();
         const t = now();
         for (const def of defs.values()) {
             if (running.size >= maxConcurrent) break;
@@ -137,9 +164,13 @@ export function jobEngine({ db, now = () => new Date(), audit = () => { }, asks,
     function onEvent(e) {
         if (quiet) return;
         for (const def of defs.values()) {
-            if (!def.triggers?.includes(e.kind) || running.has(def.id) || running.size >= maxConcurrent) continue;
+            if (!def.triggers?.includes(e.kind)) continue;
             const j = row(def.id);
-            if (j && !j.paused && !(def.wants && !def.wants(e))) start(def.id, { trigger: 'event', input: e }).catch(() => { });
+            if (!j || j.paused || (def.wants && !def.wants(e))) continue;
+            if (running.has(def.id) || running.size >= maxConcurrent) {
+                pending.push({ id: def.id, e });
+                if (pending.length > MAX_PENDING) pending.shift();
+            } else start(def.id, { trigger: 'event', input: e }).catch(() => { });
         }
     }
 
@@ -154,7 +185,7 @@ export function jobEngine({ db, now = () => new Date(), audit = () => { }, asks,
     function setQuiet(on, actor = 'you') {
         quiet = !!on;
         try { fs.writeFileSync(settingsFile, JSON.stringify({ quiet })); } catch { }
-        if (quiet) for (const r of running.values()) r.controller.abort('quiet');
+        if (quiet) { pending.length = 0; for (const r of running.values()) r.controller.abort('quiet'); }
         audit(actor, quiet ? 'turned Quiet mode on' : 'turned Quiet mode off');
     }
 
@@ -179,5 +210,5 @@ export function jobEngine({ db, now = () => new Date(), audit = () => { }, asks,
         db.prepare("DELETE FROM job_runs WHERE started<?").run(new Date(now().getTime() - 365 * day).toISOString());
     }
 
-    return { register, start, check, onEvent, setPaused, setQuiet, isQuiet: () => quiet, list, runs, recover, stop, tidy, wait: id => running.get(id)?.promise };
+    return { register, start, check, onEvent, setPaused, setQuiet, isQuiet: () => quiet, list, runs, recover, stop, tidy, wait: id => running.get(id)?.promise, waiting: () => pending.length };
 }

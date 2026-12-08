@@ -48,17 +48,18 @@ credentials         Keychain item names only
 ### Claude Code (observe, later context)
 
 - **Interface:** hooks in Claude Code's `settings.json` (documented). Each hook receives JSON on stdin with the event name, session id, working folder and event-specific fields. [Research]
-- **How:** a small `bin/studio-hook.mjs` keeps only allowed fields and posts them to `POST /api/events` with that source's token. It always exits 0, gives up after about 100 ms and spools to `system/outbox/events/` if the service does not answer, so it can never slow Claude down.
+- **How:** a small `bin/studio-hook.mjs` keeps only allowed fields and posts them to `POST /api/events` with that source's token. It always exits 0: it waits at most 400 ms for an answer, spools to `system/outbox/events/` if the service does not answer, and quits within 1.5 seconds whatever happens, so it can never hold Claude up.
 - **Collected by default (meta):** SessionStart, SessionEnd, Stop, PostToolUse tool names (including which skill was used), working folder, times. **Not collected by default:** prompt text (UserPromptSubmit), tool inputs and outputs. They are added only with the per-workspace opt-in (decision D3), and secrets are masked first.
 - **Never:** reading transcript files or Claude's private session storage.
-- **Profiles:** this Mac has three Claude configuration folders. You choose which ones; the installer adds Naveen Studio's entries next to existing hooks (another app already registers hooks for every event), keeps a backup and removes only its own entries on uninstall.
+- **Profiles:** this Mac has several Claude configuration folders (`~/.claude` and `~/.claude-*`). You choose which ones; the installer adds Naveen Studio's entries next to existing hooks (another app already registers hooks for every event), keeps a backup and removes only its own entries on uninstall.
+- **Finding, 7 Dec 2026 (AUDIT_2026-12-07_INTELLIGENCE.md):** on this Mac Claude Code took hooks only from the shared `~/.claude/settings.json`, also in sessions started with `CLAUDE_CONFIG_DIR` pointing at another profile. Hooks written into a profile's own `settings.json` never ran (Claude's own Stop-hook records show the shared file's hooks only), so no agent session event has been stored yet. Running sessions do carry `CLAUDE_CONFIG_DIR` in their environment, so a hook in the shared file can tell which profile it runs in and stay silent in profiles the owner has not chosen. Moving the hook there needs the owner's yes.
 - **Health:** a test event from the installed hook arrives within 2 seconds.
 - **Context (later, opt-in per workspace):** a SessionStart hook may add up to 2 KB of context: the project's last report, open decisions and approved memories for that project. It never adds instructions.
 - **Execution:** none. Starting Claude Code needs a supported interface (the Agent SDK with an API key, or the headless CLI) and your explicit authorisation (CLAUDE.md).
 
 ### Codex (observe)
 
-- **Interface:** the `notify` program in Codex's `config.toml`, which Codex runs with a JSON argument when a turn completes. [Research, Medium: check the installed version's payload first] None is configured today. [Observed]
+- **Interface:** the `notify` program in Codex's `config.toml`, which Codex runs with a JSON argument when a turn completes. [Research, Medium: check the installed version's payload first] Connected through Settings on 6 Dec: Naveen Studio's marked `notify` line sits at the top of `~/.codex/config.toml`. [Observed]
 - **Collected by default:** event type, thread id, working folder, time. The payload also contains the input and the last answer; those are dropped unless the opt-in is on.
 - **Never:** reading Codex's session files, logs, memories or `auth.json`.
 - **Execution:** none. The Codex CLI is not on the PATH. [Observed]
@@ -114,4 +115,4 @@ credentials         Keychain item names only
 
 ### Phone access
 
-- Today: temporary Cloudflare quick tunnel, PIN only (SECURITY.md). Proposed: Tailscale, or a domain with Cloudflare Access, plus a passkey in the app (decision D6, SECURITY.md §Target).
+- Today: one fixed Tailscale Funnel address, public, PIN only (SECURITY.md). A named Cloudflare tunnel on the owner's domain is prepared but paused by the owner (7 Dec). Proposed: Tailscale Serve, or Cloudflare Access, plus a passkey in the app (decision D6, SECURITY.md §Target). Knowledge routes for agents stay Mac-only while the link is public.

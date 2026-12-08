@@ -78,6 +78,18 @@ test('search finds kept memory of this workspace only; deleting removes it from 
     assert.ok(!m.exportAll('personal').some(x => x.id === blue.id));
 });
 
+test('use is counted only for kept items of the same workspace (or shared preferences)', t => {
+    const { m } = setup(t);
+    const a = m.remember('personal', 'Use one accent colour', 'preference');
+    const b = m.remember('professional', 'Ship on Fridays only', 'decision');
+    assert.equal(m.markUsed('personal', [a.id, a.id, b.id, 'nope', 42]), 1, 'same id twice counts once; Work is never counted from Personal');
+    const kept = m.list('personal').find(x => x.id === a.id);
+    assert.equal(kept.useCount, 1);
+    assert.ok(kept.lastUsed);
+    assert.equal(m.list('professional').find(x => x.id === b.id).useCount, 0);
+    assert.equal(m.markUsed('personal', []), 0);
+});
+
 test('suggestions expire after 30 days; decisions and preferences come back for review after 90', t => {
     const { m, clock } = setup(t);
     m.collect({ notes: [note()] });
