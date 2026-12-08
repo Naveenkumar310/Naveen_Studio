@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // What a connected agent session tells Naveen Studio, and asks it (docs/AUDIT_2026-12-07_INTELLIGENCE.md §6).
 // The session-start context gives the exact command line, with this profile's source id. It works only on this Mac,
-// with that source's key, in the profile it was connected for, and for a workspace the owner gave that profile.
+// with that source's key, in the profile or for the account it was connected for, and for a workspace the owner gave it.
 //
 //   studio-agent.mjs --source <id> learn --words "<owner's exact words>" [--rule "<one line>"] [--kind correction|approval|rejection|preference|method]
 //                                        [--scope screen|module|device|temporary|project|workspace|personal] [--ref <name>] [--why "<reason>"]
@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const argv = process.argv.slice(2);
 const many = name => argv.flatMap((a, i) => a === name && argv[i + 1] !== undefined ? [argv[i + 1]] : []);
 const one = name => many(name)[0];
-const flags = new Set(['--source', '--root', '--port', '--folder', '--profile', '--words', '--rule', '--kind', '--scope', '--ref', '--why', '--summary', '--done', '--next', '--question', '--task', '--from', '--to', '--evidence', '--quote', '--session']);
+const flags = new Set(['--source', '--root', '--port', '--folder', '--profile', '--account', '--words', '--rule', '--kind', '--scope', '--ref', '--why', '--summary', '--done', '--next', '--question', '--task', '--from', '--to', '--evidence', '--quote', '--session']);
 const positional = argv.filter((a, i) => !flags.has(a) && !flags.has(argv[i - 1]));
 const [command, ...rest] = positional;
 const out = (text, code = 0) => { process.stdout.write(text.endsWith('\n') ? text : text + '\n'); process.exit(code); };
@@ -33,6 +33,13 @@ try { key = fs.readFileSync(path.join(root, 'system/configurations/sources', sou
 const profile = one('--profile');
 const trim = p => String(p).replace(/\/+$/, '');
 if (profile && trim(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')) !== trim(profile)) out('Naveen Studio: not available in this profile.', 2);
+// --account: only while that Claude account is signed in where this session runs (server/sources.js).
+const account = one('--account');
+const signedIn = () => {
+    const dir = process.env.CLAUDE_CONFIG_DIR;
+    try { return String(JSON.parse(fs.readFileSync(dir ? path.join(dir, '.claude.json') : path.join(os.homedir(), '.claude.json'), 'utf8'))?.oauthAccount?.accountUuid || ''); } catch { return ''; }
+};
+if (account !== undefined && signedIn() !== account) out('Naveen Studio: not available for the account signed in now.', 2);
 
 const call = async (route, body) => {
     try {

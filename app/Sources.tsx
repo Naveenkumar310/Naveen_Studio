@@ -32,7 +32,7 @@ export function StartAtLogin({ notify }: { notify: (s: string) => void }) {
     </section>;
 }
 
-type Source = { id: string; kind: 'claude-profile' | 'codex'; label: string; connected: boolean; source: string; lastEvent: string; hooked: boolean; grants: string[] };
+type Source = { id: string; kind: 'claude-profile' | 'codex'; label: string; who?: string; forAccount?: boolean; connected: boolean; source: string; lastEvent: string; hooked: boolean; grants: string[] };
 type StudioEvent = { id: number; kind: string; at: string; actor: string; subject: string; project: string; payload: Record<string, string> };
 const AGENT = { 'claude-code': 'Claude Code', codex: 'Codex' } as Record<string, string>;
 function describe(e: StudioEvent) {
@@ -77,7 +77,7 @@ export function AgentSources({ workspace, projects, notify }: { workspace: strin
     return <section className="card wide"><h3>Claude Code and Codex</h3>
         <p className="muted">Connect one and Naveen Studio notes its sessions by itself: when a session starts and ends, which project folder, and which tools and skills were used. Never your prompts, code or answers. Connecting adds a small entry to that tool’s own settings; disconnecting puts them back.</p>
         <div className="source-list">{o.sources.map(s => <div className="source-row" key={s.id}>
-            <div><b>{s.kind === 'codex' ? 'Codex' : 'Claude Code'}</b><small>{s.label}{s.connected ? s.lastEvent ? ` · last session event ${ago(s.lastEvent)}` : ' · connected, waiting for a new session' : ''}</small></div>
+            <div><b>{s.kind === 'codex' ? 'Codex' : 'Claude Code'}</b><small>{s.label}{s.who ? s.forAccount ? ` · for ${s.who}’s account` : ` · signed in: ${s.who}` : ''}{s.connected ? s.lastEvent ? ` · last session event ${ago(s.lastEvent)}` : ' · connected, waiting for a new session' : ''}</small></div>
             <div className="button-row">
                 {s.connected && <label className="switch" title="Give this profile what Naveen Studio knows about this workspace’s projects, and let it report back what it learns"><input type="checkbox" checked={s.grants.includes(workspace)} disabled={!!busy} onChange={e => share(s, e.target.checked)} aria-label={`Share this workspace’s knowledge with ${s.label}`} /><span />{s.grants.includes(workspace) ? 'Shares this workspace' : 'Share this workspace'}</label>}
                 <button className={'button' + (s.connected ? '' : ' dark')} disabled={!!busy} onClick={() => act(s)} aria-label={`${s.connected ? 'Disconnect' : 'Connect'} ${s.label}`}>{busy === s.id ? '…' : s.connected ? 'Disconnect' : 'Connect'}</button>

@@ -83,7 +83,7 @@ export function contextBuilder({ db, root, knowledge, learning, memories, events
         const tasks = db.prepare("SELECT title, status, due FROM tasks WHERE workspace=? AND project=? AND status!='Done' ORDER BY CASE status WHEN 'In progress' THEN 0 WHEN 'To do' THEN 1 ELSE 2 END, due LIMIT 5").all(workspace, project);
         add('Open tasks', tasks.map(k => `- ${k.status}: ${line(k.title, 140)}${k.due ? ` (due ${k.due})` : ''}`));
 
-        const cli = `node "${path.join(codeRoot, 'bin/studio-agent.mjs')}" --source ${source.id}${source.kind === 'claude-profile' ? ` --profile "${source.location}"` : ''}`;
+        const cli = `node "${path.join(codeRoot, 'bin/studio-agent.mjs')}" --source ${source.id}${source.kind !== 'claude-profile' ? '' : source.account ? ` --account ${source.account}` : ` --profile "${source.location}"`}`;
         parts.push(`## Reporting back to Naveen Studio
 - When the owner corrects you, approves or rejects something, or explains how they want it done, save it at once:
   ${cli} learn --words "<the owner's exact words>" --rule "<the rule in one line>" --kind correction|approval|rejection|preference|method [--scope screen|module|device|temporary --ref <name or device>]

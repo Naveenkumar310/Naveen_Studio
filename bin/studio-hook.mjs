@@ -7,6 +7,7 @@
 //   claude:  node studio-hook.mjs claude <source> --root <dir> --port <n> [--profile <dir>]   (the hook's JSON on stdin)
 //            With --profile it does nothing unless the session runs in that Claude profile (CLAUDE_CONFIG_DIR, or
 //            ~/.claude when unset): every profile reads the same shared settings file (server/sources.js).
+//            With --account <id> it does nothing unless that Claude account is signed in where the session runs.
 //   codex:   node studio-hook.mjs codex <source> --root <dir> --port <n> <json>   (Codex adds the JSON)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -54,9 +55,15 @@ async function stdin() {
 }
 
 if (!/^[\w-]{1,40}$/.test(source || '')) quit();
-const profile = option('--profile');
+const profile = option('--profile'), account = option('--account');
 const trim = p => String(p).replace(/\/+$/, '');
 if (profile && trim(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')) !== trim(profile)) quit();
+// --account: act only while that Claude account is signed in where this session runs (server/sources.js).
+const signedIn = () => {
+    const dir = process.env.CLAUDE_CONFIG_DIR;
+    try { return String(JSON.parse(fs.readFileSync(dir ? path.join(dir, '.claude.json') : path.join(os.homedir(), '.claude.json'), 'utf8'))?.oauthAccount?.accountUuid || ''); } catch { return ''; }
+};
+if (account !== undefined && (!account || signedIn() !== account)) quit();
 let raw = {};
 try { raw = JSON.parse(agent === 'codex' ? argv.at(-1) : (await stdin()) || '{}'); } catch { quit(); }
 const event = pick(raw || {});
@@ -66,7 +73,7 @@ try { key = fs.readFileSync(path.join(root, 'system/configurations/sources', sou
 
 // At session start in a chosen profile, also ask for the project's context (only for a workspace the owner gave this
 // profile) and hand it to Claude Code as additionalContext. Nothing is printed when there is none.
-const wantsContext = agent === 'claude' && profile && event.kind === 'session.start' && event.folder;
+const wantsContext = agent === 'claude' && (profile || account) && event.kind === 'session.start' && event.folder;
 if (wantsContext) { clearTimeout(deadline); deadline = setTimeout(quit, 3000); deadline.unref(); }
 const contextReq = wantsContext
     ? fetch(`http://127.0.0.1:${port}/api/agent/context`, {

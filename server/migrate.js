@@ -124,6 +124,16 @@ export const MIGRATIONS = [
                 if (!have.has(name)) db.exec(`ALTER TABLE memory ADD COLUMN ${name} ${def}`);
         }
     },
+    {
+        // 8 Dec 2026: on this Mac every Claude Code chat runs from ~/.claude and a profile switcher changes only the
+        // signed-in account there, so a connected Claude Code source belongs to an account, not to a folder
+        // (server/sources.js). Its id and its name as shown in Settings.
+        version: 9, name: 'sources belong to an account', up: db => {
+            const have = columns(db, 'sources');
+            for (const name of ['account', 'account_name'])
+                if (!have.has(name)) db.exec(`ALTER TABLE sources ADD COLUMN ${name} TEXT NOT NULL DEFAULT ''`);
+        }
+    },
 ];
 
 const OWNER_DATA = ['projects', 'tasks', 'documents', 'snapshots', 'repo_links'];

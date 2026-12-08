@@ -17,6 +17,14 @@ import { cleanAgentEvent } from './events.js';
 // the shared file, each wrapped in a check of CLAUDE_CONFIG_DIR: in any other profile the shell skips it before
 // Node even starts, and the hook checks the profile again itself (--profile). Entries an earlier version wrote into
 // a profile's own file are taken out (that file goes back byte for byte) when the profile is connected or removed.
+//
+// Accounts, not folders (found 8 Dec 2026): chats in VS Code run from ~/.claude with no CLAUDE_CONFIG_DIR at all, and
+// the profile switcher on this Mac only changes which account is signed in there (it mirrors transcripts into every
+// ~/.claude-* folder). So a folder says nothing about whose session it is. Connecting a Claude folder now records the
+// account signed in there at that moment, and the hook acts only while that account is signed in where the session
+// runs (.claude.json in CLAUDE_CONFIG_DIR, else in the home folder): a fast text match in the shell, then an exact
+// check in the hook (--account). Only oauthAccount's id and email name are read from that file, never anything else.
+// A folder with no account (or a source connected before this) keeps the folder check.
 
 const HOOK_SCRIPT = 'studio-hook.mjs';
 const hashOf = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -24,10 +32,21 @@ const shown = (full, home) => full.startsWith(home + path.sep) ? '~' + full.slic
 const isDir = p => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
 const quote = s => '"' + String(s).replace(/(["\\$`])/g, '\\$1') + '"';
 
+/** The Claude account signed in for a Claude folder: its id and the name part of its email, or null. */
+export function signedIn(dir, home = os.homedir()) {
+    const file = dir.replace(/\/+$/, '') === path.join(home, '.claude') ? path.join(home, '.claude.json') : path.join(dir, '.claude.json');
+    try {
+        const a = JSON.parse(fs.readFileSync(file, 'utf8'))?.oauthAccount;
+        const account = String(a?.accountUuid || '');
+        if (!/^[0-9a-f][0-9a-f-]{7,63}$/i.test(account)) return null;
+        return { account, who: String(a.emailAddress || '').split('@')[0].replace(/[^\w.+-]/g, '').slice(0, 40) };
+    } catch { return null; }
+}
+
 /** Claude Code configuration folders (the default and any profile folders) and Codex, found on this Mac. */
 export function findSources(home = os.homedir()) {
     const found = [];
-    const claude = dir => { if (isDir(dir) && ['settings.json', 'projects', 'skills'].some(f => fs.existsSync(path.join(dir, f)))) found.push({ kind: 'claude-profile', location: dir }); };
+    const claude = dir => { if (isDir(dir) && ['settings.json', 'projects', 'skills'].some(f => fs.existsSync(path.join(dir, f)))) found.push({ kind: 'claude-profile', location: dir, ...(signedIn(dir, home) || {}) }); };
     claude(path.join(home, '.claude'));
     let names = [];
     try { names = fs.readdirSync(home); } catch { }
@@ -159,10 +178,14 @@ export function sourcesManagement({ db, root, codeRoot, port = 4310, home = os.h
         const patterns = [...(isDefault ? ["''"] : []), quote(loc), quote(loc + '/')];
         return `case "$CLAUDE_CONFIG_DIR" in ${patterns.join('|')}) exec ${inner} ;; esac`;
     };
+    /** The hook entry for one account: run only while that account is signed in where the session runs. An `if`
+     *  (not `&&`) so a skipped hook still exits 0, which Claude Code shows as no error. */
+    const accountGuarded = (account, inner) => `if grep -qsF -- ${quote(account)} "\${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"; then exec ${inner}; fi`;
     const claudeCommand = s => {
         const [n, sc, , id, ...rest] = hookArgs(s.id);
-        const inner = [quote(n), quote(sc), 'claude', id, ...rest.map((a, i) => i % 2 ? quote(a) : a), '--profile', quote(s.location.replace(/\/+$/, ''))].join(' ');
-        return guarded(s.location, inner) + ' ';
+        const base = [quote(n), quote(sc), 'claude', id, ...rest.map((a, i) => i % 2 ? quote(a) : a)];
+        if (s.account) return accountGuarded(s.account, [...base, '--account', quote(s.account)].join(' ')) + ' ';
+        return guarded(s.location, [...base, '--profile', quote(s.location.replace(/\/+$/, ''))].join(' ')) + ' ';
     };
     /** Entries an earlier version wrote into the profile's own settings.json, where Claude Code never ran them. */
     const legacyFor = s => path.join(s.location, 'settings.json') === shared ? null : claudeHooks(path.join(s.location, 'settings.json'), '', marker(s.id));
@@ -189,7 +212,9 @@ export function sourcesManagement({ db, root, codeRoot, port = 4310, home = os.h
         const list = found.map(c => {
             const r = byLocation.get(c.kind + '\0' + c.location);
             const connected = r?.status === 'active';
-            return { id: c.id, kind: c.kind, label: c.label, connected, source: connected ? r.id : '', lastEvent: connected ? r.last_event_at : '', hooked: connected ? adapterFor(r).installed() : false };
+            // who: the account a connected source acts for, else the one signed in there now (shown next to the folder).
+            const who = connected && r.account ? r.account_name : c.who || '';
+            return { id: c.id, kind: c.kind, label: c.label, who, forAccount: !!(connected && r.account), connected, source: connected ? r.id : '', lastEvent: connected ? r.last_event_at : '', hooked: connected ? adapterFor(r).installed() : false };
         });
         return { sources: list, unfiled: events.unfiled() };
     }
@@ -202,9 +227,9 @@ export function sourcesManagement({ db, root, codeRoot, port = 4310, home = os.h
         const id = r?.id || 'src' + crypto.randomBytes(6).toString('hex');
         fs.mkdirSync(keys, { recursive: true, mode: 0o700 });
         fs.writeFileSync(keyFile(id), crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
-        const at = now().toISOString();
-        if (r) db.prepare("UPDATE sources SET status='active', granted_at=?, revoked_at='' WHERE id=?").run(at, id);
-        else db.prepare('INSERT INTO sources(id, kind, label, location, status, granted_at) VALUES(?,?,?,?,?,?)').run(id, c.kind, c.label, c.location, 'active', at);
+        const at = now().toISOString(), account = c.account || '', name = account ? c.who || '' : '';
+        if (r) db.prepare("UPDATE sources SET status='active', granted_at=?, revoked_at='', account=?, account_name=? WHERE id=?").run(at, account, name, id);
+        else db.prepare('INSERT INTO sources(id, kind, label, location, status, granted_at, account, account_name) VALUES(?,?,?,?,?,?,?,?)').run(id, c.kind, c.label, c.location, 'active', at, account, name);
         r = db.prepare('SELECT * FROM sources WHERE id=?').get(id);
         try { adapterFor(r).install(); }
         catch (e) { db.prepare("UPDATE sources SET status='revoked', revoked_at=? WHERE id=?").run(at, id); fs.rmSync(keyFile(id), { force: true }); loadTokens(); throw e; }

@@ -221,6 +221,53 @@ test('hooks live in the shared settings file and act only in the connected profi
     assert.equal(fs.readFileSync(shared, 'utf8'), OTHER_APP);
 });
 
+test('a folder with a signed-in account is connected for that account: the hook acts only while it is signed in, in any folder', async t => {
+    const { home, port, request } = await server(t);
+    const ME = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', OTHER = 'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
+    const signIn = (file, account, email) => fs.writeFileSync(file, JSON.stringify({ projects: {}, oauthAccount: { accountUuid: account, emailAddress: email, displayName: 'X' } }, null, 2));
+    const homeJson = path.join(home, '.claude.json'), workJson = path.join(home, '.claude-work/.claude.json'), shared = path.join(home, '.claude/settings.json');
+    signIn(homeJson, ME, 'me@example.com');
+    signIn(workJson, OTHER, 'other@example.com');
+    // Like the profile switcher: the other account's id is still cached elsewhere in the file it signed out of.
+    fs.writeFileSync(workJson, JSON.stringify({ cachedUsage: { accountUuid: ME }, oauthAccount: { accountUuid: OTHER, emailAddress: 'other@example.com' } }, null, 2));
+
+    const found = (await request('GET', '/api/sources')).body.sources;
+    assert.equal(found.find(s => s.label === '~/.claude').who, 'me', 'Settings shows who is signed in where');
+    assert.equal(found.find(s => s.label === '~/.claude-work').who, 'other');
+    const mine = found.find(s => s.label === '~/.claude');
+    const connected = (await request('POST', `/api/sources/${mine.id}/connect`)).body.sources.find(s => s.id === mine.id);
+    assert.equal(connected.forAccount, true);
+    assert.equal(connected.who, 'me');
+    const command = JSON.parse(fs.readFileSync(shared, 'utf8')).hooks.SessionStart[0].hooks[0].command;
+    assert.match(command, /^if grep -qsF -- "aaaaaaaa-[0-9a-f-]+" "\$\{CLAUDE_CONFIG_DIR:-\$HOME\}\/\.claude\.json"; then exec .*--account "aaaaaaaa-[0-9a-f-]+"; fi $/);
+    assert.doesNotMatch(command, /CLAUDE_CONFIG_DIR" in/, 'no folder check');
+
+    const sessions = async () => (await request('GET', '/api/w/personal/events?limit=200')).body.filter(e => e.actor === 'claude-code').map(e => e.payload.session).sort();
+    const start = session => ({ hook_event_name: 'SessionStart', session_id: session, cwd: '/tmp/site', source: 'startup' });
+    assert.equal(await runShell(command, { HOME: home }, start('me-default')), 0, 'VS Code: no CLAUDE_CONFIG_DIR, my account in ~/.claude.json');
+    assert.equal(await runShell(command, { HOME: home, CLAUDE_CONFIG_DIR: path.join(home, '.claude-work') }, start('other-in-work')), 0, 'another account (my id only cached): skipped, exit 0');
+    signIn(homeJson, OTHER, 'other@example.com');
+    assert.equal(await runShell(command, { HOME: home }, start('other-default')), 0, 'someone else signed in to ~/.claude: skipped');
+    signIn(workJson, ME, 'me@example.com');
+    assert.equal(await runShell(command, { HOME: home, CLAUDE_CONFIG_DIR: path.join(home, '.claude-work') }, start('me-in-work')), 0, 'my account in another folder: acts');
+    fs.rmSync(homeJson);
+    assert.equal(await runShell(command, { HOME: home }, start('signed-out')), 0, 'signed out: skipped, exit 0');
+    assert.deepEqual(await sessions(), ['me-default', 'me-in-work']);
+
+    // Run directly, the hook still refuses another account.
+    signIn(homeJson, OTHER, 'other@example.com');
+    const src = connected.source;
+    const direct = await new Promise(resolve => {
+        const child = spawn(process.execPath, [hook, 'claude', src, '--root', path.join(path.dirname(home), 'studio'), '--port', String(port), '--account', ME], { stdio: ['pipe', 'ignore', 'ignore'], env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: '' } });
+        child.on('exit', resolve); child.stdin.end(JSON.stringify(start('direct-other')));
+    });
+    assert.equal(direct, 0);
+    assert.deepEqual(await sessions(), ['me-default', 'me-in-work']);
+
+    await request('POST', `/api/sources/${src}/disconnect`);
+    assert.equal(fs.readFileSync(shared, 'utf8'), OTHER_APP, 'the shared file is back byte for byte');
+});
+
 test('two connected profiles share the file; removing one keeps the other and the backup', t => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-hooks-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
