@@ -246,7 +246,7 @@ test('Home by the clock: the evening saves one thing for tomorrow, the morning s
     await expect(close).toBeVisible();
     await close.getByRole('button', { name: 'Write the golden questions' }).click();
     await close.getByRole('button', { name: 'Save for tomorrow' }).click();
-    await expect(close).toContainText('Tomorrow starts with');
+    await expect(close).toContainText('For tomorrow');
     await expect(close).toContainText('Write the golden questions');
 
     const morning = new Date(evening); morning.setDate(morning.getDate() + 1); morning.setHours(8, 40, 0, 0);

@@ -141,10 +141,15 @@ export function CloseDay({ done, unsaved, choices, pick, save, openProject }: {
     const head = useId();
     const otherInput = useRef<HTMLInputElement>(null);
     useEffect(() => { if (sel === 'other') otherInput.current?.focus(); }, [sel]);
+    // What is not committed or pushed stays in view after the pick is saved: it still needs doing before bed.
+    const notSaved = unsaved.length > 0 && <><h4>Not saved yet</h4><div className="h-unsaved">{unsaved.map(u => <button type="button" key={u.project} className="h-warn" onClick={() => openProject(u.project)}>
+        <span><b>{u.name}</b> · {u.line}</span><ChevronRight size={16} aria-hidden="true" /></button>)}</div></>;
     if (pick && !editing) return <section className="h-card h-close saved" aria-label="Close the day">
         <div className="h-card-h"><span className="h-ic" aria-hidden="true"><Moon size={18} /></span>
-            <div><b>Tomorrow starts with</b><small>{pick.text}</small></div>
+            <div><b>For tomorrow</b><small>You start with this</small></div>
             <button type="button" className="h-pill" onClick={() => setEditing(true)}>Change</button></div>
+        <p className="h-pick">{pick.text}</p>
+        {notSaved}
     </section>;
     const chosen = sel === 'other' ? { text: other.trim(), task: '' } : choices[sel] || { text: other.trim(), task: '' };
     const go = async () => {
@@ -155,8 +160,7 @@ export function CloseDay({ done, unsaved, choices, pick, save, openProject }: {
     return <section className="h-card h-close" aria-label="Close the day">
         <div className="h-card-h"><span className="h-ic" aria-hidden="true"><Moon size={18} /></span><div><b>Close the day</b><small>Before you stop</small></div></div>
         {done.length > 0 && <><h4>Done today</h4><ul className="h-done">{done.map(d => <li key={d}>{d}</li>)}</ul></>}
-        {unsaved.length > 0 && <><h4>Not saved yet</h4><div className="h-unsaved">{unsaved.map(u => <button type="button" key={u.project} className="h-warn" onClick={() => openProject(u.project)}>
-            <span><b>{u.name}</b> · {u.line}</span><ChevronRight size={16} aria-hidden="true" /></button>)}</div></>}
+        {notSaved}
         <h4 id={head}>Tomorrow, start with</h4>
         <div className="h-choices" role="group" aria-labelledby={head}>
             {choices.map((c, i) => <button type="button" key={c.task || c.text} aria-pressed={sel === i} onClick={() => setSel(i)}>{c.text}</button>)}

@@ -11,11 +11,13 @@ import { addDays, choicesFrom, CloseDay, DayShelf, LiveBar, liveSession, partOf,
 // with the time of day (morning: Start with; evening: Close the day), with the live session bar and the day folders.
 // One sentence leads, then what needs you, unfinished work, the project that moved last, and the day on a line
 // you can scrub. Everything comes from this workspace's data and event log; a part with nothing to show is left
-// out, never shown empty. The sentence is put together from the data, not written by a model (that is Phase 5).
+// out, never shown empty. The sentence is put together from the data by the Studio itself, never by a model: on 8 Dec the
+// local model's version added words that were not true ("critical work"), and the owner chose the plain one.
 
 export type StudioEvent = { id: number; kind: string; at: string; actor: string; subject: string; project: string; payload: Record<string, string | number> };
 
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+const words = (n: number) => n <= 10 ? NUM[n].toLowerCase() : String(n);
 const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const clean = (s: string) => s.replace(/[#*_`>[\]]/g, '').replace(/\s+/g, ' ').trim();
 const firstSentence = (s: string, max = 90) => { const t = clean(s); const m = t.match(/^[^.!?]+[.!?]?/); const one = (m ? m[0] : t).trim(); return one.length > max ? one.slice(0, max - 1).trimEnd() + '…' : one; };
@@ -136,7 +138,7 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
         const since = startOfDay(new Date(Date.now() - 6 * DAY)).toISOString();
         api(`/w/${workspace}/events?limit=1000&since=${encodeURIComponent(since)}`).then((list: StudioEvent[]) => alive && setEvents(list)).catch(() => { });
         const stream = typeof EventSource === 'function' ? new EventSource(`/api/w/${workspace}/events/stream`) : null;
-        stream?.addEventListener('studio', ev => { const e: StudioEvent = JSON.parse((ev as MessageEvent).data); if (e.kind === 'briefing.created') loadBrief(); setEvents(list => [e, ...list.filter(x => x.id !== e.id)]); });
+        stream?.addEventListener('studio', ev => { const e: StudioEvent = JSON.parse((ev as MessageEvent).data); setEvents(list => [e, ...list.filter(x => x.id !== e.id)]); });
         return () => { alive = false; stream?.close(); };
     }, [workspace]);
     const stamp = data.drawer.map(s => s.reported).sort().at(-1) || '';
@@ -145,9 +147,6 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     // Things the engine is waiting on you for (a job that stopped after three failures).
     const [asks, setAsks] = useState<{ id: string; subject: string; payload: { error?: string } }[]>([]);
     useEffect(() => { let alive = true; api(`/approvals?workspace=${workspace}`).then(a => alive && setAsks(a)).catch(() => { }); return () => { alive = false; }; }, [workspace, stamp]);
-    // The sentence written by the local model, when there is one for today's facts (Phase 5); otherwise the plain one.
-    const [brief, setBrief] = useState<{ text: string; pending: boolean; skipped: string } | null>(null);
-    const loadBrief = () => api(`/w/${workspace}/briefing`).then(setBrief).catch(() => { });
     // Skill proposals waiting for your tests and yes (Phase 7).
     const [proposals, setProposals] = useState(0);
     useEffect(() => { let alive = true; api(`/w/${workspace}/proposals/summary`).then(s => alive && setProposals(s.open)).catch(() => { }); return () => { alive = false; }; }, [workspace, stamp]);
@@ -157,25 +156,26 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     const name = useMemo(() => { const m = new Map(data.projects.map(p => [p.id, p.name])); return (id: string) => m.get(id) || ''; }, [data.projects]);
 
     // Needs you: things only the owner can do, most time-sensitive first; each row has one action.
+    // `say` is the same thing in words for the sentence on top ("First: …"); `unsaved` rows (not committed or not pushed)
+    // move into Close the day in the evening, but they still count in the sentence.
     const needs = useMemo(() => {
-        const rows: { key: string; ini: string; title: string; line: string; action: string; run: () => void }[] = [];
-        for (const a of asks) rows.push({ key: 'ask' + a.id, ini: '!', title: a.subject, line: a.payload.error || 'Waiting for you in Automations', action: 'Open', run: openAutomations });
-        if (morning && morning.pending > 0) rows.push({ key: 'morning', ini: '↓', title: `Decide on ${count(morning.pending, 'folder')}`, line: 'GitHub has new work · nothing changes until you choose', action: 'Decide', run: openMorning });
-        if (part !== 'evening') for (const s of [...data.drawer].sort((a, b) => (b.unpushed ?? 0) - (a.unpushed ?? 0) || b.dirty - a.dirty)) {
+        const rows: { key: string; ini: string; title: string; line: string; say: string; action: string; run: () => void; unsaved?: boolean }[] = [];
+        for (const a of asks) rows.push({ key: 'ask' + a.id, ini: '!', title: a.subject, line: a.payload.error || 'Waiting for you in Automations', say: `${clean(a.subject).replace(/[.!?]+$/, '')} is waiting for you in Automations`, action: 'Open', run: openAutomations });
+        if (morning && morning.pending > 0) rows.push({ key: 'morning', ini: '↓', title: `Decide on ${count(morning.pending, 'folder')}`, line: 'GitHub has new work · nothing changes until you choose', say: morning.pending === 1 ? 'one GitHub folder has new work to decide on in Morning Pull' : `${words(morning.pending)} GitHub folders have new work to decide on in Morning Pull`, action: 'Decide', run: openMorning });
+        for (const s of [...data.drawer].sort((a, b) => (b.unpushed ?? 0) - (a.unpushed ?? 0) || b.dirty - a.dirty)) {
             const n = name(s.project); if (!n) continue;
-            if ((s.unpushed ?? 0) > 0) rows.push({ key: 'push' + s.project, ini: n[0], title: `Push ${count(s.unpushed!, 'commit')}`, line: `${n} · not on GitHub yet${s.dirty ? ` · ${count(s.dirty, 'file')} not committed` : ''}`, action: 'Open', run: () => openProject(s.project) });
-            else if (s.dirty > 0) rows.push({ key: 'dirty' + s.project, ini: n[0], title: `Commit ${count(s.dirty, 'file')}`, line: `${n} · changed but not committed`, action: 'Open', run: () => openProject(s.project) });
+            if ((s.unpushed ?? 0) > 0) rows.push({ key: 'push' + s.project, ini: n[0], title: `Push ${count(s.unpushed!, 'commit')}`, line: `${n} · not on GitHub yet${s.dirty ? ` · ${count(s.dirty, 'file')} not committed` : ''}`, say: `${n} has ${words(s.unpushed!)} commit${s.unpushed === 1 ? '' : 's'} not on GitHub`, action: 'Open', run: () => openProject(s.project), unsaved: true });
+            else if (s.dirty > 0) rows.push({ key: 'dirty' + s.project, ini: n[0], title: `Commit ${count(s.dirty, 'file')}`, line: `${n} · changed but not committed`, say: `${n} has ${words(s.dirty)} file${s.dirty === 1 ? '' : 's'} not committed`, action: 'Open', run: () => openProject(s.project), unsaved: true });
         }
-        if (data.inbox.length) rows.push({ key: 'inbox', ini: data.inbox.length > 9 ? '9+' : String(data.inbox.length), title: data.inbox.length === 1 ? 'File a new folder' : `File ${data.inbox.length} new folders`, line: data.inbox.slice(0, 3).map(i => i.name).join(', ') + ' · waiting in the Inbox', action: 'Inbox', run: openInbox });
-        if (waiting > 0) rows.push({ key: 'memory', ini: waiting > 9 ? '9+' : String(waiting), title: `Review ${count(waiting, 'memory suggestion')}`, line: 'From Claude’s notes and handoff notes · nothing is kept without your yes', action: 'Review', run: openMemory });
-        if (proposals > 0) rows.push({ key: 'proposals', ini: String(proposals), title: proposals === 1 ? 'A skill change to test' : `${proposals} skill changes to test`, line: 'From corrections you made again and again · nothing changes without your yes', action: 'Review', run: openSkills });
+        if (data.inbox.length) rows.push({ key: 'inbox', ini: data.inbox.length > 9 ? '9+' : String(data.inbox.length), title: data.inbox.length === 1 ? 'File a new folder' : `File ${data.inbox.length} new folders`, line: data.inbox.slice(0, 3).map(i => i.name).join(', ') + ' · waiting in the Inbox', say: data.inbox.length === 1 ? 'one new folder waits in the Inbox' : `${words(data.inbox.length)} new folders wait in the Inbox`, action: 'Inbox', run: openInbox });
+        if (waiting > 0) rows.push({ key: 'memory', ini: waiting > 9 ? '9+' : String(waiting), title: `Review ${count(waiting, 'memory suggestion')}`, line: 'From Claude’s notes and handoff notes · nothing is kept without your yes', say: waiting === 1 ? 'one memory suggestion waits for your yes or no' : `${words(waiting)} memory suggestions wait for your yes or no`, action: 'Review', run: openMemory });
+        if (proposals > 0) rows.push({ key: 'proposals', ini: String(proposals), title: proposals === 1 ? 'A skill change to test' : `${proposals} skill changes to test`, line: 'From corrections you made again and again · nothing changes without your yes', say: proposals === 1 ? 'one skill change waits to be tested' : `${words(proposals)} skill changes wait to be tested`, action: 'Review', run: openSkills });
         const late = data.tasks.filter(t => overdue(t.due, t.status));
-        if (late.length) rows.push({ key: 'late', ini: '!', title: late.length === 1 ? 'One task is overdue' : `${late.length} tasks are overdue`, line: late.slice(0, 2).map(t => t.title).join(' · '), action: 'Tasks', run: openTasks });
+        if (late.length) rows.push({ key: 'late', ini: '!', title: late.length === 1 ? 'One task is overdue' : `${late.length} tasks are overdue`, line: late.slice(0, 2).map(t => t.title).join(' · '), say: late.length === 1 ? `the task “${clean(late[0].title)}” is overdue` : `${words(late.length)} tasks are overdue`, action: 'Tasks', run: openTasks });
         return rows;
-    }, [data, morning, name, asks, waiting, proposals, part]);
-    // The sentence is asked for again whenever a row above changes, so its count and numbers follow the list.
-    const needsKey = needs.map(r => r.key + ':' + r.title).join('|');
-    useEffect(() => { loadBrief(); }, [workspace, stamp, needsKey]);
+    }, [data, morning, name, asks, waiting, proposals]);
+    // The rows on the page: in the evening, what is not committed or pushed is listed in Close the day instead.
+    const rowsShown = part === 'evening' ? needs.filter(r => !r.unsaved) : needs;
 
     // The project that moved last, with its real screenshot when it has one.
     const latest = useMemo(() => {
@@ -242,7 +242,9 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     const n = needs.length;
     const first = !data.projects.length;
     const moved = latest && Date.now() - Date.parse(latest.created) < 2 * DAY ? latest : null;
-    const lead = n ? <><em>{n <= 10 ? `${NUM[n]} thing${n === 1 ? '' : 's'}` : `${n} things`}</em> need{n === 1 ? 's' : ''} you{moved ? <>, and {name(moved.project)} reported {when(moved.created)}</> : null}.</>
+    // One plain sentence from the same list as the rows: how many, then the first one in words. Nothing is made up.
+    const lead = n === 1 ? <><em>One thing</em> needs you: {needs[0].say}.</>
+        : n > 1 ? <><em>{n <= 10 ? `${NUM[n]} things` : `${n} things`}</em> need you. First: {needs[0].say}.</>
         : moved ? <>Nothing needs you. {name(moved.project)} reported {when(moved.created)}.</> : <>Nothing needs you.</>;
     const since = Date.now() - DAY;
     const reports24 = events.filter(e => e.kind === 'report.received' && Date.parse(e.at) >= since).length;
@@ -250,12 +252,11 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     const checked = morning?.check && morning.check.day === morning.day;
     const sources = [reports24 ? count(reports24, 'report') : '', sessions24 ? count(sessions24, 'agent session') : '', checked ? 'this morning’s check' : ''].filter(Boolean);
     const list = sources.length > 1 ? sources.slice(0, -1).join(', ') + ' and ' + sources.at(-1) : sources[0];
-    const written = !!brief?.text;
     // KAIRO reads the sentence exactly as it is on the screen (Phase 6a voices); by itself only if switched on in Settings.
     const statement = useRef<HTMLHeadingElement>(null);
     const spoken = () => [...(statement.current?.children || [])].map(c => c.textContent || '').join(' ').replace(/\s+/g, ' ').trim();
-    useAutoRead(workspace, spoken, !first && !brief?.pending);
-    const source = written ? `Written on this Mac by the local model${list ? ' from ' + list : ''}` : sources.length ? `From ${list}` : 'From your projects’ latest reports';
+    useAutoRead(workspace, spoken, !first);
+    const source = sources.length ? `From ${list}` : 'From your projects’ latest reports';
     const dateTag = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + clock(new Date());
 
     const contRow = continues.length > 0 && <section className="h-sec" aria-label="Continue">
@@ -279,7 +280,7 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
                 <div className="h-left">
                     {live && <LiveBar live={live} now={now} name={name} openProject={openProject} />}
                     <span className="g-tag">{dateTag}</span>
-                    <h1 className="g-statement h-statement" ref={statement}><span className="l1">{greeting()}.</span><span className="l2" key={first ? 'first' : written ? 'ai' : 'lead'}>{first ? <>Link a project folder and your studio <em>fills itself</em>.</> : written ? brief!.text : lead}</span></h1>
+                    <h1 className="g-statement h-statement" ref={statement}><span className="l1">{greeting()}.</span><span className="l2" key={first ? 'first' : 'lead'}>{first ? <>Link a project folder and your studio <em>fills itself</em>.</> : lead}</span></h1>
                     {!first && <p className="h-src">{source}</p>}
                     {!first && <div className="h-voice">
                         {canRead && <button type="button" className="h-read" onClick={() => openReader(readDay)}><BookOpen size={16} aria-hidden="true" />{part === 'morning' ? 'Read yesterday' : readDay === wdKey ? 'Read the day' : 'Read yesterday'}</button>}
@@ -293,10 +294,10 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
                         save={(text, task) => record(text, task, nextKey)} openProject={openProject} />}
                     {first && <><div className="h-first"><button className="h-pill white" onClick={openGuide}>See how</button></div>
                         <p className="h-hint">Run the end-of-day report in a project folder, then choose its project in the Inbox. Reports, agent sessions and the morning check then appear here by themselves.</p></>}
-                    {n > 0 && <div className="h-rows" role="list" aria-label="Needs you">{needs.slice(0, 4).map((r, i) => <div className="h-row" role="listitem" key={r.key}>
+                    {rowsShown.length > 0 && <div className="h-rows" role="list" aria-label="Needs you">{rowsShown.slice(0, 4).map((r, i) => <div className="h-row" role="listitem" key={r.key}>
                         <span className="h-av" aria-hidden="true">{r.ini}</span><span className="h-row-t"><b>{r.title}</b><span>{r.line}</span></span>
                         <button className={'h-pill' + (i === 0 ? ' primary' : '')} onClick={r.run} aria-label={`${r.action}: ${r.title}`}>{r.action}</button>
-                    </div>)}{n > 4 && <p className="h-more">And {count(n - 4, 'more thing')} in Projects and Tasks.</p>}</div>}
+                    </div>)}{rowsShown.length > 4 && <p className="h-more">And {count(rowsShown.length - 4, 'more thing')} in Projects and Tasks.</p>}</div>}
                     <div className="h-only-phone">{contRow}</div>
                 </div>
                 {!first && <div className="h-right">
