@@ -55,7 +55,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     // Claude folders whose skills and memory are read: the default one plus every profile the owner connected.
     let sources = null;
     const claudeDirs = () => sources ? sources.claudeDirs(claudeDir) : [claudeDir];
-    const skills = skillsManagement(store, { claudeDirs });
+    const skills = skillsManagement(store, { claudeDirs, home });
     const flows = flowchartFiles({ db });
     const all = everywhere({ db, drawer });
     // Numbered schema steps (server/migrate.js); a checked copy is taken first when the database holds data.

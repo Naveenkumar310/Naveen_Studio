@@ -3,11 +3,16 @@ import { readChecked } from './safefs.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { signedIn } from './sources.js';
 
 // Skills are folders with a SKILL.md that Claude Code (and other agents) load. The Skills page
 // reads them live, read-only, from two places only:
 //   - `.claude/skills` and `.agents/skills` inside folders the user linked to a project, and
 //   - the user's own Claude folder (~/.claude): personal skills, skills synced from claude.ai, plugin skills.
+// Only skills that really run there are listed (8 Dec 2026, the owner saw 111 and asked "is that all useful for me?"):
+// plugins that Claude Code installed (plugins/installed_plugins.json, not switched off in settings), never the plugin
+// catalog it downloads (plugins/marketplaces), synced plugin folders or its trash; and claude.ai skills of the account
+// signed in there only (skills/synced/<org>_<account>), not of every account that ever signed in on this Mac.
 // A skill folder that is a symlink is followed only while its real location stays inside that
 // project folder (or inside ~/.claude). Nothing is stored or changed; SKILL.md text is data, never run.
 
@@ -110,32 +115,52 @@ export function projectSkills(folder) {
     return [...byReal.values()];
 }
 
-/** Skills in the user's Claude folder: personal ones, ones synced from claude.ai, and plugin skills. */
-export function userSkills(claudeDir) {
+/** Plugins Claude Code installed in this folder and did not switch off: where each one lives, inside the folder. */
+function installedPlugins(root) {
+    let list, enabled = {};
+    try { list = JSON.parse(fs.readFileSync(path.join(root, 'plugins/installed_plugins.json'), 'utf8'))?.plugins; } catch { return []; }
+    try { enabled = JSON.parse(fs.readFileSync(path.join(root, 'settings.json'), 'utf8'))?.enabledPlugins || {}; } catch { }
+    const out = [];
+    for (const [key, installs] of Object.entries(list && typeof list === 'object' ? list : {})) {
+        if (enabled[key] === false) continue;
+        for (const install of [].concat(installs || [])) {
+            let real;
+            try { real = fs.realpathSync(String(install?.installPath || '')); } catch { continue; }
+            const rel = posix(path.relative(root, real));
+            if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) out.push({ rel, name: key.split('@')[0] });
+        }
+    }
+    return out;
+}
+
+/** Skills in the user's Claude folder that run there: personal ones, the signed-in account's claude.ai skills, and
+ *  installed plugins' skills. `home` decides where the default folder keeps its sign-in (~/.claude.json). */
+export function userSkills(claudeDir, { home = os.homedir() } = {}) {
     let root;
     try { root = fs.realpathSync(claudeDir); } catch { return []; }
     const found = [];
     const add = (rel, scope, group = '') => { const s = readSkill(root, rel); if (s) found.push({ ...s, rel, scope, group }); };
+    // Without a known sign-in every synced account is listed, as before.
+    const me = signedIn(claudeDir, home)?.account;
     for (const e of entries(path.join(root, 'skills'))) {
         if (e.name.startsWith('.')) continue;
         if (e.name !== 'synced') { add(`skills/${e.name}`, 'personal'); continue; }
         for (const account of entries(path.join(root, 'skills/synced'))) {
             if (account.name.startsWith('.') || !account.isDirectory()) continue;
+            if (me && account.name !== me && !account.name.endsWith('_' + me)) continue;
             for (const s of entries(path.join(root, 'skills/synced', account.name))) if (!s.name.startsWith('.')) add(`skills/synced/${account.name}/${s.name}`, 'claude.ai');
         }
     }
-    // Plugins keep skills at <plugin>/skills/<name>/SKILL.md, a few folders below ~/.claude/plugins.
-    const walk = (rel, depth) => {
+    // An installed plugin keeps its skills at skills/<name>/SKILL.md, a few folders below where it was installed.
+    const walk = (rel, depth, plugin) => {
         for (const e of entries(path.join(root, rel))) {
             if (!e.isDirectory() || e.name.startsWith('.') || e.name === 'node_modules') continue;
             const child = `${rel}/${e.name}`;
-            if (e.name === 'skills') {
-                const plugin = path.basename(rel).replace(/~g\d+$/, '');
-                for (const s of entries(path.join(root, child))) if (!s.name.startsWith('.')) add(`${child}/${s.name}`, 'plugin', plugin);
-            } else if (depth < 5) walk(child, depth + 1);
+            if (e.name === 'skills') { for (const s of entries(path.join(root, child))) if (!s.name.startsWith('.')) add(`${child}/${s.name}`, 'plugin', plugin); }
+            else if (depth < 3) walk(child, depth + 1, plugin);
         }
     };
-    walk('plugins', 0);
+    for (const p of installedPlugins(root)) walk(p.rel, 0, p.name);
     // The same skill synced to several accounts, or kept in two plugin generations, is listed once.
     const unique = new Map();
     for (const s of found) {
@@ -151,7 +176,7 @@ const id = (...parts) => hash(parts.join('\0')).slice(0, 16);
 
 const fail = (message, status) => Object.assign(Error(message), { status });
 
-export function skillsManagement(store, { claudeDir, claudeDirs = () => [claudeDir] }) {
+export function skillsManagement(store, { claudeDir, claudeDirs = () => [claudeDir], home = os.homedir() }) {
     const { db, workspace } = store;
     /** Every skill for one workspace: its linked folders' skills plus the user's own (shown in every workspace). */
     function scan(w) {
@@ -172,7 +197,7 @@ export function skillsManagement(store, { claudeDir, claudeDirs = () => [claudeD
         const labels = { personal: 'Personal', 'claude.ai': 'Claude.ai', plugin: 'Plugin' };
         // The default Claude folder first (its skill ids stay as before), then every connected profile.
         claudeDirs().forEach((dir, k) => {
-            for (const s of userSkills(dir)) {
+            for (const s of userSkills(dir, { home })) {
                 const where = (s.scope === 'plugin' ? `Plugin · ${s.group}` : labels[s.scope]) + (k ? ` · ${shown(dir)}` : '');
                 skills.push({ ...s, id: k ? id('user', dir, s.rel) : id('user', s.rel), where, project: '', folder: '', target: '', agent: 'claude', path: shown(path.join(dir, s.rel)) });
             }

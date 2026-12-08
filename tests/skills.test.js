@@ -60,18 +60,36 @@ test('user skills: personal, claude.ai synced and plugins, with duplicates folde
     skill(path.join(claude, 'skills/synced/account-b/pptx'), 'pptx', 'Old slides');
     skill(path.join(claude, 'skills/synced/account-a/pptx'), 'pptx', 'New slides');
     skill(path.join(claude, 'skills/synced/account-a/.staging/1/docs'), 'docs');
-    skill(path.join(claude, 'plugins/synced/account-a/helpers/skills/plan'), 'plan');
-    skill(path.join(claude, 'plugins/synced/account-a/helpers~g2/skills/plan'), 'plan');
+    // Only installed plugins run. The catalog Claude Code downloads, synced plugin folders and its trash do not.
+    skill(path.join(claude, 'plugins/cache/official/helpers/1.0.0/skills/plan'), 'plan');
+    skill(path.join(claude, 'plugins/cache/official/quiet/1.0.0/skills/hush'), 'hush');
+    skill(path.join(claude, 'plugins/marketplaces/official/plugins/telegram/skills/access'), 'access');
+    skill(path.join(claude, 'plugins/synced/account-a/cowork/skills/create'), 'create');
+    skill(path.join(claude, 'plugins/.trash/1/old/skills/gone'), 'gone');
+    fs.writeFileSync(path.join(claude, 'plugins/installed_plugins.json'), JSON.stringify({ version: 2, plugins: {
+        'helpers@official': [{ scope: 'user', installPath: path.join(claude, 'plugins/cache/official/helpers/1.0.0') }],
+        'quiet@official': [{ scope: 'user', installPath: path.join(claude, 'plugins/cache/official/quiet/1.0.0') }],
+        'outside@official': [{ scope: 'user', installPath: os.tmpdir() }],
+    } }));
+    fs.writeFileSync(path.join(claude, 'settings.json'), JSON.stringify({ enabledPlugins: { 'quiet@official': false } }));
 
     const found = userSkills(claude);
     const by = (scope, name) => found.filter(s => s.scope === scope && s.name === name);
     assert.equal(by('personal', 'close-session').length, 1);
     assert.equal(by('claude.ai', 'docs').length, 1, 'identical synced copies are listed once');
     assert.equal(by('claude.ai', 'docs')[0].copies, 2, 'staging folders are skipped');
-    assert.equal(by('claude.ai', 'pptx').length, 2, 'different texts stay separate versions');
+    assert.equal(by('claude.ai', 'pptx').length, 2, 'without a known sign-in every account is listed; different texts stay separate versions');
     assert.equal(by('plugin', 'plan').length, 1);
     assert.equal(by('plugin', 'plan')[0].group, 'helpers');
+    assert.deepEqual(found.filter(s => s.scope === 'plugin').map(s => s.name), ['plan'], 'a switched-off plugin, the catalog, synced plugin folders, the trash and installs outside the folder are not listed');
     assert.deepEqual(userSkills(path.join(claude, 'missing')), []);
+
+    // With a sign-in, only that account's claude.ai skills (folders are named <org>_<account>).
+    fs.renameSync(path.join(claude, 'skills/synced/account-a'), path.join(claude, 'skills/synced/org1_aaaaaaaa-1111'));
+    fs.writeFileSync(path.join(claude, '.claude.json'), JSON.stringify({ oauthAccount: { accountUuid: 'aaaaaaaa-1111', emailAddress: 'me@example.com' } }));
+    const mine = userSkills(claude).filter(s => s.scope === 'claude.ai');
+    assert.deepEqual(mine.map(s => s.rel.split('/')[2]).sort(), ['org1_aaaaaaaa-1111', 'org1_aaaaaaaa-1111']);
+    assert.equal(mine.find(s => s.name === 'pptx').description, 'New slides');
 });
 
 test('the Skills endpoint keeps project skills inside their workspace', async t => {
