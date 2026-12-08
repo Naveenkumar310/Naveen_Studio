@@ -112,7 +112,7 @@ test('an end-of-day report waits in the Inbox, then fills the project drawer', a
     expect((await sent.json()).status).toBe('inbox');
     await page.goto('/');
     await go(page, 'Projects');
-    await page.getByRole('button', { name: '1 in Inbox' }).click();
+    await page.getByRole('button', { name: 'Folders waiting in the Inbox' }).click();
     await page.getByRole('dialog', { name: 'Inbox' }).getByRole('textbox', { name: 'New project name for aurora' }).fill('Aurora');
     await page.getByRole('button', { name: 'Add to drawer' }).click();
     await expect(page.getByRole('heading', { name: 'Aurora', exact: true, level: 1 })).toBeVisible();

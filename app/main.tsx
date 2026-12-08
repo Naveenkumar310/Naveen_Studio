@@ -41,12 +41,12 @@ type Sync = {
     autoUpdate: { enabled: boolean; time: string; lastRun: string | null; lastResult: AutoResult | null }; autoRunning?: boolean;
 };
 // Every page, in the order of the Spaces panel (app/Spaces.tsx, direction B chosen 7 Dec): main = the four big tiles used
-// every day, more = the smaller rows, quiet = text links, off = reached another way (Workspaces is the + beside the
+// every day, more = the smaller cards (Settings and Guide too since 8 Dec), off = reached another way (Workspaces is the + beside the
 // workspace switch, Developer Tools is in Settings; both stay in search). 'Today' is the Home page's id.
 const SPACES: [Page, typeof LayoutDashboard, Space['tier']][] = [
     ['Today', House, 'main'], ['Morning', Sunrise, 'main'], ['Projects', Archive, 'main'], ['Tasks', ListChecks, 'main'],
     ['Library', BookOpen, 'more'], ['Memory', Brain, 'more'], ['Skills', Wand2, 'more'], ['Replay', History, 'more'], ['Automations', CalendarClock, 'more'], ['AI Agents', Bot, 'more'],
-    ['Settings', SettingsIcon, 'quiet'], ['Guide', CircleHelp, 'quiet'],
+    ['Settings', SettingsIcon, 'more'], ['Guide', CircleHelp, 'more'],
     ['Workspaces', Layers, 'off'], ['Developer Tools', Code, 'off'],
 ];
 const allPages: Page[] = SPACES.map(([p]) => p);
@@ -233,19 +233,20 @@ function App() {
     const recency = (p: Project) => summary.get(p.id)?.lastCommit || summary.get(p.id)?.reported || p.updated || p.created;
     const recentProjects = [...data.projects].sort((a, b) => recency(b).localeCompare(recency(a)));
     const openTasks = data.tasks.filter(t => t.status !== 'Done').length;
-    // One live line per place in Spaces: blue when only the owner can decide, red only for overdue, no number badges.
+    // One live line per big card in Spaces, in words: no numbers on any card (owner, 8 Dec). Blue when only the owner can
+    // decide, red only for overdue. A small card shows a dot instead; its hint is the dot's title.
     const spaceHint = (p: Page): Pick<Space, 'hint' | 'tone'> => {
         const needs = needsCount(data, waiting, morning.pending);
         const late = data.tasks.filter(t => overdue(t.due, t.status)).length;
         const dueToday = data.tasks.filter(t => t.due === today() && !['Done', 'Complete'].includes(t.status)).length;
         switch (p) {
-            case 'Today': return needs ? { hint: `${needs} ${needs === 1 ? 'thing needs' : 'things need'} you`, tone: 'act' } : { hint: 'All clear' };
-            case 'Morning': return morning.pending ? { hint: `${morning.pending} to decide`, tone: 'act' } : { hint: 'Nothing to decide' };
+            case 'Today': return needs ? { hint: 'Needs you', tone: 'act' } : { hint: 'All clear' };
+            case 'Morning': return morning.pending ? { hint: 'Waiting for you', tone: 'act' } : { hint: 'Nothing to decide' };
             case 'Projects': return { hint: 'All workspaces' };
-            case 'Tasks': return late ? { hint: `${late} overdue`, tone: 'warn' } : dueToday ? { hint: `${dueToday} due today`, tone: 'act' } : { hint: openTasks ? `${openTasks} open` : 'Nothing open' };
-            case 'Memory': return waiting.memory ? { hint: String(waiting.memory) } : {};
-            case 'Skills': return waiting.proposals ? { hint: `${waiting.proposals} new` } : {};
-            case 'Automations': return waiting.asks ? { hint: `${waiting.asks} stopped`, tone: 'act' } : {};
+            case 'Tasks': return late ? { hint: 'Something is overdue', tone: 'warn' } : dueToday ? { hint: 'Due today', tone: 'act' } : { hint: openTasks ? 'Nothing due today' : 'Nothing open' };
+            case 'Memory': return waiting.memory ? { hint: 'New memory to review', tone: 'act' } : {};
+            case 'Skills': return waiting.proposals ? { hint: 'New skills to review', tone: 'act' } : {};
+            case 'Automations': return waiting.asks ? { hint: 'An automation stopped', tone: 'act' } : {};
             default: return {};
         }
     };

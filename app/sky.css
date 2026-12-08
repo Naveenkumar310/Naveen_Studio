@@ -112,8 +112,9 @@
 [data-theme=light] .g-spaces .tone-act { color: var(--s-blue); }
 [data-theme=light] .g-sp-dot.tone-act { background: var(--s-blue); }
 [data-theme=light] .g-sp-inbox, [data-theme=light] .g-sp-new { color: #fff; background: var(--s-blue); }
-[data-theme=light] .g-sp-link { color: var(--s-ink-2); }
-[data-theme=light] .g-sp-link:hover, [data-theme=light] .g-sp-link.on { color: var(--s-ink); background: rgba(11, 26, 58, .06); }
+[data-theme=light] .g-sp-switch { background: rgba(11, 26, 58, .16); }
+[data-theme=light] .g-sp-switch::after { box-shadow: 0 1px 3px rgba(11, 26, 58, .25); }
+[data-theme=light] .g-sp-look[aria-checked=true] .g-sp-switch { background: var(--s-blue); }
 [data-theme=light] .g-sp-askbar { color: var(--s-ink-2); background: rgba(11, 26, 58, .06); }
 [data-theme=light] .g-sp-askbar:hover { background: rgba(11, 26, 58, .09); }
 [data-theme=light] .g-sp-askbar svg { color: var(--s-blue); }

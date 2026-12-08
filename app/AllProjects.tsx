@@ -128,7 +128,7 @@ export function AllProjects({ stamp, open, create, inbox, openInbox, notify }: {
                 <p className="g-sub">{plural(all.projects.length, 'project')} · {plural(week, 'update')} this week</p>
             </div>
             <div className="g-all-actions">
-                {inbox > 0 && <button className="g-chip need" onClick={openInbox} aria-label={`${inbox} in Inbox`} title="Folders waiting in the Inbox"><Inbox size={15} /> {inbox}</button>}
+                {inbox > 0 && <button className="g-chip need" onClick={openInbox} aria-label="Folders waiting in the Inbox" title="Folders waiting in the Inbox"><Inbox size={15} /> Inbox</button>}
                 {updating ? <span className="g-chip"><RefreshCw size={15} className="spin" /> Updating…</span>
                     : <button className="g-circle sm" onClick={updateAll} aria-label="Update all" title="Ask every project folder for a fresh report"><RefreshCw size={17} /></button>}
                 <button className="g-circle sm" onClick={create} aria-label="New project" title="New project"><Plus size={18} /></button>
@@ -138,8 +138,8 @@ export function AllProjects({ stamp, open, create, inbox, openInbox, notify }: {
         <div className="g-filters">
             <div className="g-frow">
                 <div className="g-frow-ws" role="radiogroup" aria-label="Workspace">
-                    <button role="radio" aria-checked={f.ws === 'all'} className={'g-fchip' + (f.ws === 'all' ? ' on' : '')} onClick={() => set({ ws: 'all' })}>All <em>{all.projects.length}</em></button>
-                    {usedWs.map(w => <button key={w.id} role="radio" aria-checked={f.ws === w.id} className={'g-fchip' + (f.ws === w.id ? ' on' : '')} onClick={() => set({ ws: w.id })}>{wsName.get(w.id)} <em>{w.n}</em></button>)}
+                    <button role="radio" aria-checked={f.ws === 'all'} className={'g-fchip' + (f.ws === 'all' ? ' on' : '')} onClick={() => set({ ws: 'all' })}>All</button>
+                    {usedWs.map(w => <button key={w.id} role="radio" aria-checked={f.ws === w.id} className={'g-fchip' + (f.ws === w.id ? ' on' : '')} onClick={() => set({ ws: w.id })}>{wsName.get(w.id)}</button>)}
                 </div>
                 <label className="g-search inline"><Search size={16} /><input aria-label="Search projects" placeholder="Search" value={f.q} onChange={e => set({ q: e.target.value })} />{f.q && <button onClick={() => set({ q: '' })} aria-label="Clear search"><X size={14} /></button>}</label>
                 <button className={'g-fchip tool' + (panel || [f.status !== 'All', f.kind !== 'All', f.sort !== 'Latest', !!f.q].filter(Boolean).length ? ' lit' : '')} onClick={() => setPanel(x => !x)} aria-expanded={panel}><SlidersHorizontal size={15} /> Filters{[f.status !== 'All', f.kind !== 'All', f.sort !== 'Latest', !!f.q].filter(Boolean).length ? <em>{[f.status !== 'All', f.kind !== 'All', f.sort !== 'Latest', !!f.q].filter(Boolean).length}</em> : null}</button>
@@ -153,7 +153,7 @@ export function AllProjects({ stamp, open, create, inbox, openInbox, notify }: {
             </div>}
         </div>
 
-        <nav className="g-views" role="tablist" aria-label="View">{views.map(([v, name, Icon, n]) => <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} data-warm={v} onClick={() => pick(v)}><Icon size={15} /> {name}<em>{n}</em></button>)}</nav>
+        <nav className="g-views" role="tablist" aria-label="View">{views.map(([v, name, Icon, n]) => <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} data-warm={v} onClick={() => pick(v)}><Icon size={15} /> {name}</button>)}</nav>
 
         {!projects.length && view !== 'flowcharts' && view !== 'docs' ? <div className="g-empty"><p className="g-sub">No project matches these filters.</p><button className="g-chip" onClick={() => set({ ws: 'all', status: 'All', kind: 'All', q: '' })}>Clear filters</button></div>
             : view === 'cards' ? <Deck projects={projects} summary={summary} notes={notes} label={label} counts={counts} open={go} />

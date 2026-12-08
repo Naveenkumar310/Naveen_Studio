@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronRight, LayoutGrid, Lock, Moon, Search, Sparkles, Sun, X, Plus, Inbox } from 'lucide-react';
+import { ArrowLeft, ChevronRight, LayoutGrid, Lock, Search, Sparkles, Sun, X, Plus, Inbox } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { ThemeButton, setThemePref, useTheme } from './theme';
 import { cached, fetchCached } from './cache';
@@ -26,7 +26,8 @@ export function TopBar({ title, back, home, search, spaces, lock, badge, overGlo
         <div className="g-top-end">
             <ThemeButton className="g-circle g-theme-top" />
             <button className="g-circle" onClick={search} aria-label="Search" title="Search (⌘K)"><Search size={20} /></button>
-            <button className="g-circle" onClick={spaces} aria-label="Spaces" title="Spaces"><LayoutGrid size={20} />{badge > 0 && <span className="g-dot-badge" aria-label={`${badge} waiting`} />}</button>
+            {/* No dot on this button (owner, 8 Dec, circled it): what needs you is on Home and on the Home card inside. */}
+            <button className="g-circle" onClick={spaces} aria-label="Spaces" title="Spaces"><LayoutGrid size={20} /></button>
             {lock && <button className="g-circle" onClick={lock} aria-label="Lock Naveen Studio" title="Lock"><Lock size={19} /></button>}
         </div>
     </header>;
@@ -58,16 +59,20 @@ export function needsCount(data: StudioState, waiting: Waiting, morningPending: 
     return waiting.asks + (morningPending > 0 ? 1 : 0) + git + (data.inbox.length ? 1 : 0) + (waiting.memory > 0 ? 1 : 0) + (waiting.proposals > 0 ? 1 : 0) + (late ? 1 : 0);
 }
 
-/** The light or dark look as a quiet text link (the round button lives in the top bar). */
-function LookLink() {
+/** The look as a card like the others, across the whole row, with a switch that shows which look is on (owner, 8 Dec:
+ *  "Settings, Guide, Dark mode: give me proper cards like Library"). The round button in the top bar does the same. */
+function LookCard() {
     const { theme } = useTheme();
-    const next = theme === 'light' ? 'dark' : 'light';
-    return <button className="g-sp-link" onClick={() => setThemePref(next)} aria-label={`Switch to ${next} mode`}>
-        {next === 'light' ? <Sun size={15} /> : <Moon size={15} />} {next === 'light' ? 'Light mode' : 'Dark mode'}</button>;
+    const light = theme === 'light';
+    return <button className="g-sp-tile g-sp-mini g-sp-look" role="switch" aria-checked={light} onClick={() => setThemePref(light ? 'dark' : 'light')}>
+        <span className="g-sp-ic"><Sun size={17} /></span><b>Light mode</b>
+        <i className="g-sp-switch" aria-hidden="true" />
+    </button>;
 }
 
 // Direction B (docs/concepts/spaces-v2.html, chosen 7 Dec): the four places used every day are big, the rest is smaller,
-// Settings and Guide are one quiet line, and Studio Agent is the Ask bar at the bottom. Workspaces is the + beside the
+// and Studio Agent is the Ask bar at the bottom. 8 Dec (owner): Settings and Guide are cards like the rest, the look is a
+// card with a switch, and no card shows a number: words on the big cards, a blue dot on the small ones. Workspaces is the + beside the
 // workspace switch; Developer tools is reached from Settings and search.
 export function SpacesSheet({ spaces, current, go, close, workspaces, workspace, changeWorkspace, manageWorkspaces, agent, newProject, inbox, openInbox, problem, stale }: {
     spaces: Space[]; current: string; go: (id: string) => void; close: () => void;
@@ -83,7 +88,7 @@ export function SpacesSheet({ spaces, current, go, close, workspaces, workspace,
         return () => { window.removeEventListener('keydown', key); prev?.focus?.(); };
     }, []);
     const tier = (t: Space['tier']) => spaces.filter(s => s.tier === t);
-    const here = (s: Space) => ({ 'aria-label': s.label, 'aria-current': s.id === current ? 'page' as const : undefined, onClick: () => go(s.id) });
+    const here = (s: Space) => ({ 'aria-label': s.hint && s.tier === 'more' ? `${s.label}: ${s.hint}` : s.label, 'aria-current': s.id === current ? 'page' as const : undefined, onClick: () => go(s.id) });
     return <div className="g-spaces-backdrop" onClick={close}>
         <div className="g-spaces" role="dialog" aria-modal="true" aria-label="Spaces" ref={panel} onClick={e => e.stopPropagation()}>
             <nav aria-label="Main navigation">
@@ -95,7 +100,7 @@ export function SpacesSheet({ spaces, current, go, close, workspaces, workspace,
                     <button className="g-circle sm" onClick={close} aria-label="Close spaces"><X size={18} /></button>
                 </div>
                 {problem && <p className="g-sp-problem" role="status">{problem}</p>}
-                {inbox > 0 && <button className="g-sp-inbox" onClick={openInbox}><Inbox size={18} /><span>{inbox === 1 ? '1 new folder to file' : `${inbox} new folders to file`}</span><ChevronRight size={18} /></button>}
+                {inbox > 0 && <button className="g-sp-inbox" onClick={openInbox}><Inbox size={18} /><span>{inbox === 1 ? 'A new folder to file' : 'New folders to file'}</span><ChevronRight size={18} /></button>}
                 <div className={'g-sp-main' + (stale ? ' stale' : '')}>{tier('main').map(s => <button key={s.id} className={'g-sp-tile g-sp-big' + (s.id === current ? ' on' : '')} {...here(s)}>
                     <span className="g-sp-ic"><s.Icon size={20} /></span>
                     <span className="g-sp-txt"><b>{s.label}</b>{s.hint && <small className={s.tone ? 'tone-' + s.tone : undefined}>{s.hint}</small>}</span>
@@ -103,10 +108,9 @@ export function SpacesSheet({ spaces, current, go, close, workspaces, workspace,
                 <h3 className="g-space-group">More</h3>
                 <div className={'g-sp-more' + (stale ? ' stale' : '')}>{tier('more').map(s => <button key={s.id} className={'g-sp-tile g-sp-mini' + (s.id === current ? ' on' : '')} {...here(s)}>
                     <span className="g-sp-ic"><s.Icon size={17} /></span><b>{s.label}</b>
-                    {/* A count fits beside the name; a "you must look" line does not, so it becomes a blue dot (its words are the title). */}
-                    {s.hint && (s.tone ? <i className={'g-sp-dot tone-' + s.tone} title={s.hint} /> : <em>{s.hint}</em>)}
-                </button>)}</div>
-                <div className="g-sp-quiet">{tier('quiet').map(s => <button key={s.id} className={'g-sp-link' + (s.id === current ? ' on' : '')} {...here(s)}>{s.label}</button>)}<LookLink /></div>
+                    {/* No numbers on a card: when something waits here, a dot (its words are the name and the title). */}
+                    {s.hint && <i className={'g-sp-dot tone-' + (s.tone || 'act')} title={s.hint} />}
+                </button>)}<LookCard /></div>
             </nav>
             <div className="g-sp-ask">
                 <button className="g-sp-askbar" onClick={agent}><Sparkles size={18} /> Ask Studio Agent…</button>

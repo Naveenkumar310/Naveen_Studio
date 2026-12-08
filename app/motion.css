@@ -75,7 +75,7 @@
 .g-sp-more > * { animation-delay: 110ms; }
 .g-sp-more > :nth-child(n+3) { animation-delay: 130ms; }
 .g-sp-more > :nth-child(n+5) { animation-delay: 150ms; }
-.g-sp-quiet, .g-sp-ask { animation: m-fade .4s var(--m-out) backwards; animation-delay: 180ms; }
+.g-sp-ask { animation: m-fade .4s var(--m-out) backwards; animation-delay: 180ms; }
 
 /* 6. Presses: a slight squeeze on the things that did not have one yet. Instant down, quick release. */
 :is(.ws-row, .proposal-head, .g-ptile, .g-upd, .g-doc-row, .g-fc-card, .g-ws button, .h-mini button, .g-fchip, .g-pill-act, .link-chip, .h-link, .link-button):active { scale: .97; }

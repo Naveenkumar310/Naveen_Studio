@@ -182,15 +182,17 @@
 .g-sp-mini { height: 46px; padding: 0 10px 0 8px; border-radius: 15px; display: flex; align-items: center; gap: 10px; }
 .g-sp-mini .g-sp-ic { width: 30px; height: 30px; border-radius: 9px; }
 .g-sp-mini b { min-width: 0; font-size: 14px; font-weight: 550; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.g-sp-mini em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--g-muted); }
+/* The look card (8 Dec): the whole row, a switch on the right that shows whether Light mode is on. */
+.g-sp-look { grid-column: 1 / -1; }
+.g-sp-switch { flex: none; margin-left: auto; position: relative; width: 38px; height: 22px; border-radius: 11px; background: rgba(255, 255, 255, .16); transition: background .2s; }
+.g-sp-switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s var(--g-ease); }
+.g-sp-look[aria-checked=true] .g-sp-switch { background: var(--g-blue); }
+.g-sp-look[aria-checked=true] .g-sp-switch::after { transform: translateX(16px); }
 .g-sp-dot { flex: none; margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: #8fb0ff; }
 .g-sp-dot.tone-warn { background: var(--critical); }
 .g-spaces .tone-act { color: #8fb0ff; font-weight: 550; }
 .g-spaces .tone-warn { color: var(--critical); font-weight: 550; }
 .g-space-group { margin: 14px 4px 6px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--g-muted); }
-.g-sp-quiet { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 2px; }
-.g-sp-link { height: 34px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--g-muted); transition: background .2s, color .2s; }
-.g-sp-link:hover, .g-sp-link.on { color: #fff; background: rgba(255, 255, 255, .07); }
 .g-sp-ask { margin-top: 12px; display: flex; gap: 8px; }
 .g-sp-askbar { flex: 1; min-width: 0; height: 50px; padding: 0 16px; border-radius: 999px; display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--g-muted); background: rgba(255, 255, 255, .08); transition: background .2s, transform 120ms var(--g-ease); }
 .g-sp-askbar:hover { background: rgba(255, 255, 255, .12); }
@@ -199,6 +201,13 @@
 :is(.g-sp-tile, .g-sp-askbar, .g-sp-new, .g-sp-inbox, .g-ws-add):active { transform: scale(.96); }
 @media (min-width: 900px) { .g-spaces { width: 500px; } }
 @media (max-width: 520px) { .g-sp-big { min-height: 96px; } }
-@media (prefers-reduced-motion: reduce) { :is(.g-sp-tile, .g-sp-askbar, .g-sp-new, .g-sp-inbox, .g-ws-add):active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { :is(.g-sp-tile, .g-sp-askbar, .g-sp-new, .g-sp-inbox, .g-ws-add):active { transform: none; } .g-sp-switch, .g-sp-switch::after { transition: none; } }
+
+/* A popup holds the page still (owner, 8 Dec: "when opening this page the background screen was scrolling"). While any of
+   them is open the page cannot scroll by touch, wheel or keys, and a scroll that reaches the end of a panel stops there. */
+html:has(:is(.g-spaces-backdrop, .overlay, .assistant-backdrop, .g-viewer-backdrop)) { overflow: hidden; }
+:is(.g-spaces-backdrop, .overlay, .assistant-backdrop, .g-viewer-backdrop) { overscroll-behavior: contain; }
+.g-spaces-backdrop { touch-action: none; }
+.g-spaces { overscroll-behavior: contain; touch-action: pan-y; }
 .h-story { margin: 12px 0 4px; }
 .h-story p { margin: 0; padding: 12px 14px; border-radius: 16px; font-size: 15px; line-height: 22px; background: var(--fill); }
