@@ -7,7 +7,7 @@
 .h-home { position: relative; min-height: 100svh; padding-bottom: 80px; background: #000; overflow-x: clip; }
 .h-light { position: absolute; left: 0; right: 0; top: 0; z-index: 0; height: 680px; overflow: hidden; pointer-events: none; }
 .h-light::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 60%; background: linear-gradient(180deg, rgba(0, 0, 0, 0), #000); z-index: 3; }
-.h-wrap { position: relative; z-index: 2; max-width: 1180px; margin: 0 auto; padding: 104px 20px 0; }
+.h-wrap { position: relative; z-index: 2; max-width: 1180px; margin: 0 auto; padding: calc(104px + var(--safe-top)) 20px 0; }
 .h-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
 .h-left, .h-right { min-width: 0; }
 .h-only-wide { display: none; }
@@ -105,7 +105,7 @@
     .h-cont { width: auto; }
 }
 @media (min-width: 900px) {
-    .h-wrap { padding: 128px 40px 0; }
+    .h-wrap { padding: calc(128px + var(--safe-top)) 40px 0; }
     .h-light { height: 760px; }
     .h-statement { font-size: 56px; line-height: 58px; letter-spacing: -.035em; }
 }

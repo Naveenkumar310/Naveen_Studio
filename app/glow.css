@@ -4,6 +4,9 @@
  * Phone first; the wide layout starts at 900px.
  */
 :root {
+    /* The iPhone's clock and home-bar areas (0 elsewhere). The page is drawn under the clock (viewport-fit=cover,
+       black-translucent in index.html, 8 Dec) so the look reaches the top edge; content keeps clear of both. */
+    --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
     --g-blue: #2f6dff; --g-ice: #dfe9ff;
     --g-muted: rgba(235, 235, 245, .6); --g-faint: rgba(235, 235, 245, .3);
     --g-ease: cubic-bezier(.23, 1, .32, 1); --g-drawer: cubic-bezier(.32, .72, 0, 1);
@@ -12,7 +15,7 @@
 [data-theme=dark] { --bg: #000000; --side: #0b0b0c; --series-1: #2f6dff; }
 body { background: #000; }
 .studio { background: #000; }
-.canvas { padding-top: 96px; }
+.canvas { padding-top: calc(96px + var(--safe-top)); }
 .canvas.bleed { padding: 0; }
 .g-wrap { padding: 0 max(20px, calc((100% - 1092px) / 2)); }
 
@@ -129,7 +132,7 @@ body { background: #000; }
 .g-fade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 36%, rgba(0, 0, 0, .72) 60%, #000 78%); }
 
 /* ---------- top bar and Spaces ---------- */
-.g-top { position: fixed; top: 0; left: 0; right: 0; z-index: 40; height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px; pointer-events: none; }
+.g-top { position: fixed; top: 0; left: 0; right: 0; z-index: 40; height: calc(76px + var(--safe-top)); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: var(--safe-top) 20px 0; pointer-events: none; }
 .g-top > * { pointer-events: auto; }
 .g-top:not(.over) { background: linear-gradient(180deg, rgba(0, 0, 0, .92), rgba(0, 0, 0, .6) 70%, rgba(0, 0, 0, 0)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
 .g-top-start, .g-top-end { display: flex; align-items: center; gap: 10px; }
@@ -139,7 +142,7 @@ body { background: #000; }
 .g-dot-badge { position: absolute; top: 9px; right: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--g-blue); box-shadow: 0 0 0 2px #000, 0 0 10px var(--g-blue); }
 .g-spaces-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: g-fade-in .2s ease; }
 .g-spaces {
-    position: fixed; left: 8px; right: 8px; bottom: 8px; max-height: calc(100svh - 80px); overflow: auto; padding: 22px 18px 18px; border-radius: 32px; color: #fff;
+    position: fixed; left: 8px; right: 8px; bottom: calc(8px + var(--safe-bottom)); max-height: calc(100svh - 80px - var(--safe-top) - var(--safe-bottom)); overflow: auto; padding: 22px 18px 18px; border-radius: 32px; color: #fff;
     background: rgba(26, 26, 28, .86); -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%);
     box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .1), 0 30px 80px -20px rgba(0, 0, 0, .9);
     transform-origin: 50% 100%; animation: g-sheet-in .42s var(--g-drawer);
@@ -162,7 +165,7 @@ body { background: #000; }
 .g-control { position: absolute; left: 20px; right: 20px; bottom: max(32px, env(safe-area-inset-bottom)); z-index: 10; display: flex; gap: 10px; max-width: 520px; margin: 0 auto; }
 
 /* ---------- Projects ---------- */
-.g-projects { position: relative; min-height: 100svh; padding-top: 80px; overflow: hidden; background: #000; }
+.g-projects { position: relative; min-height: 100svh; padding-top: calc(80px + var(--safe-top)); overflow: hidden; background: #000; }
 .g-haze { position: absolute; left: 50%; top: -40vh; width: 150vw; height: 150vw; max-width: 1600px; max-height: 1600px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(47, 109, 255, .2), rgba(47, 109, 255, 0)); pointer-events: none; }
 .g-projects-bar { position: relative; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 0 20px; }
 .g-seg { display: flex; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .12); }
@@ -201,11 +204,11 @@ body { background: #000; }
 
 /* ---------- a project's top: dot sphere and glowing sheet ---------- */
 .g-phero { position: relative; height: 100svh; min-height: 640px; overflow: hidden; background: #000; }
-.g-phero-top { position: absolute; top: 80px; left: 20px; right: 20px; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.g-phero-top { position: absolute; top: calc(80px + var(--safe-top)); left: 20px; right: 20px; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .g-ttl { flex: 1; min-width: 0; text-align: center; font-size: 22px; line-height: 28px; font-weight: 500; letter-spacing: -.015em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g-phero-top > :first-child:not(.g-ttl) + .g-ttl { margin-right: 0; }
 .g-phero-top .g-ttl:first-child { padding-left: 60px; }
-.g-orbit { --o: min(350px, 88vw); position: absolute; left: 50%; top: 136px; width: var(--o); height: var(--o); margin-left: calc(var(--o) / -2); z-index: 1; }
+.g-orbit { --o: min(350px, 88vw); position: absolute; left: 50%; top: calc(136px + var(--safe-top)); width: var(--o); height: var(--o); margin-left: calc(var(--o) / -2); z-index: 1; }
 .g-orbit-in { position: absolute; inset: 0; transform-origin: 50% 40%; }
 .g-readout { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
 .g-lbl { font-size: 16px; color: rgba(255, 255, 255, .85); }
@@ -258,7 +261,7 @@ body { background: #000; }
 .g-details .project-title h2 { font-size: 28px; line-height: 34px; font-weight: 500; letter-spacing: -.02em; margin-bottom: 6px; }
 
 /* ---------- Morning Pull ---------- */
-.g-mhero { position: relative; display: flex; flex-direction: column; align-items: center; padding: 80px 20px 28px; overflow: hidden; background: #000; }
+.g-mhero { position: relative; display: flex; flex-direction: column; align-items: center; padding: calc(80px + var(--safe-top)) 20px 28px; overflow: hidden; background: #000; }
 .g-mhero .g-phero-top { position: relative; top: 0; left: 0; right: 0; width: 100%; max-width: 760px; }
 .g-mhero .g-when { position: static; margin-top: 4px; }
 .g-mhero .g-orbit { position: relative; left: auto; top: auto; margin: 6px 0 0; --o: min(320px, 82vw); }
@@ -303,8 +306,8 @@ body { background: #000; }
 
 /* ---------- wide screens ---------- */
 @media (min-width: 900px) {
-    .g-top { padding: 0 32px; }
-    .g-spaces { left: auto; right: 24px; bottom: auto; top: 72px; width: 460px; max-height: calc(100svh - 96px); transform-origin: calc(100% - 70px) 0; }
+    .g-top { padding: var(--safe-top) 32px 0; }
+    .g-spaces { left: auto; right: 24px; bottom: auto; top: calc(72px + var(--safe-top)); width: 460px; max-height: calc(100svh - 96px - var(--safe-top)); transform-origin: calc(100% - 70px) 0; }
     @keyframes g-sheet-in { from { transform: translateY(-8px) scale(.96); opacity: 0; } }
     .g-glow .b4 { width: 110vw; height: 110vw; margin: -55vw 0 0 -55vw; }
     .g-glow .b1 { width: 70vw; height: 70vw; margin: -35vw 0 0 -35vw; }
@@ -335,7 +338,7 @@ body { background: #000; }
     .g-orbit { --o: min(440px, 46vw, 64vh); left: calc((100% - 452px) / 2); top: calc(50% + 10px); margin: calc(var(--o) / -2) 0 0 calc(var(--o) / -2); }
     .g-phero .g-dm, .g-mhero .g-dm { --d: 9px; --gp: 4px; }
     .g-when { top: auto; bottom: 64px; right: 452px; }
-    .g-sheet { left: auto; right: 16px; top: 88px; bottom: 16px; width: 420px; height: auto; transform: none !important; border-radius: 32px; }
+    .g-sheet { left: auto; right: 16px; top: calc(88px + var(--safe-top)); bottom: 16px; width: 420px; height: auto; transform: none !important; border-radius: 32px; }
     .g-grab { cursor: default; padding-top: 22px; touch-action: auto; }
     .g-handle { display: none; }
     .g-details-btn { display: none; }
@@ -345,7 +348,7 @@ body { background: #000; }
     .g-lock-wrap { flex-direction: row; gap: 140px; }
 }
 @media (max-height: 760px) and (max-width: 899px) {
-    .g-orbit { --o: min(290px, 80vw); top: 128px; }
+    .g-orbit { --o: min(290px, 80vw); top: calc(128px + var(--safe-top)); }
     .g-when { top: calc(128px + min(290px, 80vw)); }
     .g-today-hero .g-statement { font-size: 34px; line-height: 38px; }
     .g-keypad { gap: 10px 22px; grid-template-columns: repeat(3, 68px); }
@@ -372,7 +375,7 @@ body { background: #000; }
 @media (min-width: 900px) { .g-lock-glow { width: 90vw; height: 90vw; margin-left: -45vw; top: -62vw; } }
 
 /* ---------- All Projects ---------- */
-.g-all { position: relative; min-height: 100svh; padding: 84px max(20px, calc((100% - 1180px) / 2)) 120px; overflow: hidden; background: #000; }
+.g-all { position: relative; min-height: 100svh; padding: calc(84px + var(--safe-top)) max(20px, calc((100% - 1180px) / 2)) 120px; overflow: hidden; background: #000; }
 .g-all > * { position: relative; z-index: 1; }
 .g-all > .g-haze { position: absolute; z-index: 0; }
 .g-all-loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 120px 0; color: var(--g-muted); flex-wrap: wrap; text-align: center; }
@@ -480,7 +483,7 @@ body { background: #000; }
 .g-doc table { border-collapse: collapse; display: block; overflow-x: auto; }
 .g-doc th, .g-doc td { border: .5px solid rgba(255, 255, 255, .14); padding: 6px 10px; text-align: left; }
 @media (min-width: 900px) {
-    .g-all { padding-top: 92px; }
+    .g-all { padding-top: calc(92px + var(--safe-top)); }
     .g-deckview { display: grid; grid-template-columns: minmax(0, 1fr) min(440px, 38vw); align-items: center; column-gap: 40px; }
     .g-deckview .g-deck { height: 520px; }
     .g-deckview .g-pdetail { margin: 0; padding: 0 0 40px; text-align: left; }

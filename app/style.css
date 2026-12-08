@@ -359,7 +359,7 @@ kbd { font: 12px/1 var(--font); color: var(--muted); padding: 4px 6px; border-ra
 
 /* Docs */
 .docs-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
-.docs-list { position: sticky; top: 88px; padding: 8px; gap: 2px; }
+.docs-list { position: sticky; top: calc(88px + var(--safe-top)); padding: 8px; gap: 2px; }
 .docs-list button { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; text-align: left; font-size: 15px; font-weight: 500; }
 .docs-list button small { display: block; font-weight: 400; }
 .docs-list button:hover, .docs-list button.active { background: var(--fill); }
@@ -451,7 +451,7 @@ kbd { font: 12px/1 var(--font); color: var(--muted); padding: 4px 6px; border-ra
 .skill-place-tools { display: flex; padding-right: 6px; }
 .skill-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 16px; }
 .skill-structure, .skill-doc { grid-template-columns: minmax(0, 1fr); }
-.skill-structure { position: sticky; top: 88px; max-height: calc(100vh - 110px); overflow-y: auto; padding: 18px 12px; gap: 8px; }
+.skill-structure { position: sticky; top: calc(88px + var(--safe-top)); max-height: calc(100vh - 110px); overflow-y: auto; padding: 18px 12px; gap: 8px; }
 .skill-structure h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px 4px; }
 .skill-structure > small { padding: 0 8px; }
 .viewer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -581,7 +581,7 @@ kbd { font: 12px/1 var(--font); color: var(--muted); padding: 4px 6px; border-ra
 .search-empty { padding: 10px; color: var(--muted); font-size: 15px; }
 .command-footer { display: flex; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .assistant-backdrop { position: fixed; inset: 0; z-index: 55; background: var(--overlay); }
-.assistant-sheet { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(440px, calc(100% - 24px)); background: var(--card); border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow); overflow-y: auto; }
+.assistant-sheet { position: absolute; top: calc(12px + var(--safe-top)); right: 12px; bottom: calc(12px + var(--safe-bottom)); width: min(440px, calc(100% - 24px)); background: var(--card); border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow); overflow-y: auto; }
 .assistant-title { display: flex; justify-content: space-between; align-items: center; }
 .answer { display: grid; gap: 8px; font-size: 15px; }
 .answer button { text-align: left; padding: 12px; border-radius: 16px; background: var(--fill); display: grid; gap: 4px; }
@@ -815,7 +815,7 @@ kbd { font: 12px/1 var(--font); color: var(--muted); padding: 4px 6px; border-ra
 
 /* ---------- Memory ---------- */
 .mem-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
-.mem-folders { position: sticky; top: 84px; display: grid; gap: 4px; max-height: calc(100vh - 200px); overflow-y: auto; padding: 8px; border-radius: 24px; background: var(--card); box-shadow: var(--shadow-sm); }
+.mem-folders { position: sticky; top: calc(84px + var(--safe-top)); display: grid; gap: 4px; max-height: calc(100vh - 200px); overflow-y: auto; padding: 8px; border-radius: 24px; background: var(--card); box-shadow: var(--shadow-sm); }
 .mem-search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 12px; margin-bottom: 6px; border-radius: 14px; background: var(--field); color: var(--muted); }
 .mem-search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 15px; }
 .mem-search .icon { width: 30px; height: 30px; }
