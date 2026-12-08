@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createStore } from '../server/store.js';
 import { projectManagement } from '../server/projects.js';
-import { drawerManagement, cleanReport } from '../server/drawer.js';
+import { drawerManagement, cleanReport, headline } from '../server/drawer.js';
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70]).toString('base64');
 function fixture(t) {
@@ -136,4 +136,28 @@ test('a screenshot keeps the address it was taken from, through the inbox', t =>
     const { project } = drawer.assign(waiting.id, 'personal', {});
     assert.equal(drawer.projectDrawer('personal', project).snapshots[0].screenshot_url, 'https://module.example.com/');
     assert.throws(() => cleanReport(report({ screenshot: { type: 'jpg', data: JPEG, url: 'javascript:x' } })), /screenshot link/);
+});
+
+test('Home day folders: reports grouped by local day, a short headline, up to three screenshots; the reader gets each summary once', t => {
+    const { drawer, store } = fixture(t);
+    const filed = drawer.assign(drawer.ingest(report()).id, 'personal', { name: 'Aurora' });
+    const add = (created, summary, screenshot = '') => store.db.prepare(`INSERT INTO snapshots(id, workspace, project, created, source, summary, screenshot) VALUES(?,?,?,?,?,?,?)`)
+        .run(created + summary.length, 'personal', filed.project, created, 'close-session', summary, screenshot);
+    store.db.prepare('DELETE FROM snapshots').run();
+    add('2026-12-07T12:00:00.000Z', 'Voices work on the live app: the model is in place.', 'a.jpg');
+    add('2026-12-08T09:00:00.000Z', 'Small fix.', 'b.jpg');
+    add('2026-12-08T10:00:00.000Z', 'Intelligence first: audited the Studio against the new brief and fixed the foundation.', 'c.jpg');
+    add('2026-12-08T11:00:00.000Z', 'Small fix.', 'c.jpg');
+    const days = drawer.days('personal');
+    const local = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    assert.deepEqual(days.map(d => d.day), [local('2026-12-08T10:00:00.000Z'), local('2026-12-07T12:00:00.000Z')]);
+    assert.equal(days[0].headline, 'Intelligence first', 'the longest summary of the day, cut at its colon');
+    assert.deepEqual(days[0].shots, ['c.jpg', 'b.jpg'], 'newest first, each screenshot once');
+    assert.equal(days[0].reports, 3);
+    const one = drawer.day('personal', days[0].day);
+    assert.deepEqual(one.map(r => r.summary), ['Small fix.', 'Intelligence first: audited the Studio against the new brief and fixed the foundation.']);
+    assert.throws(() => drawer.day('personal', '8 Dec'), /YYYY-MM-DD/);
+    assert.equal(headline('Redesigned the Spaces panel as direction B (four big tiles). More.'), 'Redesigned the Spaces panel as direction B');
+    assert.equal(headline(''), '');
+    assert.ok(headline('word '.repeat(40)).length <= 52);
 });

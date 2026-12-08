@@ -78,6 +78,9 @@ test('scope comes from the words: temporary, a device, a known screen, the proje
     assert.deepEqual(scopeOf({ text: 'Bigger touch targets', suggested: 'screen', ref: 'Unknown page', project: 'p', known }), { level: 'project', ref: '' });
     assert.deepEqual(scopeOf({ text: 'Plain words in every answer', suggested: 'personal', project: 'p' }), { level: 'personal', ref: '' });
     assert.deepEqual(scopeOf({ text: 'Keep tables dense' }), { level: 'workspace', ref: '' });
+    // A quoted name is not "for today": the owner picking the design “Today, by the clock” is a lasting choice.
+    assert.deepEqual(scopeOf({ text: 'Approved: Home is A \'Today, by the clock\' My pick is A, “Today, by the clock', project: 'p' }), { level: 'project', ref: '' });
+    assert.deepEqual(scopeOf({ text: "Don't add counts for now", project: 'p' }), { level: 'temporary', ref: '' });
 });
 
 /** A studio on a fake home with a connected profile, two linked projects (Personal and Work) and the prototype. */

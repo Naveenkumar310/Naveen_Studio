@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Glow } from './glow/parts';
-import { api, asset, overdue, type MorningStatus, type StudioState } from './model';
+import { api, overdue, type MorningStatus, type StudioState, type Task } from './model';
 import type { Activity } from './Overview';
 import { Listen, useAutoRead } from './Voice';
+import { addDays, choicesFrom, CloseDay, DayShelf, LiveBar, liveSession, partOf, pickFor, Reader, StartWith, useNow, workDay, ymd, headline, unsavedLine, type DayReport, type DaySummary, type Unsaved } from './HomeParts';
 
-// Home (studio-os Phase 2): variation 1 "Briefing", chosen by the owner on 6 Dec (docs/concepts/home-os.html).
+// Home (studio-os Phase 2): variation 1 "Briefing", chosen by the owner on 6 Dec (docs/concepts/home-os.html), grown
+// into direction A "Today, by the clock" on 8 Dec (docs/concepts/home-features.html): below the sentence, Home changes
+// with the time of day (morning: Start with; evening: Close the day), with the live session bar and the day folders.
 // One sentence leads, then what needs you, unfinished work, the project that moved last, and the day on a line
 // you can scrub. Everything comes from this workspace's data and event log; a part with nothing to show is left
 // out, never shown empty. The sentence is put together from the data, not written by a model (that is Phase 5).
@@ -30,7 +33,7 @@ const AGENT: Record<string, string> = { 'claude-code': 'Claude', codex: 'Codex' 
 
 /** Entries Naveen Studio writes for itself (the local model's own answers and briefings, every tool call) stay out of the day's story. */
 const INTERNAL = new Set(['tool.used', 'ai.answer', 'briefing.created', 'voice.spoken']);
-export const shown = (e: StudioEvent) => !INTERNAL.has(e.kind);
+export const shown = (e: StudioEvent) => !INTERNAL.has(e.kind) && !(e.kind === 'day.pick' && e.payload.cleared);
 
 /** What one event says, in words, for the replay line. */
 export function eventWords(e: StudioEvent, name: (id: string) => string) {
@@ -44,6 +47,7 @@ export function eventWords(e: StudioEvent, name: (id: string) => string) {
     if (e.kind === 'morning.merge') return { title: 'Merged from GitHub', line: [who, e.subject].filter(Boolean).join(' · ') };
     if (e.kind === 'morning.skip') return { title: 'Skipped today', line: who };
     if (e.kind === 'day.summary') return { title: 'Day summary', line: e.subject || '' };
+    if (e.kind === 'day.pick') return { title: 'Chose what to start with', line: [e.subject && `“${e.subject}”`, who].filter(Boolean).join(' · ') };
     return { title: e.subject || e.kind, line: who };
 }
 
@@ -114,10 +118,14 @@ function WeekBars({ events, end }: { events: StudioEvent[]; end: Date }) {
         <i style={{ height: 6 + n[i] / max * 52 }} /><span>{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>)}</div>;
 }
 
-export function Home({ workspace, data, openProject, openInbox, openTasks, openMorning, openGuide, openReplay, openAutomations, openMemory, openSkills, openVoices }: {
+export function Home({ workspace, data, openProject, openInbox, openTasks, openMorning, openGuide, openReplay, openAutomations, openMemory, openSkills, openVoices, refresh }: {
     workspace: string; data: StudioState; openAutomations: () => void; openMemory: () => void; openSkills: () => void; openVoices?: () => void;
-    openProject: (id: string) => void; openInbox: () => void; openTasks: () => void; openMorning: () => void; openGuide: () => void; openReplay: () => void;
+    openProject: (id: string) => void; openInbox: () => void; openTasks: () => void; openMorning: () => void; openGuide: () => void; openReplay: (day?: string) => void;
+    refresh?: () => Promise<void> | void;
 }) {
+    // Direction A: the clock decides the part of the day; until 5 am it is still the evening before.
+    const now = useNow();
+    const part = partOf(now), wd = workDay(now), wdKey = ymd(wd), nextKey = ymd(addDays(wd, 1));
     const [activity, setActivity] = useState<Activity | null>(null);
     const [morning, setMorning] = useState<MorningStatus | null>(null);
     const [mode, setMode] = useState<'day' | 'week'>('day');
@@ -153,7 +161,7 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
         const rows: { key: string; ini: string; title: string; line: string; action: string; run: () => void }[] = [];
         for (const a of asks) rows.push({ key: 'ask' + a.id, ini: '!', title: a.subject, line: a.payload.error || 'Waiting for you in Automations', action: 'Open', run: openAutomations });
         if (morning && morning.pending > 0) rows.push({ key: 'morning', ini: '↓', title: `Decide on ${count(morning.pending, 'folder')}`, line: 'GitHub has new work · nothing changes until you choose', action: 'Decide', run: openMorning });
-        for (const s of [...data.drawer].sort((a, b) => (b.unpushed ?? 0) - (a.unpushed ?? 0) || b.dirty - a.dirty)) {
+        if (part !== 'evening') for (const s of [...data.drawer].sort((a, b) => (b.unpushed ?? 0) - (a.unpushed ?? 0) || b.dirty - a.dirty)) {
             const n = name(s.project); if (!n) continue;
             if ((s.unpushed ?? 0) > 0) rows.push({ key: 'push' + s.project, ini: n[0], title: `Push ${count(s.unpushed!, 'commit')}`, line: `${n} · not on GitHub yet${s.dirty ? ` · ${count(s.dirty, 'file')} not committed` : ''}`, action: 'Open', run: () => openProject(s.project) });
             else if (s.dirty > 0) rows.push({ key: 'dirty' + s.project, ini: n[0], title: `Commit ${count(s.dirty, 'file')}`, line: `${n} · changed but not committed`, action: 'Open', run: () => openProject(s.project) });
@@ -164,7 +172,7 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
         const late = data.tasks.filter(t => overdue(t.due, t.status));
         if (late.length) rows.push({ key: 'late', ini: '!', title: late.length === 1 ? 'One task is overdue' : `${late.length} tasks are overdue`, line: late.slice(0, 2).map(t => t.title).join(' · '), action: 'Tasks', run: openTasks });
         return rows;
-    }, [data, morning, name, asks, waiting, proposals]);
+    }, [data, morning, name, asks, waiting, proposals, part]);
     // The sentence is asked for again whenever a row above changes, so its count and numbers follow the list.
     const needsKey = needs.map(r => r.key + ':' + r.title).join('|');
     useEffect(() => { loadBrief(); }, [workspace, stamp, needsKey]);
@@ -190,10 +198,43 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
         }).filter(c => c.last && (Date.now() - Date.parse(c.last) < 3 * DAY || c.dirty > 0)).sort((a, b) => b.last.localeCompare(a.last)).slice(0, 3);
     }, [data, events]);
 
+    // Your days: one folder per day with reports; the reader opens one day's reports in full.
+    const [days, setDays] = useState<DaySummary[]>([]);
+    useEffect(() => { let alive = true; api(`/w/${workspace}/days?n=8`).then(d => alive && setDays(d)).catch(() => { }); return () => { alive = false; }; }, [workspace, stamp]);
+    const [workReports, setWorkReports] = useState<DayReport[] | null>(null);
+    useEffect(() => {
+        if (part !== 'evening') return;
+        let alive = true; api(`/w/${workspace}/days/${wdKey}`).then(d => alive && setWorkReports(d)).catch(() => { }); return () => { alive = false; };
+    }, [workspace, stamp, part, wdKey]);
+    const [reader, setReader] = useState<{ day: string; reports: DayReport[] | null } | null>(null);
+    const openReader = (day: string) => {
+        setReader({ day, reports: null });
+        api(`/w/${workspace}/days/${day}`).then((r: DayReport[]) => setReader(x => x && x.day === day ? { day, reports: r } : x)).catch(() => setReader(x => x && x.day === day ? { day, reports: [] } : x));
+    };
+    // Morning and evening read different days: the morning reads yesterday, later the day being worked (once it has reports).
+    const readDay = part === 'morning' ? ymd(addDays(wd, -1)) : days.some(d => d.day === wdKey) ? wdKey : ymd(addDays(wd, -1));
+    const canRead = days.some(d => d.day === readDay);
+
+    // Live now: a Claude or Codex session running in this workspace, or one that ended a moment ago.
+    const live = useMemo(() => liveSession(events, now.getTime()), [events, now]);
+
+    // Close the day (evening) saves one thing for the next day; Start with shows it until it is done or skipped.
+    const tonight = pickFor(events, nextKey), todays = pickFor(events, wdKey);
+    const record = async (text: string, task: string, day: string) => {
+        const e: StudioEvent = await api(`/w/${workspace}/tomorrow`, { text, task, day });
+        setEvents(list => [e, ...list.filter(x => x.id !== e.id)]);
+    };
+    const pickTask = todays?.task ? data.tasks.find(t => t.id === todays.task) || null : null;
+    const setTask = async (t: Task, status: string) => { await api(`/w/${workspace}/projects/${t.project}/tasks/${t.id}`, { status }, 'PATCH'); await refresh?.(); };
+    const unsaved: Unsaved[] = data.drawer.filter(s => name(s.project) && (s.dirty > 0 || (s.unpushed ?? 0) > 0)).map(s => ({
+        project: s.project, name: name(s.project),
+        line: unsavedLine(s.dirty, s.unpushed ?? 0)
+    }));
+    const doneToday = [...new Set((workReports || []).map(r => headline(r.summary)).filter(Boolean))].slice(-4);
+
     // The day to replay: today once something happened today, otherwise yesterday.
     const today = startOfDay(new Date()), yesterday = new Date(today.getTime() - DAY);
-    const todays = events.filter(e => Date.parse(e.at) >= today.getTime());
-    const replayDay = todays.some(shown) ? today : yesterday;
+    const replayDay = events.some(e => Date.parse(e.at) >= today.getTime() && shown(e)) ? today : yesterday;
     const dayEvents = events.filter(e => Date.parse(e.at) >= replayDay.getTime() && Date.parse(e.at) < replayDay.getTime() + DAY);
     const dayTitle = replayDay === today ? 'Today' : 'Yesterday';
 
@@ -224,16 +265,11 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
             <span className="h-cont-p">{c.line}</span><small>{c.small}</small><span className="h-go">Resume <ArrowRight size={15} /></span>
         </button>)}</div>
     </section>;
-    const showcase = latest && <button className="h-show" onClick={() => openProject(latest.project)} aria-label={`Open ${name(latest.project)}`}>
-        <span className="h-shot">{latest.shot ? <img src={asset(workspace, latest.shot)} alt="" loading="lazy" /> : <span className="h-noshot">{name(latest.project)[0]}</span>}</span>
-        <span className="h-show-t"><small>{name(latest.project)} · {when(latest.created)} {clock(latest.created)}</small><b>{latest.summary ? firstSentence(latest.summary) : 'New report'}</b>
-            {latest.version && <span>{/^\d/.test(latest.version) ? 'v' + latest.version : latest.version}</span>}</span>
-    </button>;
     const replay = events.length > 0 && <section className="h-sec" aria-label="Replay">
         {mode === 'day'
             ? <DayTrack day={replayDay} events={dayEvents} name={name} title={dayTitle} aside={<ReplayToggle mode={mode} setMode={setMode} />} />
             : <div className="h-rp"><div className="h-rp-top"><div className="h-rp-read"><b>This week</b><span>{count(events.filter(shown).length, 'event')} in {data.projects.length ? 'this workspace' : 'here'}</span></div><ReplayToggle mode={mode} setMode={setMode} /></div><WeekBars events={events} end={today} /></div>}
-        <button className="h-link" onClick={openReplay}>The whole day <ChevronRight size={15} /></button>
+        <button className="h-link" onClick={() => openReplay(ymd(replayDay))}>The whole day <ChevronRight size={15} /></button>
     </section>;
 
     return <div className="h-home">
@@ -241,10 +277,20 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
         <div className="h-wrap">
             <div className="h-grid">
                 <div className="h-left">
+                    {live && <LiveBar live={live} now={now} name={name} openProject={openProject} />}
                     <span className="g-tag">{dateTag}</span>
                     <h1 className="g-statement h-statement" ref={statement}><span className="l1">{greeting()}.</span><span className="l2" key={first ? 'first' : written ? 'ai' : 'lead'}>{first ? <>Link a project folder and your studio <em>fills itself</em>.</> : written ? brief!.text : lead}</span></h1>
                     {!first && <p className="h-src">{source}</p>}
-                    {!first && <div className="h-voice"><Listen workspace={workspace} who="kairo" getText={spoken} tone="glow" onSetup={openVoices} /></div>}
+                    {!first && <div className="h-voice">
+                        {canRead && <button type="button" className="h-read" onClick={() => openReader(readDay)}><BookOpen size={16} aria-hidden="true" />{part === 'morning' ? 'Read yesterday' : readDay === wdKey ? 'Read the day' : 'Read yesterday'}</button>}
+                        <Listen workspace={workspace} who="kairo" getText={spoken} tone="glow" onSetup={openVoices} />
+                    </div>}
+                    {!first && part !== 'evening' && todays && pickTask?.status !== 'Done' && <StartWith pick={todays} task={pickTask} projectName={pickTask ? name(pickTask.project) : ''} now={now}
+                        start={async () => { if (pickTask) { await setTask(pickTask, 'In progress'); openProject(pickTask.project); } }}
+                        finish={async () => { if (pickTask) await setTask(pickTask, 'Done'); await record('', '', wdKey); }}
+                        skip={() => record('', '', wdKey)} />}
+                    {!first && part === 'evening' && <CloseDay key={tonight ? 'saved' : 'open'} done={doneToday} unsaved={unsaved} choices={choicesFrom(data.tasks)} pick={tonight}
+                        save={(text, task) => record(text, task, nextKey)} openProject={openProject} />}
                     {first && <><div className="h-first"><button className="h-pill white" onClick={openGuide}>See how</button></div>
                         <p className="h-hint">Run the end-of-day report in a project folder, then choose its project in the Inbox. Reports, agent sessions and the morning check then appear here by themselves.</p></>}
                     {n > 0 && <div className="h-rows" role="list" aria-label="Needs you">{needs.slice(0, 4).map((r, i) => <div className="h-row" role="listitem" key={r.key}>
@@ -254,12 +300,13 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
                     <div className="h-only-phone">{contRow}</div>
                 </div>
                 {!first && <div className="h-right">
-                    {showcase}
+                    <DayShelf workspace={workspace} days={days} now={now} open={day => openReplay(day)} openAll={() => openReplay()} />
                     {replay}
                 </div>}
             </div>
             <div className="h-only-wide">{contRow}</div>
         </div>
+        {reader && <Reader workspace={workspace} day={reader.day} reports={reader.reports} name={name} onClose={() => setReader(null)} openVoices={openVoices} />}
     </div>;
 }
 
@@ -271,8 +318,9 @@ function ReplayToggle({ mode, setMode }: { mode: 'day' | 'week'; setMode: (m: 'd
 }
 
 /** Replay page: any day on the line, the day's events in order, then the charts that used to be Overview. */
-export function ReplayDay({ workspace, data }: { workspace: string; data: StudioState }) {
-    const [day, setDay] = useState(() => startOfDay(new Date()));
+export function ReplayDay({ workspace, data, start }: { workspace: string; data: StudioState; start?: string }) {
+    // `start` (YYYY-MM-DD) opens the day a Home folder was pressed on; otherwise today.
+    const [day, setDay] = useState(() => start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? startOfDay(new Date(start + 'T12:00:00')) : startOfDay(new Date()));
     const [events, setEvents] = useState<StudioEvent[]>([]);
     const name = useMemo(() => { const m = new Map(data.projects.map(p => [p.id, p.name])); return (id: string) => m.get(id) || ''; }, [data.projects]);
     useEffect(() => {

@@ -96,6 +96,17 @@ export function cleanReport(raw) {
     return { report, screenshot };
 }
 
+/** A day's headline from one report summary: its first sentence, cut at the first ":", "(" or ";", at most about 52 characters. */
+export function headline(summary, max = 52) {
+    const text = String(summary || '').replace(/[#*_`>]/g, '').replace(/\s+/g, ' ').trim();
+    if (!text) return '';
+    let first = (text.match(/^[^.!?]+/) || [text])[0].trim();
+    const cut = first.search(/:\s|\s\(|;\s|\s[—–]\s/);
+    if (cut >= 12) first = first.slice(0, cut).trim();
+    if (first.length > max) { const c = first.lastIndexOf(', ', max); first = c >= 16 ? first.slice(0, c) : first.slice(0, max - 1).trimEnd() + '…'; }
+    return first;
+}
+
 export function drawerManagement(store, pm, { inboxDir }) {
     const { db, workspace, directory, log } = store;
     fs.mkdirSync(inboxDir, { recursive: true });
@@ -280,6 +291,34 @@ export function drawerManagement(store, pm, { inboxDir }) {
         }));
     }
 
+    // Home's "Your days" shelf and the reader (direction A, 8 Dec): reports grouped by the Mac's local day.
+    const localDay = /^\d{4}-\d{2}-\d{2}$/;
+    /** Recent days that have reports, newest first: a short headline (from the day's longest summary) and up to three screenshots. */
+    function days(w, n = 10) {
+        workspace(w);
+        const max = Math.min(Math.max(Number(n) || 10, 1), 30), out = new Map();
+        const rows = db.prepare(`SELECT date(created, 'localtime') AS day, created, summary, screenshot FROM snapshots
+            WHERE workspace=? AND created>=? ORDER BY created DESC`).all(w, new Date(Date.now() - 90 * 86400000).toISOString());
+        for (const r of rows) {
+            if (!out.has(r.day)) { if (out.size >= max) break; out.set(r.day, { day: r.day, first: r.created, last: r.created, reports: 0, best: '', shots: [] }); }
+            const d = out.get(r.day);
+            d.reports++; d.first = r.created;
+            const text = r.summary.trim();
+            if (text.length > d.best.length) d.best = text;
+            if (r.screenshot && d.shots.length < 3 && !d.shots.includes(r.screenshot)) d.shots.push(r.screenshot);
+        }
+        return [...out.values()].map(({ best, ...d }) => ({ ...d, headline: headline(best) }));
+    }
+
+    /** One local day's reports, oldest first, with their full summaries (the same summary sent twice is kept once). */
+    function day(w, date) {
+        workspace(w);
+        if (!localDay.test(String(date))) throw Object.assign(Error('Expected a day as YYYY-MM-DD'), { status: 400 });
+        const seen = new Set();
+        return db.prepare(`SELECT created, project, summary, screenshot FROM snapshots WHERE workspace=? AND date(created, 'localtime')=? ORDER BY created`).all(w, date)
+            .filter(r => { const k = r.summary.trim(); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+    }
+
     /** Raw dated events for the workspace charts; the browser buckets them into local days. */
     function activity(w, days = 90) {
         workspace(w);
@@ -394,5 +433,5 @@ export function drawerManagement(store, pm, { inboxDir }) {
         return file;
     }
 
-    return { ingest, inbox, dismiss, assign, repos, unlink, summaries, activity, projectDrawer, repoDoc, addLink, removeLink, asset, syncNotes, searchNotes };
+    return { ingest, inbox, dismiss, assign, repos, unlink, summaries, activity, days, day, projectDrawer, repoDoc, addLink, removeLink, asset, syncNotes, searchNotes };
 }

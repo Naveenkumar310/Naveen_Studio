@@ -503,6 +503,18 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.post('/api/w/:w/projects', (req, res) => res.json(pm.saveProject(req.params.w, req.body)));
     app.patch('/api/w/:w/projects/:id', (req, res) => res.json(pm.saveProject(req.params.w, req.body, req.params.id)));
     app.get('/api/w/:w/activity', (req, res) => res.json(drawer.activity(req.params.w, req.query.days)));
+    // Home (direction A): the day folders, one day's reports for the reader, and Close the day's pick for tomorrow.
+    // The pick is an event ("day.pick"), so it also shows in Replay; empty text clears it. Nothing else is changed.
+    app.get('/api/w/:w/days', (req, res) => res.json(drawer.days(req.params.w, req.query.n)));
+    app.get('/api/w/:w/days/:day', (req, res) => res.json(drawer.day(req.params.w, req.params.day)));
+    app.post('/api/w/:w/tomorrow', (req, res) => {
+        const w = req.params.w, text = String(req.body?.text || '').replace(/\s+/g, ' ').trim().slice(0, 200), day = String(req.body?.day || ''), task = String(req.body?.task || '');
+        if (!db.prepare('SELECT 1 FROM workspaces WHERE id=?').get(w)) return res.status(404).json({ error: 'Unknown workspace' });
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return res.status(400).json({ error: 'Expected the day it is for, as YYYY-MM-DD' });
+        const known = task && text ? db.prepare('SELECT project FROM tasks WHERE workspace=? AND id=?').get(w, task) : null;
+        if (task && text && !known) return res.status(400).json({ error: 'That task is not in this workspace' });
+        res.json(events.record({ source: 'studio', kind: 'day.pick', workspace: w, project: known?.project || '', subject: text, payload: text ? { day, ...(known ? { task } : {}) } : { day, cleared: true } }));
+    });
     // Memory of one workspace (server/memories.js): kept, archived, waiting; search; keep or drop; remember; export.
     app.get('/api/w/:w/memory', (req, res) => res.json(memories.list(req.params.w, String(req.query.status || 'approved'))));
     app.get('/api/w/:w/memory/summary', (req, res) => res.json(memories.summary(req.params.w)));

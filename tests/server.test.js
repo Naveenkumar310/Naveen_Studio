@@ -195,3 +195,23 @@ test('the app page allows only its own code and the one inline script; API answe
     assert.equal(h['cache-control'], 'no-store');
     assert.equal(h['x-content-type-options'], 'nosniff');
 });
+
+test('Close the day: the pick for tomorrow is an event; a task must be in the workspace; empty text clears it', async t => {
+    const { request } = await server(t);
+    const project = (await request('POST', '/api/w/personal/projects', { body: { name: 'Aurora' } })).body;
+    const task = (await request('POST', `/api/w/personal/projects/${project.id}/tasks`, { body: { title: 'Write the golden questions' } })).body;
+    const pick = await request('POST', '/api/w/personal/tomorrow', { body: { text: '  Write the   golden questions ', task: task.id, day: '2026-12-09' } });
+    assert.equal(pick.status, 200);
+    assert.equal(pick.body.kind, 'day.pick');
+    assert.equal(pick.body.subject, 'Write the golden questions');
+    assert.deepEqual(pick.body.payload, { day: '2026-12-09', task: task.id });
+    assert.equal(pick.body.project, project.id);
+    assert.equal((await request('POST', '/api/w/personal/tomorrow', { body: { text: 'x', task: 'nope', day: '2026-12-09' } })).status, 400);
+    assert.equal((await request('POST', '/api/w/personal/tomorrow', { body: { text: 'x', day: 'tomorrow' } })).status, 400);
+    assert.equal((await request('POST', '/api/w/nowhere/tomorrow', { body: { text: 'x', day: '2026-12-09' } })).status, 404);
+    const cleared = await request('POST', '/api/w/personal/tomorrow', { body: { text: '', day: '2026-12-09' } });
+    assert.deepEqual(cleared.body.payload, { day: '2026-12-09', cleared: true });
+    const list = (await request('GET', '/api/w/personal/events?limit=10')).body;
+    assert.equal(list.filter(e => e.kind === 'day.pick').length, 2);
+    assert.deepEqual((await request('GET', '/api/w/personal/days')).body, []);
+});

@@ -233,3 +233,36 @@ test('Memory: what you write is kept at once, found by search, and gone from sea
     await expect(page.locator('.memories')).toContainText('Read-only');
     expect(errors).toEqual([]);
 });
+
+test('Home by the clock: the evening saves one thing for tomorrow, the morning starts with it, and a day opens in the reader', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const project = await (await page.request.post('/api/w/personal/projects', { data: { name: 'Clockwork' } })).json();
+    await page.request.post(`/api/w/personal/projects/${project.id}/tasks`, { data: { title: 'Write the golden questions', priority: 'Urgent', status: 'In progress' } });
+    const evening = new Date(); evening.setHours(21, 30, 0, 0);
+    await page.clock.setFixedTime(evening);
+    await page.goto('/');
+    const close = page.getByRole('region', { name: 'Close the day' });
+    await expect(close).toBeVisible();
+    await close.getByRole('button', { name: 'Write the golden questions' }).click();
+    await close.getByRole('button', { name: 'Save for tomorrow' }).click();
+    await expect(close).toContainText('Tomorrow starts with');
+    await expect(close).toContainText('Write the golden questions');
+
+    const morning = new Date(evening); morning.setDate(morning.getDate() + 1); morning.setHours(8, 40, 0, 0);
+    await page.clock.setFixedTime(morning);
+    await page.reload();
+    const start = page.getByRole('region', { name: 'Start with' });
+    await expect(start).toContainText('Write the golden questions');
+    await expect(page.getByRole('region', { name: 'Close the day' })).toHaveCount(0);
+    // An earlier test filed a report today, so the morning can read that day.
+    await page.getByRole('button', { name: 'Read yesterday' }).click();
+    const reader = page.getByRole('dialog');
+    await expect(reader).toBeVisible();
+    await expect(reader.getByRole('group', { name: 'Read or listen' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(reader).toHaveCount(0);
+    await start.getByRole('button', { name: 'Done' }).click();
+    await expect(start).toHaveCount(0);
+    expect(errors).toEqual([]);
+});

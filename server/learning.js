@@ -13,6 +13,10 @@ export const LEARNING_KINDS = { correction: 'correction', approval: 'decision', 
 export const SCOPES = ['temporary', 'screen', 'module', 'device', 'project', 'workspace', 'personal'];
 const RISKY = /\b(git|push|commit|merge|rebase|branch|delete|deleting|remove files?|rm\b|drop|secret|password|token|credential|api key|security|permission|payment|price|invoice|send|email|publish|deploy|production|database|migration)\b/i;
 const TEMPORARY = /\b(for now|today|tonight|this time|just this|temporar(?:y|ily)|until (?:tomorrow|friday|monday|next week))\b/i;
+// Quoted names are not instructions: “Today, by the clock” names a design, it is not "for today". An opening quote
+// with no closing one runs to the end; a straight apostrophe inside a word (don't) is not a quote.
+const QUOTED = /(^|[\s(])(?:“[^”]*(?:”|$)|"[^"]*(?:"|$)|‘[^’]*(?:’|$)|'[^']*'(?=[\s.,;:!?)]|$))/g;
+const unquoted = s => String(s).replace(QUOTED, '$1');
 const DEVICE = [['mobile', /\b(mobile|phone|iphone|android|small screens?)\b/i], ['tablet', /\b(ipad|tablet)\b/i], ['desktop', /\b(desktop|laptop|large screens?|web view)\b/i]];
 const NEGATION = /\b(no|not|never|don'?t|do not|avoid|without|stop|remove)\b/i;
 const STOP = new Set(['the', 'and', 'for', 'with', 'this', 'that', 'from', 'into', 'when', 'then', 'should', 'must', 'always', 'never', 'dont', 'not', 'are', 'was', 'use', 'any', 'all', 'our', 'you', 'your']);
@@ -22,7 +26,7 @@ const fail = (message, status = 400) => Object.assign(Error(message), { status }
 
 /** Where a learning applies, from its own words and the agent's suggestion; unknown screens and modules fall back. */
 export function scopeOf({ text, suggested = '', ref = '', project = '', known = [] }) {
-    if (TEMPORARY.test(text) || suggested === 'temporary') return { level: 'temporary', ref: '' };
+    if (TEMPORARY.test(unquoted(text)) || suggested === 'temporary') return { level: 'temporary', ref: '' };
     if (suggested === 'personal' || suggested === 'workspace') return { level: suggested, ref: '' };
     if (!project) return { level: 'workspace', ref: '' };
     if ((suggested === 'screen' || suggested === 'module') && ref) {

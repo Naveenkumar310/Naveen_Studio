@@ -36,15 +36,17 @@ export function useVoiceStatus() {
     return status;
 }
 const ready = (s: VoiceStatus | null) => !!s && s.enabled && s.model.state === 'ready';
+export const voiceReady = ready;
 
 /* ---------- the player: one voice at a time ---------- */
-type Play = { key: string; who: Who | null; name: string; phase: 'preparing' | 'speaking' | 'error'; error?: string } | null;
+// `index` is the sentence being spoken (of the service's sentences, in order), so a reader can light it up.
+type Play = { key: string; who: Who | null; name: string; phase: 'preparing' | 'speaking' | 'error'; error?: string; index?: number } | null;
 let play: Play = null;
 const playSubs = new Set<() => void>();
 const emit = () => playSubs.forEach(f => f());
 let ctx: AudioContext | null = null, analyser: AnalyserNode | null = null, source: AudioBufferSourceNode | null = null;
 let token = 0, waitingIds: string[] = [], waitingIn = '';
-function usePlay() {
+export function usePlay() {
     const [, force] = useState(0);
     useEffect(() => { const f = () => force(n => n + 1); playSubs.add(f); return () => { playSubs.delete(f); }; }, []);
     return play;
@@ -82,7 +84,7 @@ export async function speak(key: string, workspace: string, body: { who: Who | '
             if (t !== token) return;
             waitingIds = waitingIds.filter(x => x !== r.items[i].id);
             if (i + 1 < r.items.length) { next = load(r.items[i + 1].id); next.catch(() => { }); }
-            if (play?.phase !== 'speaking') { play = { key, who: r.who, name: r.name, phase: 'speaking' }; emit(); }
+            play = { key, who: r.who, name: r.name, phase: 'speaking', index: i }; emit();
             await new Promise<void>(res => { const s = c.createBufferSource(); s.buffer = buf; s.connect(analyser!); source = s; s.onended = () => res(); s.start(); });
             if (t !== token) return;
         }

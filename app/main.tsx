@@ -75,6 +75,9 @@ function App() {
     const [data, setData] = useState<StudioState>(emptyState);
     const [page, setPage] = useState<Page>('Today');
     const [memoryStart, setMemoryStart] = useState<MemoryTab>('kept');
+    const [replayStart, setReplayStart] = useState<string | undefined>();
+    // A day pressed on Home opens Replay on that day once; any other way into Replay starts at today.
+    useEffect(() => { if (page !== 'Replay') setReplayStart(undefined); }, [page]);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [selectedDoc, setSelectedDoc] = useState<Doc | null>(null);
     const [sync, setSync] = useState<Sync>({ paused: false, interval: 30, lastScan: null, error: null, outbox: null, reporter: '', autoUpdate: { enabled: true, time: '19:00', lastRun: null, lastResult: null } });
@@ -266,10 +269,10 @@ function App() {
                     {page === 'Morning' && <MorningPage workspace={workspace} openVoices={openVoices} onPending={pending => setMorning(x => ({ ...x, pending }))} openSettings={() => { go('Settings'); setTimeout(() => document.getElementById('morning-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} />}
                     {page === 'Memory' && <MemoriesPage workspace={workspace} workspaceName={workspaceName} start={memoryStart} notify={setNotice} />}
                     {page === 'Today' && <Home workspace={workspace} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')}
-                        openMorning={() => go('Morning')} openGuide={() => go('Guide')} openReplay={() => go('Replay')} openAutomations={() => go('Automations')} openMemory={() => { setMemoryStart('waiting'); go('Memory'); }} openSkills={() => go('Skills')} openVoices={openVoices} />}
+                        openMorning={() => go('Morning')} openGuide={() => go('Guide')} openReplay={day => { setReplayStart(day); go('Replay'); }} openAutomations={() => go('Automations')} openMemory={() => { setMemoryStart('waiting'); go('Memory'); }} openSkills={() => go('Skills')} openVoices={openVoices} refresh={refresh} />}
                     {page === 'Automations' && <><PageHead title="Automations" description="What Naveen Studio does by itself, and how each run went." /><AutomationsPage notify={setNotice} /></>}
                     {page === 'Replay' && <><PageHead title="Replay" description={`What happened in ${workspaceName}, day by day.`} />
-                        <ReplayDay workspace={workspace} data={data} />
+                        <ReplayDay workspace={workspace} data={data} start={replayStart} />
                         <Overview embedded workspace={workspace} workspaceName={workspaceName} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')} notify={setNotice} /></>}
                     {page === 'Projects' && (project
                         ? <ProjectPage key={project.id} workspace={workspace} project={project} summary={summary.get(project.id)} data={data} reporter={sync.reporter} back={() => go('Projects')}

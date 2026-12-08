@@ -66,7 +66,7 @@
 .h-rp { padding: 14px 16px 12px; border-radius: 24px; background: #151517; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .09); }
 .h-rp-top { display: flex; align-items: flex-start; gap: 10px; }
 .h-rp-read { flex: 1; min-width: 0; min-height: 40px; }
-.h-rp-read b { display: block; font-size: 15px; line-height: 20px; font-weight: 600; color: #fff; }
+.h-rp-read b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; line-height: 20px; font-weight: 600; color: #fff; }
 .h-rp-read span { display: block; font-size: 13px; line-height: 18px; color: var(--g-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .h-mini { display: inline-flex; flex: none; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .07); }
 .h-mini button { height: 26px; padding: 0 10px; border: 0; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, .72); background: none; cursor: pointer; }
@@ -117,6 +117,114 @@
 }
 @media (prefers-reduced-motion: reduce) { .h-ph, .h-pill, .h-cont, .h-show { transition: none; } }
 
+/* ---------- Direction A "Today, by the clock" (8 Dec, docs/concepts/home-features.html) ---------- */
+/* Live now: a running Claude or Codex session, above the date. Tap to see when it started and its last step. */
+.h-live { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: 100%; max-width: 560px; min-height: 40px; margin-bottom: 14px; padding: 9px 14px 9px 13px; border: 0; border-radius: 20px; font: inherit; font-size: 14px; line-height: 20px; text-align: left; color: #fff; background: rgba(47, 109, 255, .22); cursor: pointer; transition: background .2s, transform 120ms var(--g-ease); }
+.h-live:hover { background: rgba(47, 109, 255, .3); }
+.h-live:active { transform: scale(.98); }
+.h-live b { font-weight: 620; }
+.h-live > span:not(.h-live-more):not(.h-live-ok) { min-width: 0; flex: 0 1 auto; color: var(--g-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-live em { margin-left: auto; font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--g-muted); }
+.h-live-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #6b97ff; box-shadow: 0 0 0 4px rgba(47, 109, 255, .28); }
+.h-live-ok { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #2f6dff; }
+.h-live.done { background: rgba(255, 255, 255, .08); }
+.h-live-more { flex-basis: 100%; padding-left: 17px; font-size: 13px; line-height: 18px; color: var(--g-muted); }
+
+/* Read the day sits beside Listen */
+.h-voice { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.h-read { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px 0 12px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; color: #fff; background: rgba(255, 255, 255, .1); cursor: pointer; transition: background .2s, transform 120ms var(--g-ease); }
+.h-read:hover { background: rgba(255, 255, 255, .16); }
+.h-read:active { transform: scale(.96); }
+
+/* Close the day and Start with: one card under the sentence */
+.h-card { margin-top: 22px; padding: 16px; border-radius: 26px; color: #fff; background: rgba(21, 21, 23, .82); backdrop-filter: blur(24px) saturate(1.3); -webkit-backdrop-filter: blur(24px) saturate(1.3); }
+.h-card-h { display: flex; align-items: center; gap: 12px; }
+.h-card-h > div { flex: 1; min-width: 0; }
+.h-card-h b { display: block; font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.01em; }
+.h-card-h small { display: block; font-size: 13px; line-height: 18px; color: var(--g-muted); }
+.h-close.saved .h-card-h small { font-size: 15px; line-height: 21px; color: #fff; }
+.h-ic { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #8fb0ff; background: rgba(47, 109, 255, .16); }
+.h-card h4 { margin: 16px 2px 6px; font-size: 11.5px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--g-muted); }
+.h-done { list-style: none; margin: 0; padding: 0; }
+.h-done li { position: relative; padding: 7px 2px 7px 30px; font-size: 15px; line-height: 21px; }
+.h-done li + li { border-top: .5px solid rgba(255, 255, 255, .08); }
+.h-done li::before { content: ""; position: absolute; left: 2px; top: 9px; width: 18px; height: 18px; border-radius: 50%;
+    background: #2f6dff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center / 11px no-repeat; }
+.h-unsaved { display: grid; gap: 4px; }
+.h-warn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border: 0; border-radius: 15px; font: inherit; font-size: 14.5px; line-height: 20px; font-weight: 550; text-align: left; color: #8fb0ff; background: rgba(255, 255, 255, .06); cursor: pointer; }
+.h-warn span { flex: 1; min-width: 0; }
+.h-warn b { font-weight: 650; }
+.h-warn svg { flex: none; color: var(--g-faint); }
+.h-warn:hover { background: rgba(255, 255, 255, .1); }
+.h-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.h-choices button { min-height: 36px; max-width: 100%; padding: 7px 13px; border: 0; border-radius: 18px; font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; text-align: left; color: #fff; background: rgba(255, 255, 255, .09); cursor: pointer; transition: background .2s, color .2s; }
+.h-choices button[aria-pressed=true] { color: #000; background: #fff; }
+.h-other { display: block; width: 100%; height: 44px; margin-top: 8px; padding: 0 14px; border: 0; border-radius: 14px; font: inherit; font-size: 15px; color: #fff; background: rgba(255, 255, 255, .08); }
+.h-other::placeholder { color: var(--g-faint); }
+.h-save { display: block; width: 100%; height: 50px; margin-top: 14px; border: 0; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 600; color: #fff; background: #2f6dff; cursor: pointer; transition: transform 120ms var(--g-ease), background .2s; }
+.h-save:hover { background: #3b78ff; }
+.h-save:active { transform: scale(.98); }
+.h-save:disabled { opacity: .5; cursor: default; transform: none; }
+.h-err { margin: 10px 2px 0; font-size: 13px; color: var(--critical); }
+.h-start { background: linear-gradient(155deg, rgba(47, 109, 255, .36), rgba(47, 109, 255, .1) 70%), rgba(21, 21, 23, .82); }
+.h-when { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; color: var(--g-muted); }
+.h-start-t { display: block; margin-top: 8px; font-size: 23px; line-height: 28px; font-weight: 600; letter-spacing: -.02em; text-wrap: pretty; }
+.h-start-p { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: var(--g-muted); }
+.h-acts { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.h-acts .h-pill { height: 38px; }
+
+/* Your days: one folder per day; the day's real screenshots peek out of the top */
+.h-days .h-cap { margin-top: 0; }
+.h-right > .h-days + .h-sec { margin-top: 22px; }
+.h-link.sm { margin: 0; font-size: 13px; }
+.h-shelf { display: flex; gap: 10px; margin: 0 -20px; padding: 14px 20px 4px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; }
+.h-shelf::-webkit-scrollbar { display: none; }
+.h-fold { position: relative; flex: none; width: 150px; height: 128px; padding: 0; border: 0; font: inherit; text-align: left; color: #fff; background: none; scroll-snap-align: start; cursor: pointer; transition: transform 120ms var(--g-ease); }
+.h-fold:active { transform: scale(.97); }
+.h-fold-bk { position: absolute; left: 0; right: 0; top: 12px; bottom: 0; border-radius: 16px; background: #232328; }
+.h-fold-bk::before { content: ""; position: absolute; left: 0; top: -10px; width: 58px; height: 18px; border-radius: 11px 11px 0 0; background: #232328; }
+.h-fold-pk { position: absolute; left: 16px; right: 14px; top: 4px; height: 62px; }
+.h-fold-pk img { position: absolute; top: 0; left: calc(var(--i) * 34px); width: 48px; height: 62px; object-fit: cover; object-position: top center; border-radius: 8px; background: #0b0d12; transform: rotate(calc(-8deg + var(--i) * 9deg)); box-shadow: 0 8px 16px -6px rgba(0, 0, 0, .7); }
+.h-fold-fr { position: absolute; left: 0; right: 0; bottom: 0; height: 82px; padding: 10px 12px 11px; border-radius: 16px; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(46, 46, 52, .86); backdrop-filter: blur(14px) saturate(1.5); -webkit-backdrop-filter: blur(14px) saturate(1.5); }
+.h-fold-fr b { display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 20px; font-weight: 600; }
+.h-fold.today .h-fold-fr b::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2f6dff; }
+.h-fold-fr small { font-size: 12.5px; line-height: 16px; color: var(--g-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* The reader (Read or Listen): a whole day's reports, paper or dark, three text sizes */
+.h-reader { --rd-ink: #141414; --rd-muted: rgba(20, 20, 20, .5); --rd-bar: #000; --rd-bar-ink: #fff; --rd-page: #eeedea;
+    position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; padding-top: calc(18px + var(--safe-top)); color: var(--rd-ink); background: var(--rd-page); overscroll-behavior: contain; animation: g-fade-in .2s ease; }
+.h-reader.dark { --rd-ink: #ececec; --rd-muted: rgba(236, 236, 236, .5); --rd-bar: #fff; --rd-bar-ink: #000; --rd-page: #0c0c0d; }
+.h-rd-top, .h-rd-text { width: 100%; max-width: 720px; margin: 0 auto; padding-left: 28px; padding-right: 28px; }
+.h-rd-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 8px; }
+.h-rd-top b { font-size: 15px; font-weight: 650; }
+.h-rd-top small { font-size: 13px; color: var(--rd-muted); text-align: right; }
+.h-rd-text { flex: 1; overflow-y: auto; scrollbar-width: none; padding-top: 18px; padding-bottom: calc(200px + var(--safe-bottom)); font-size: 19px; line-height: 30px; letter-spacing: -.005em; text-wrap: pretty; overscroll-behavior: contain;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22px, #000 calc(100% - 230px), transparent calc(100% - 110px)); mask-image: linear-gradient(180deg, transparent 0, #000 22px, #000 calc(100% - 230px), transparent calc(100% - 110px)); }
+.h-rd-text::-webkit-scrollbar { display: none; }
+.h-reader.s1 .h-rd-text { font-size: 22px; line-height: 34px; }
+.h-reader.s2 .h-rd-text { font-size: 17px; line-height: 27px; }
+.h-rd-text section + section { margin-top: 22px; }
+.h-rd-text h3 { margin: 0 0 4px; font-size: 12px; line-height: 16px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--rd-muted); }
+.h-rd-text p { margin: 0; }
+.h-rd-empty { color: var(--rd-muted); }
+.h-rd-s { border-radius: 6px; transition: background .25s, color .25s, box-shadow .25s; }
+.h-reader.listening .h-rd-s { color: var(--rd-muted); }
+.h-reader.listening .h-rd-s.read { color: var(--rd-ink); opacity: .72; }
+.h-reader.listening .h-rd-s.now { color: var(--rd-ink); background: rgba(47, 109, 255, .16); box-shadow: 0 0 0 3px rgba(47, 109, 255, .16); }
+.h-reader.dark.listening .h-rd-s.now { background: rgba(47, 109, 255, .34); box-shadow: 0 0 0 3px rgba(47, 109, 255, .34); }
+.h-rd-blur { position: absolute; left: 0; right: 0; bottom: calc(110px + var(--safe-bottom)); height: 110px; pointer-events: none; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); -webkit-mask-image: linear-gradient(transparent, #000 70%); mask-image: linear-gradient(transparent, #000 70%); }
+.h-rd-bar { position: absolute; left: 0; right: 0; bottom: calc(62px + var(--safe-bottom)); display: flex; justify-content: center; gap: 6px; padding: 0 14px; }
+.h-rd-pill { display: inline-flex; align-items: center; gap: 7px; height: 48px; padding: 0 15px 0 12px; border-radius: 999px; font-size: 15.5px; font-weight: 620; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--rd-bar-ink); background: var(--rd-bar); }
+.h-rd-seg { display: flex; height: 48px; padding: 4px; border-radius: 999px; background: var(--rd-bar); }
+.h-rd-seg button { height: 40px; padding: 0 15px; border: 0; border-radius: 999px; font: inherit; font-size: 15.5px; font-weight: 560; color: var(--rd-bar-ink); background: none; opacity: .7; cursor: pointer; transition: background .2s, color .2s; }
+.h-rd-seg button[aria-pressed=true] { opacity: 1; color: var(--rd-bar); background: var(--rd-bar-ink); }
+.h-rd-seg button:disabled { opacity: .35; cursor: default; }
+.h-rd-round { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; display: grid; place-items: center; font: inherit; font-size: 17px; font-weight: 650; color: var(--rd-bar-ink); background: var(--rd-bar); cursor: pointer; }
+.h-rd-close { position: absolute; left: 50%; bottom: calc(14px + var(--safe-bottom)); transform: translateX(-50%); width: 44px; height: 40px; border: 0; display: grid; place-items: center; color: var(--rd-muted); background: none; cursor: pointer; }
+.h-reader :focus-visible { outline: 2px solid #2f6dff; outline-offset: 2px; }
+@media (max-width: 380px) { .h-rd-seg button { padding: 0 11px; } .h-rd-pill { padding: 0 12px 0 10px; } }
+@media (prefers-reduced-motion: reduce) { .h-live, .h-read, .h-save, .h-fold, .h-rd-s, .h-choices button { transition: none; } .h-reader { animation: none; } }
+
 /* ---------- Light, "Sky" ---------- */
 [data-theme=light] .h-home { background: var(--s-page); }
 [data-theme=light] .h-light { background: var(--s-sky); --g-muted: rgba(255, 255, 255, .82); }
@@ -155,6 +263,32 @@
 [data-theme=light] .h-week i { background: rgba(11, 26, 58, .12); }
 [data-theme=light] .h-week .on i { background: var(--s-blue); box-shadow: none; }
 [data-theme=light] .h-track:focus-visible { outline-color: var(--s-blue); }
+/* Direction A in Sky: the live bar and Read sit on the deep sky as frosted glass; cards are white glass with navy ink. */
+[data-theme=light] .h-live { color: #fff; background: rgba(255, 255, 255, .2); --g-muted: rgba(255, 255, 255, .84); }
+[data-theme=light] .h-live:hover { background: rgba(255, 255, 255, .28); }
+[data-theme=light] .h-live-dot { background: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .28); }
+[data-theme=light] .h-live-ok { color: var(--s-blue); background: #fff; }
+[data-theme=light] .h-read { color: var(--s-ink); background: rgba(255, 255, 255, .72); box-shadow: var(--s-frost-edge); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); }
+[data-theme=light] .h-read:hover { background: rgba(255, 255, 255, .86); }
+[data-theme=light] .h-card { color: var(--s-ink); background: rgba(255, 255, 255, .9); box-shadow: var(--s-frost-edge); --g-muted: var(--s-ink-2); --g-faint: var(--s-ink-3); }
+[data-theme=light] .h-close.saved .h-card-h small { color: var(--s-ink); }
+[data-theme=light] .h-ic { color: var(--s-blue); background: rgba(36, 89, 232, .1); }
+[data-theme=light] .h-done li + li { border-color: rgba(11, 26, 58, .08); }
+[data-theme=light] .h-done li::before { background-color: var(--s-blue); }
+[data-theme=light] .h-warn { color: var(--s-blue); background: rgba(11, 26, 58, .05); }
+[data-theme=light] .h-warn:hover { background: rgba(11, 26, 58, .08); }
+[data-theme=light] .h-choices button { color: var(--s-ink); background: rgba(11, 26, 58, .06); }
+[data-theme=light] .h-choices button[aria-pressed=true] { color: #fff; background: var(--s-ink); }
+[data-theme=light] .h-other { color: var(--s-ink); background: rgba(11, 26, 58, .06); }
+[data-theme=light] .h-save { background: var(--s-blue); }
+[data-theme=light] .h-start { background: rgba(255, 255, 255, .92); }
+[data-theme=light] .h-fold { color: var(--s-ink); --g-muted: var(--s-ink-2); }
+[data-theme=light] :is(.h-fold-bk, .h-fold-bk::before) { background: #cddbf8; }
+[data-theme=light] .h-fold-fr { background: rgba(255, 255, 255, .94); box-shadow: 0 1px 2px rgba(16, 48, 140, .06), 0 8px 20px -12px rgba(16, 48, 140, .3); }
+[data-theme=light] .h-fold.today .h-fold-fr b::before { background: var(--s-blue); }
+[data-theme=light] .h-fold-pk img { box-shadow: 0 8px 16px -6px rgba(16, 48, 140, .4); }
+/* On a wide screen the day folders sit at the top of the right column, over the deep sky: white words there. */
+@media (min-width: 1000px) { [data-theme=light] .h-right .h-days .h-cap, [data-theme=light] .h-right .h-days .h-link { color: #fff; } }
 
 /* Spaces, direction B (docs/concepts/spaces-v2.html, chosen 7 Dec): the workspace switch is the header; four big
    tiles for the places used every day, each with one live line; six compact rows; Settings and Guide as quiet
@@ -205,8 +339,8 @@
 
 /* A popup holds the page still (owner, 8 Dec: "when opening this page the background screen was scrolling"). While any of
    them is open the page cannot scroll by touch, wheel or keys, and a scroll that reaches the end of a panel stops there. */
-html:has(:is(.g-spaces-backdrop, .overlay, .assistant-backdrop, .g-viewer-backdrop)) { overflow: hidden; }
-:is(.g-spaces-backdrop, .overlay, .assistant-backdrop, .g-viewer-backdrop) { overscroll-behavior: contain; }
+html:has(:is(.g-spaces-backdrop, .overlay, .assistant-backdrop, .g-viewer-backdrop, .h-reader)) { overflow: hidden; }
+:is(.g-spaces-backdrop, .overlay, .assistant-backdrop, .g-viewer-backdrop, .h-reader) { overscroll-behavior: contain; }
 .g-spaces-backdrop { touch-action: none; }
 .g-spaces { overscroll-behavior: contain; touch-action: pan-y; }
 .h-story { margin: 12px 0 4px; }
