@@ -65,6 +65,7 @@ test('the model saying it does not know is passed on; kept memory is a source, w
     assert.equal(r.grounded, true);
     assert.equal(r.sources[0].kind, 'memory');
     assert.ok(!JSON.stringify(llm.calls).includes('Plain secret suggestion'), 'a suggestion still waiting is never used');
+    assert.equal(db.prepare("SELECT use_count FROM memory WHERE status='approved'").get().use_count, 1, 'a kept memory the answer cites counts as used');
     const none = (await request('POST', '/api/w/personal/ask', { question: 'Which words should replies avoid?' })).body;
     assert.equal(none.answer, DONT_KNOW);
 });

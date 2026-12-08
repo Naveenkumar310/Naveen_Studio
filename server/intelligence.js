@@ -132,7 +132,10 @@ export function intelligence({ db, store, memories, events, llm, allow, settings
         try { fs.writeFileSync(settingsFile, JSON.stringify(settings)); } catch { }
     }
     const projectName = id => db.prepare('SELECT name FROM projects WHERE id=?').get(id)?.name || '';
-    const preferences = w => db.prepare("SELECT text FROM memory WHERE status='approved' AND kind IN ('preference','correction') AND (workspace=? OR shared=1) ORDER BY approved_at DESC LIMIT 4").all(w).map(r => r.text);
+    const preferenceRows = w => db.prepare("SELECT id, text FROM memory WHERE status='approved' AND kind IN ('preference','correction') AND (workspace=? OR shared=1) ORDER BY approved_at DESC LIMIT 4").all(w);
+    const preferences = w => preferenceRows(w).map(r => r.text);
+    /** Kept memory that actually reached the model counts as used (use_count, last_used; server/memories.js markUsed). */
+    const used = (w, ids) => { if (ids.length) memories.markUsed?.(w, ids); };
 
     // ---- the studio today: the workspace's live state as one source ----
     // Documents and notes cannot say how many tasks are open or what is not pushed (measured 7 Dec: five of six
@@ -233,6 +236,7 @@ Rules:
         const dontKnow = out.text.toLowerCase().includes('know from your studio');
         events.record({ source: 'ai', kind: 'ai.answer', workspace: w, actor: 'local-model', payload: { sources: sources.length, cited: cited.length, ms: out.ms } });
         if (dontKnow || !cited.length || !supported(question, sources.filter(s => cited.includes(s.n)))) return { answer: DONT_KNOW, sources: shown, grounded: false, model: llm.model, ms: out.ms };
+        used(w, sources.filter(s => s.kind === 'memory' && cited.includes(s.n)).map(s => s.id));
         // An honest "the sources do not say" keeps its text but is not counted as an answer.
         if (HEDGE.test(out.text)) return { answer: out.text, sources: shown, cited, grounded: false, partial: true, model: llm.model, ms: out.ms };
         return { answer: out.text, sources: [...shown.filter(s => cited.includes(s.n)), ...shown.filter(s => !cited.includes(s.n))], cited, grounded: true, model: llm.model, ms: out.ms };
@@ -287,7 +291,7 @@ Rules:
         (async () => {
             const gate = await allow('background');
             if (!gate.ok) { briefings.set(w, { hash: h, skipped: gate.reason }); return; }
-            const style = preferences(w);
+            const rows = preferenceRows(w), style = rows.map(r => r.text);
             const system = `You finish one short sentence for a person's morning screen in their project studio app. Speak to them as "you".
 Use only the facts given. Keep project names exactly as written, even ones that start with "My". Do not invent names, numbers or events. Plain words, no emojis, no quotation marks, one sentence, at most 25 words.${style.length ? '\nThey asked for: ' + style.join('; ') : ''}`;
             const ask = needs.length
@@ -295,6 +299,7 @@ Use only the facts given. Keep project names exactly as written, even ones that 
                 : `Nothing needs you today.\nAlso:\n${context.map(f => '- ' + f).join('\n')}\n\nWrite the sentence. Begin with exactly "${start}" and then say the most interesting thing.`;
             try {
                 const out = await llm.chat({ system, user: ask, maxTokens: 70, temperature: 0.2 });
+                used(w, rows.map(r => r.id));
                 // One sentence only, and project names as written (a small model turns a project called "My Notes" into "Your Notes").
                 let text = out.text.replace(/["“”]/g, '').split('\n')[0].trim().split(/(?<=[.!?])\s+/)[0];
                 for (const { name } of db.prepare('SELECT name FROM projects WHERE workspace=?').all(w))
