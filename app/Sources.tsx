@@ -32,7 +32,7 @@ export function StartAtLogin({ notify }: { notify: (s: string) => void }) {
     </section>;
 }
 
-type Source = { id: string; kind: 'claude-profile' | 'codex'; label: string; connected: boolean; source: string; lastEvent: string; hooked: boolean };
+type Source = { id: string; kind: 'claude-profile' | 'codex'; label: string; connected: boolean; source: string; lastEvent: string; hooked: boolean; grants: string[] };
 type StudioEvent = { id: number; kind: string; at: string; actor: string; subject: string; project: string; payload: Record<string, string> };
 const AGENT = { 'claude-code': 'Claude Code', codex: 'Codex' } as Record<string, string>;
 function describe(e: StudioEvent) {
@@ -66,14 +66,25 @@ export function AgentSources({ workspace, projects, notify }: { workspace: strin
             notify(s.connected ? `Disconnected ${s.label}. Its settings are back as they were.` : `Connected ${s.label}. New sessions are noted from now on.`);
         } catch (e) { notify(message(e)); } finally { setBusy(''); }
     };
+    const share = async (s: Source, on: boolean) => {
+        setBusy(s.id);
+        try {
+            setO(await api(`/sources/${s.source}/grants`, { workspace, on }));
+            notify(on ? `${s.label} now gets this workspace’s project knowledge at the start of each session.` : `${s.label} no longer gets this workspace’s knowledge.`);
+        } catch (e) { notify(message(e)); } finally { setBusy(''); }
+    };
     const name = (id: string) => projects.find(p => p.id === id)?.name || '';
     return <section className="card wide"><h3>Claude Code and Codex</h3>
         <p className="muted">Connect one and Naveen Studio notes its sessions by itself: when a session starts and ends, which project folder, and which tools and skills were used. Never your prompts, code or answers. Connecting adds a small entry to that tool’s own settings; disconnecting puts them back.</p>
         <div className="source-list">{o.sources.map(s => <div className="source-row" key={s.id}>
             <div><b>{s.kind === 'codex' ? 'Codex' : 'Claude Code'}</b><small>{s.label}{s.connected ? s.lastEvent ? ` · last session event ${ago(s.lastEvent)}` : ' · connected, waiting for a new session' : ''}</small></div>
-            <button className={'button' + (s.connected ? '' : ' dark')} disabled={!!busy} onClick={() => act(s)} aria-label={`${s.connected ? 'Disconnect' : 'Connect'} ${s.label}`}>{busy === s.id ? '…' : s.connected ? 'Disconnect' : 'Connect'}</button>
+            <div className="button-row">
+                {s.connected && <label className="switch" title="Give this profile what Naveen Studio knows about this workspace’s projects, and let it report back what it learns"><input type="checkbox" checked={s.grants.includes(workspace)} disabled={!!busy} onChange={e => share(s, e.target.checked)} aria-label={`Share this workspace’s knowledge with ${s.label}`} /><span />{s.grants.includes(workspace) ? 'Shares this workspace' : 'Share this workspace'}</label>}
+                <button className={'button' + (s.connected ? '' : ' dark')} disabled={!!busy} onClick={() => act(s)} aria-label={`${s.connected ? 'Disconnect' : 'Connect'} ${s.label}`}>{busy === s.id ? '…' : s.connected ? 'Disconnect' : 'Connect'}</button>
+            </div>
         </div>)}
             {!o.sources.length && <p className="muted">Neither Claude Code nor Codex was found on this Mac.</p>}</div>
+        <p className="muted fine">Sharing a workspace gives that profile’s new sessions the project’s map, the rules you taught, and where the last session stopped, from this workspace only. It can report back what it learns. Nothing is shared until you switch it on.</p>
         {o.unfiled > 0 && <p className="muted fine">{o.unfiled} event{o.unfiled === 1 ? '' : 's'} came from folders that are not linked to a project; they wait until you link the folder in the Inbox.</p>}
         {events.length > 0 && <ul className="event-list" aria-label="Latest session events in this workspace">{events.map(e => <li key={e.id}>
             <span>{new Date(e.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span><b>{describe(e)}</b><small>{[AGENT[e.actor], name(e.project)].filter(Boolean).join(' · ')}</small></li>)}</ul>}

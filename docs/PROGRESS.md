@@ -1,5 +1,9 @@
 # Progress — 2026-11-26
 
+## 2026-12-08 — Intelligence first: M1 built (waiting for the owner's grant)
+
+Knowledge tables (migration 8), indexer, learning rules, session-start context, agent command, grant switch in Settings. On a copy of the owner's data with the real prototype folders (read-only): map 100 parts / 567 links in 237 ms; context 3,387 characters built in 2 ms (13 ms round trip), the session's own folder first. Hook at session start may take up to 3 s (others 1.5 s) so the context survives a slow start. 158 unit tests pass, three runs in a row. Deviation from the plan: no MCP server or plugin yet; context comes through the proven shared-file hook and reporting back through a command, because where each profile reads its MCP list on this Mac is not yet known.
+
 ## 2026-12-07 — Intelligence first: audit and Phase 0
 
 Owner: stop growing UI, reports and PDFs; make Naveen Studio the knowledge and learning engine behind the agents, and audit before building. Audit: `docs/AUDIT_2026-12-07_INTELLIGENCE.md`. Found on the owner's data: no agent session event ever stored (cause: hooks are read only from the shared `~/.claude/settings.json` on this Mac; 924 Stop-hook runs in the connected profile, none ran the Studio hook); 186 memory suggestions and none kept; project notes searched with LIKE. Phase 0 so far: notes full-text index (migration 7; 775 notes in 194 ms on a copy, search 2–8 ms, integrity checks pass), event-triggered runs wait instead of being dropped, Day summary catch-up, memory use counts, docs corrected (INTEGRATIONS, SECURITY, AUTOMATIONS, DATA_MODEL). 151 unit tests pass. Waiting on the owner: moving the session hook into the shared settings with a profile check.

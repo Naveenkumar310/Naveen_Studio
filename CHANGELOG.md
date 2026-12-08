@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Intelligence first, M1: a session never starts from zero (2026-12-08, branch `studio-os`)
+
+**Agents get the project at the start.** In a connected Claude Code profile that you gave a workspace (Settings → Claude Code and Codex → Share this workspace), every new session starts with Naveen Studio's context for the project it runs in: where the last session stopped, the rules you taught for this project (each with its scope: a device, a screen, for now), the project's key notes and main parts, teammates' recent commits and open tasks. Built by code in a few milliseconds, at most 6,000 characters, from that workspace only.
+
+**A project map with evidence.** Migration 8 and `server/indexer.js` read a project's linked folders (read-only) into modules, screens and notes and how they connect, every link with its file and line. On the owner's prototype: 100 parts and 567 links in 0.24 s.
+
+**Agents report back.** `bin/studio-agent.mjs` saves what the owner corrects, approves or rejects (the owner's exact words as evidence), checkpoints, and suggested links. Low-risk learnings scoped to the project or narrower are active at once on a 30-day probation; anything about git, deleting, secrets, money, security or sending, anything wider, and anything contradicting an active rule waits for the owner; the same rule again counts as a repeat.
+
 ## Unreleased — Intelligence first, Phase 0 (2026-12-07, branch `studio-os`)
 
 **A new direction, audited first.** `docs/AUDIT_2026-12-07_INTELLIGENCE.md` checks Naveen Studio against the owner's intelligence-first brief (a knowledge and learning engine behind the agents, not more screens) and sets the roadmap: Phase 0 foundation fixes, then a first milestone, "Never re-explain one project".

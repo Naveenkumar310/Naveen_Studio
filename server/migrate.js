@@ -89,6 +89,41 @@ export const MIGRATIONS = [
             CREATE VIRTUAL TABLE IF NOT EXISTS notes_search USING fts5(name, content, content='repo_docs', content_rowid='rowid', tokenize='unicode61 remove_diacritics 2');
             CREATE TABLE IF NOT EXISTS notes_index (key TEXT PRIMARY KEY, doc INTEGER NOT NULL);`)
     },
+    {
+        // Intelligence plan, M1: what Naveen Studio knows about a project (server/knowledge.js). Entities and the links
+        // between them, each link with its evidence (a file and line, a note, the owner's words); checkpoints that let
+        // the next session continue; grants that say which connected profile may read which workspace; and the scope
+        // of a learning (project, module, device, screen, temporary) on top of the memory table.
+        version: 8, name: 'knowledge', up: db => {
+            db.exec(`
+            CREATE TABLE IF NOT EXISTS entities (
+                id TEXT PRIMARY KEY, workspace TEXT NOT NULL, project TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, key TEXT NOT NULL,
+                name TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', origin TEXT NOT NULL,
+                updated TEXT NOT NULL, UNIQUE(workspace, project, kind, key));
+            CREATE INDEX IF NOT EXISTS entities_project ON entities(workspace, project, kind);
+            CREATE TABLE IF NOT EXISTS relations (
+                id TEXT PRIMARY KEY, workspace TEXT NOT NULL, src TEXT NOT NULL, dst TEXT NOT NULL, kind TEXT NOT NULL,
+                confidence REAL NOT NULL, status TEXT NOT NULL, origin TEXT NOT NULL, updated TEXT NOT NULL, UNIQUE(src, dst, kind));
+            CREATE INDEX IF NOT EXISTS relations_src ON relations(src);
+            CREATE INDEX IF NOT EXISTS relations_dst ON relations(dst);
+            CREATE TABLE IF NOT EXISTS evidence (
+                id INTEGER PRIMARY KEY, subject TEXT NOT NULL, source_kind TEXT NOT NULL, ref TEXT NOT NULL, quote TEXT NOT NULL DEFAULT '',
+                at TEXT NOT NULL, UNIQUE(subject, source_kind, ref));
+            CREATE INDEX IF NOT EXISTS evidence_subject ON evidence(subject);
+            CREATE TABLE IF NOT EXISTS checkpoints (
+                id TEXT PRIMARY KEY, workspace TEXT NOT NULL, project TEXT NOT NULL DEFAULT '', folder TEXT NOT NULL DEFAULT '',
+                source TEXT NOT NULL, session TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL, done TEXT NOT NULL DEFAULT '[]',
+                next TEXT NOT NULL DEFAULT '[]', questions TEXT NOT NULL DEFAULT '[]', at TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS checkpoints_project ON checkpoints(workspace, project, at);
+            CREATE TABLE IF NOT EXISTS grants (
+                source TEXT NOT NULL, workspace TEXT NOT NULL, capability TEXT NOT NULL, granted_at TEXT NOT NULL,
+                revoked_at TEXT NOT NULL DEFAULT '', PRIMARY KEY(source, workspace, capability));
+            CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_search USING fts5(id UNINDEXED, workspace UNINDEXED, project UNINDEXED, text, tokenize='unicode61 remove_diacritics 2');`);
+            const have = columns(db, 'memory');
+            for (const [name, def] of [['scope_level', "TEXT NOT NULL DEFAULT 'workspace'"], ['scope_ref', "TEXT NOT NULL DEFAULT ''"], ['origin', "TEXT NOT NULL DEFAULT ''"], ['probation_until', "TEXT NOT NULL DEFAULT ''"]])
+                if (!have.has(name)) db.exec(`ALTER TABLE memory ADD COLUMN ${name} ${def}`);
+        }
+    },
 ];
 
 const OWNER_DATA = ['projects', 'tasks', 'documents', 'snapshots', 'repo_links'];

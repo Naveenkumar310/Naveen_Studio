@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Claude Code hook and Codex notify program → one Naveen Studio event (docs/INTEGRATIONS.md §3).
 // Sends session details only (decision D3): what happened, the session id, the folder, and the tool or skill
-// name. Never prompt text, tool input or output. It always exits 0 and stops within about a second, so it can
-// never block the agent; when Naveen Studio does not answer, the event is saved in system/outbox/events/ instead.
+// name. Never prompt text, tool input or output. At session start it also prints the project's context for Claude
+// Code (only in the connected profile, only for a workspace the owner gave it). It always exits 0 and stops within
+// 1.5 seconds (3 at session start), so it can never block the agent; when Naveen Studio does not answer, the event is saved in system/outbox/events/ instead.
 //   claude:  node studio-hook.mjs claude <source> --root <dir> --port <n> [--profile <dir>]   (the hook's JSON on stdin)
 //            With --profile it does nothing unless the session runs in that Claude profile (CLAUDE_CONFIG_DIR, or
 //            ~/.claude when unset): every profile reads the same shared settings file (server/sources.js).
@@ -13,7 +14,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const quit = () => process.exit(0);
-setTimeout(quit, 1500).unref();
+// Every hook stops within 1.5 s; the one at session start that hands over context may take up to 3 s (Claude Code
+// allows 5), once per session, so a slow start under memory pressure does not lose the context.
+let deadline = setTimeout(quit, 1500); deadline.unref();
 process.on('uncaughtException', quit);
 process.on('unhandledRejection', quit);
 
@@ -61,13 +64,26 @@ if (!event) quit();
 let key = '';
 try { key = fs.readFileSync(path.join(root, 'system/configurations/sources', source + '.key'), 'utf8').trim(); } catch { quit(); }   // disconnected
 
+// At session start in a chosen profile, also ask for the project's context (only for a workspace the owner gave this
+// profile) and hand it to Claude Code as additionalContext. Nothing is printed when there is none.
+const wantsContext = agent === 'claude' && profile && event.kind === 'session.start' && event.folder;
+if (wantsContext) { clearTimeout(deadline); deadline = setTimeout(quit, 3000); deadline.unref(); }
+const contextReq = wantsContext
+    ? fetch(`http://127.0.0.1:${port}/api/agent/context`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        body: JSON.stringify({ folder: event.folder }), signal: AbortSignal.timeout(2500),
+    }).then(r => r.ok ? r.json() : null).catch(() => null)
+    : Promise.resolve(null);
+// A pipe on macOS may be written asynchronously, so exit only once the text is out.
+const say = c => new Promise(done => c?.ok && c.text ? process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: c.text } }), () => done()) : done());
 try {
     const r = await fetch(`http://127.0.0.1:${port}/api/events`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
         body: JSON.stringify(event), signal: AbortSignal.timeout(400),
     });
-    if (r.status < 500) quit();   // stored, or refused for good (a key that no longer counts): nothing to keep
+    if (r.status < 500) { await say(await contextReq); quit(); }   // stored, or refused for good (a key that no longer counts)
 } catch { }
+await say(await contextReq);
 try {
     const dir = path.join(root, 'system/outbox/events');
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });

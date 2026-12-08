@@ -5,7 +5,7 @@
 The owner changed direction: Naveen Studio becomes the knowledge and learning engine behind the agents; UI work waits. Audit and full roadmap: `docs/AUDIT_2026-12-07_INTELLIGENCE.md`.
 
 - [ ] **Phase 0 — Foundation fixes.** [x] Notes full-text index (migration 7). [x] Event-triggered runs queue instead of dropping. [x] Day summary catch-up. [x] Memory use counts. [x] Docs that disagreed with the code. [x] Session hook moved to the shared settings with a profile check (owner's yes, 7 Dec; only the connected profile acts). [ ] A real event end to end from the owner's next session.
-- [ ] **M1 — Never re-explain one project** (one Work module): knowledge tables (entities, relations, evidence, scoped learnings, checkpoints, grants), code indexer, Naveen Studio MCP server, session-start context, plugin, learning rules, baseline metrics and golden questions.
+- [ ] **M1 — Never re-explain one project** (one Work module). [x] Knowledge tables (migration 8). [x] Indexer for prototypes (JS, HTML, Markdown; every link with file and line). [x] Learning rules (scope, risk, repeat, conflict, 30-day probation). [x] Session-start context through the guarded hook, agent command to report back, per-workspace grant in Settings. [ ] Owner grants Work to the connected profile and uses it on the module. [ ] Backfill of the waiting memory suggestions. [ ] Baseline week and golden questions. [ ] MCP server and plugin (after checking where each profile reads MCP servers).
 - [ ] Phase 2 project graph and morning intelligence · Phase 3 design intelligence · Phase 4 self-improving skills and research as knowledge · Phase 5 proactive and adaptive.
 
 ## studio-os plan (proposed 6 Dec 2026, waiting for review)

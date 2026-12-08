@@ -86,7 +86,8 @@ export function memoryStore({ db, now = () => new Date() }) {
     const shape = m => {
         const sources = db.prepare('SELECT source_kind AS kind, label, at FROM memory_sources WHERE memory=? ORDER BY at').all(m.id);
         return { id: m.id, workspace: m.workspace, project: m.project, kind: m.kind, text: m.text, status: m.status, shared: !!m.shared, created: m.created, approvedAt: m.approved_at,
-            reviewAfter: m.review_after, expiresAt: m.expires_at, due: !!m.review_after && m.review_after < iso() && m.status === 'approved', useCount: m.use_count || 0, lastUsed: m.last_used || '', sources };
+            reviewAfter: m.review_after, expiresAt: m.expires_at, due: !!m.review_after && m.review_after < iso() && m.status === 'approved', useCount: m.use_count || 0, lastUsed: m.last_used || '',
+            scope: m.scope_level || 'workspace', scopeRef: m.scope_ref || '', origin: m.origin || '', probationUntil: m.probation_until || '', sources };
     };
     /** Kept (approved), archived, or waiting (this workspace's suggestions plus those from unlinked folders). */
     function list(w, status = 'approved') {
@@ -102,6 +103,23 @@ export function memoryStore({ db, now = () => new Date() }) {
         return db.prepare(`SELECT m.* FROM memory_search s JOIN memory m ON m.id=s.id WHERE memory_search MATCH ? AND s.workspace IN (?, '*') ORDER BY rank LIMIT 50`)
             .all(tokens.slice(0, 12).map(t => `"${t}"*`).join(any ? ' OR ' : ' AND '), w).map(shape);
     }
+    /**
+     * A learning an agent reported (server/learning.js decides scope and whether it is active). Active ones are kept
+     * at once on probation; the rest wait in the review list like any suggestion. Scope says where it applies.
+     */
+    function learn({ workspace, project = '', kind, text, active, scopeLevel = 'workspace', scopeRef = '', probationUntil = '', expiresAt = '', source }) {
+        const t = plain(text).slice(0, 400);
+        if (t.length < 3) throw fail('Write what was learned');
+        if (!KINDS.includes(kind)) throw fail('Unknown kind');
+        const id = crypto.randomUUID(), at = iso();
+        db.prepare(`INSERT INTO memory(id, workspace, project, kind, text, text_hash, status, confidence, created, approved_at, review_after, expires_at, scope_level, scope_ref, origin, probation_until)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, workspace, project, kind, t, hash(t), active ? 'approved' : 'candidate', active ? 0.8 : 0.6, at, active ? at : '',
+            active ? probationUntil : '', active ? expiresAt : (expiresAt || new Date(now().getTime() + 30 * DAY).toISOString()), scopeLevel, scopeRef, 'agent', active ? probationUntil : '');
+        db.prepare('INSERT INTO memory_sources(memory, source_key, source_kind, ref, label, at) VALUES(?,?,?,?,?,?)').run(id, `agent:${id}`, 'agent', source.ref || '', source.label || '', at);
+        index(row(id));
+        return id;
+    }
+
     /** Kept items that were given to a model or an agent: counted, with the time, so unused ones can be reviewed. */
     function markUsed(w, ids = []) {
         const list = [...new Set(ids.filter(id => typeof id === 'string' && id))].slice(0, 100);
@@ -168,5 +186,5 @@ export function memoryStore({ db, now = () => new Date() }) {
     }
     const exportAll = w => db.prepare("SELECT * FROM memory WHERE status IN ('approved','archived') AND (workspace=? OR shared=1) ORDER BY approved_at").all(w).map(shape);
 
-    return { collect, suggest, list, search, remember, decide, update, remove, summary, exportAll, place, markUsed };
+    return { collect, suggest, list, search, remember, decide, update, remove, summary, exportAll, place, markUsed, learn };
 }

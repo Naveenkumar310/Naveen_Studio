@@ -27,6 +27,10 @@ import { eventLog } from './events.js';
 import { sourcesManagement } from './sources.js';
 import { voiceStudio } from './voice.js';
 import { coreService } from './mac.js';
+import { knowledgeStore } from './knowledge.js';
+import { readProject } from './indexer.js';
+import { learningRules } from './learning.js';
+import { contextBuilder } from './context.js';
 
 /** Reads the local report key, creating it on first start. Only processes on this Mac can read it. */
 function reportKey(file) {
@@ -84,6 +88,17 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const voice = voiceStudio({ root, events, machine, audit, engine: voiceEngine });
     // Phase 7: skill changes proposed from repeated corrections; installed only into personal skills folders (server/proposals.js).
     const proposals = proposalStore({ db, claudeDirs, root, audit });
+    // Intelligence plan M1: the project map with evidence, learnings with scope, checkpoints, grants, and the context a
+    // connected agent session gets (server/knowledge.js, indexer.js, learning.js, context.js).
+    const knowledge = knowledgeStore({ db });
+    const learning = learningRules({ db, memories, knowledge, events });
+    const context = contextBuilder({ db, root, knowledge, learning, memories, events, codeRoot });
+    /** Reads one project's linked folders (read-only) into the map; only for a workspace some profile was given. */
+    const indexProject = (workspace, project) => {
+        const folders = db.prepare('SELECT path, name FROM repo_links WHERE workspace=? AND project=?').all(workspace, project).filter(f => fs.existsSync(f.path));
+        if (!folders.length) return { entities: 0, relations: 0, removed: 0 };
+        return knowledge.replaceCodeFacts(workspace, project, readProject(folders));
+    };
     /** A report is stored by drawer.js; a report that reached a project is also an event. */
     const fileReport = (result, workspace = undefined) => {
         const s = result?.snapshot && db.prepare('SELECT workspace, project, summary, branch FROM snapshots WHERE id=?').get(result.snapshot);
@@ -153,6 +168,53 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         if (!source) return res.status(401).json({ error: 'Unknown source key' });
         try { const e = sources.receive(source, req.body); res.json({ ok: true, filed: !!e.workspace }); } catch (err) { next(err); }
     });
+
+    // Intelligence plan M1: what a connected agent session may ask and tell (bin/studio-hook.mjs at session start,
+    // bin/studio-agent.mjs for the rest). Same guard as events: no browsers, not through the phone link, the source's
+    // own key; and every answer needs the owner's grant for the workspace of the folder the session runs in.
+    const agentRoute = handler => [express.json({ limit: '256kb' }), (req, res, next) => {
+        if (req.headers.origin) return res.status(403).json({ error: 'Not from a browser' });
+        if (res.locals.remote) return res.status(403).json({ error: 'Only on this Mac' });
+        const source = sources.byToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+        if (!source) return res.status(401).json({ error: 'Unknown source key' });
+        try { res.json(handler(source, req.body || {})); } catch (e) { next(e); }
+    }];
+    const staleMap = (workspace, project) => {
+        const last = db.prepare("SELECT MAX(updated) t FROM entities WHERE workspace=? AND project=? AND origin='code'").get(workspace, project).t || '';
+        const report = db.prepare('SELECT MAX(created) t FROM snapshots WHERE workspace=? AND project=?').get(workspace, project).t || '';
+        return !last || report > last || Date.now() - Date.parse(last) > 6 * 3600e3;
+    };
+    const granted = (source, folder, capability) => {
+        const place = context.where(folder);
+        if (!place.workspace || !place.project) throw Object.assign(Error('This folder is not linked to a project in Naveen Studio'), { status: 404 });
+        if (!knowledge.allowed(source.id, place.workspace, capability)) throw Object.assign(Error('This profile has not been given this workspace (Settings → Claude Code and Codex)'), { status: 403 });
+        return place;
+    };
+    app.post('/api/agent/context', ...agentRoute((source, b) => {
+        const out = context.contextFor({ source, folder: b.folder, task: String(b.task || '').slice(0, 300), budget: b.task ? 14000 : 6000 });
+        if (out.ok && staleMap(out.workspace, out.project)) engine.start('knowledge-index', { trigger: 'event', input: { workspace: out.workspace, project: out.project } }).catch(() => { });
+        return out;
+    }));
+    app.post('/api/agent/search', ...agentRoute((source, b) => context.searchFor({ source, folder: b.folder, q: String(b.q || '').slice(0, 300), drawer })));
+    app.post('/api/agent/learn', ...agentRoute((source, b) => {
+        const place = granted(source, b.folder, 'learn');
+        return learning.record({ source, ...place, session: String(b.session || '').slice(0, 100), words: b.words, rule: String(b.rule || '').slice(0, 400), kind: b.kind, scope: b.scope, ref: String(b.ref || '').slice(0, 120), why: String(b.why || '').slice(0, 300) });
+    }));
+    app.post('/api/agent/checkpoint', ...agentRoute((source, b) => {
+        const place = granted(source, b.folder, 'learn');
+        const id = knowledge.checkpoint({ ...place, folder: b.folder, source: source.id, session: b.session, summary: b.summary, done: b.done, next: b.next, questions: b.questions });
+        events.record({ source: 'agent', kind: 'checkpoint.saved', ...place, subject: String(b.summary || '').slice(0, 200), payload: { checkpoint: id, by: source.id } });
+        return { ok: true, id };
+    }));
+    app.post('/api/agent/relate', ...agentRoute((source, b) => {
+        const place = granted(source, b.folder, 'relate');
+        const find = x => knowledge.search(place.workspace, String(x || ''), { project: place.project, limit: 1 })[0];
+        const from = find(b.from), to = find(b.to);
+        if (!from || !to) throw Object.assign(Error('Both parts must be in the project map; use search to find their names'), { status: 404 });
+        const evidence = (Array.isArray(b.evidence) ? b.evidence : []).map(e => ({ kind: 'file', ref: String(e?.ref || ''), quote: String(e?.quote || '') }));
+        const id = knowledge.relate({ workspace: place.workspace, src: from.id, dst: to.id, kind: b.kind, confidence: Math.min(0.8, Number(b.confidence) || 0.6), status: 'suggested', origin: 'agent', evidence });
+        return { ok: true, id, from: from.key, to: to.key, status: 'suggested', note: 'Saved as a suggestion; the owner confirms it.' };
+    }));
 
     app.use(express.json({ limit: '2mb' }));
 
@@ -336,6 +398,16 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         schedule: () => 'Every day at 7:30, and when you ask',
         due: (j, t) => dailyDue('07:30', j.last_day, t),
         run: async () => { let n = 0; for (const w of db.prepare("SELECT id FROM workspaces WHERE archived=''").all()) n += proposals.build(w.id).added; return { summary: n ? `${n} new proposal${n === 1 ? '' : 's'}` : 'No new themes' }; },
+    });
+    engine.register({
+        id: 'knowledge-index', label: 'Project map', about: 'Reads a project’s linked folders (read-only) into the map agents get: modules, screens, notes and how they connect, each with its file and line. Only for workspaces you gave a profile.', manual: false,
+        schedule: () => 'When a connected session starts in a project whose map is missing or out of date',
+        run: async ({ input }) => {
+            const { workspace, project } = input || {};
+            if (!workspace || !project || !db.prepare("SELECT 1 FROM grants WHERE workspace=? AND capability='context' AND revoked_at=''").get(workspace)) return { summary: 'Nothing to read' };
+            const r = indexProject(workspace, project);
+            return { summary: `${r.entities} parts, ${r.relations} links${r.removed ? `, ${r.removed} gone` : ''}` };
+        },
     });
     engine.recover();
     const stopEvents = events.onAny(e => engine.onEvent(e));
@@ -528,7 +600,17 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
         setTimeout(() => core.restart().catch(quit), 300);
     });
     // Claude Code and Codex: which are on this Mac, which are connected; connecting adds Naveen Studio's hook entries.
-    app.get('/api/sources', (req, res) => res.json(sources.overview()));
+    const withGrants = o => ({ ...o, sources: o.sources.map(s => ({ ...s, grants: s.connected ? [...new Set(knowledge.grantsOf(s.source).map(g => g.workspace))] : [] })) });
+    app.get('/api/sources', (req, res) => res.json(withGrants(sources.overview())));
+    // The owner's yes per profile and workspace: that profile's sessions get this workspace's knowledge and may report back.
+    app.post('/api/sources/:id/grants', localOnly, (req, res) => {
+        const w = store.workspace(String(req.body?.workspace || '')), on = req.body?.on === true;
+        const o = sources.overview(), s = o.sources.find(x => x.source === req.params.id && x.connected);
+        if (!s) return res.status(404).json({ error: 'Connect the profile first' });
+        if (on) knowledge.grant(s.source, w); else knowledge.revoke(s.source, w);
+        audit('you', on ? 'gave a profile a workspace’s knowledge' : 'took a workspace’s knowledge back', s.label, w, w);
+        res.json(withGrants(sources.overview()));
+    });
     app.post('/api/sources/:id/connect', localOnly, (req, res, next) => { try { const o = sources.connect(req.params.id); audit('you', 'connected a source', o.sources.find(s => s.id === req.params.id)?.label || req.params.id, 'hook entry added to its settings'); res.json(o); } catch (e) { next(e); } });
     app.post('/api/sources/:id/disconnect', localOnly, (req, res, next) => { try { const o = sources.disconnect(req.params.id); audit('you', 'disconnected a source', req.params.id, 'hook entry removed'); res.json(o); } catch (e) { next(e); } });
     app.post('/api/backup', (req, res, next) => {

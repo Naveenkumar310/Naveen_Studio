@@ -247,7 +247,7 @@ test('Automations over HTTP: every job, pause and resume, run the backup now, Qu
         req.on('error', reject); if (data) req.write(data); req.end();
     });
     const list = (await request('GET', '/api/automations')).body;
-    assert.deepEqual(list.jobs.map(j => j.id), ['morning', 'evening-update', 'backup', 'day-summary', 'session-report', 'memory-suggestions', 'weekly-summary', 'skill-proposals']);
+    assert.deepEqual(list.jobs.map(j => j.id), ['morning', 'evening-update', 'backup', 'day-summary', 'session-report', 'memory-suggestions', 'weekly-summary', 'skill-proposals', 'knowledge-index']);
     assert.equal(list.quiet, false);
     assert.equal((await request('POST', '/api/automations/session-report/run')).status, 400, 'event-only jobs have no Run now');
     await request('POST', '/api/automations/backup/run');
