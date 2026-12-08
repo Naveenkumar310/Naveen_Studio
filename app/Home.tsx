@@ -4,7 +4,7 @@ import { Glow } from './glow/parts';
 import { api, overdue, type MorningStatus, type StudioState, type Task } from './model';
 import type { Activity } from './Overview';
 import { Listen, useAutoRead } from './Voice';
-import { addDays, choicesFrom, CloseDay, DayShelf, LiveBar, liveSession, partOf, pickFor, Reader, StartWith, useNow, workDay, ymd, headline, unsavedLine, type DayReport, type DaySummary, type Unsaved } from './HomeParts';
+import { addDays, choicesFrom, CloseDay, DayShelf, LiveBar, liveSession, MemoryCard, partOf, pickFor, Reader, RuleCard, StartWith, useNow, workDay, ymd, headline, unsavedLine, type DayReport, type DaySummary, type MemoryToday, type Rule, type Unsaved } from './HomeParts';
 
 // Home (studio-os Phase 2): variation 1 "Briefing", chosen by the owner on 6 Dec (docs/concepts/home-os.html), grown
 // into direction A "Today, by the clock" on 8 Dec (docs/concepts/home-features.html): below the sentence, Home changes
@@ -35,7 +35,7 @@ const AGENT: Record<string, string> = { 'claude-code': 'Claude', codex: 'Codex' 
 
 /** Entries Naveen Studio writes for itself (the local model's own answers and briefings, every tool call) stay out of the day's story. */
 const INTERNAL = new Set(['tool.used', 'ai.answer', 'briefing.created', 'voice.spoken']);
-export const shown = (e: StudioEvent) => !INTERNAL.has(e.kind) && !(e.kind === 'day.pick' && e.payload.cleared);
+export const shown = (e: StudioEvent) => !INTERNAL.has(e.kind) && !(e.kind === 'day.pick' && e.payload.cleared) && !(e.kind === 'memory.daily' && e.payload.decision === 'undo');
 
 /** What one event says, in words, for the replay line. */
 export function eventWords(e: StudioEvent, name: (id: string) => string) {
@@ -49,6 +49,8 @@ export function eventWords(e: StudioEvent, name: (id: string) => string) {
     if (e.kind === 'morning.merge') return { title: 'Merged from GitHub', line: [who, e.subject].filter(Boolean).join(' · ') };
     if (e.kind === 'morning.skip') return { title: 'Skipped today', line: who };
     if (e.kind === 'day.summary') return { title: 'Day summary', line: e.subject || '' };
+    if (e.kind === 'memory.daily') return { title: ({ keep: 'Kept a memory', drop: 'Dropped a memory', later: 'Left a memory for later' } as Record<string, string>)[String(e.payload.decision)] || 'Memory', line: e.subject ? `“${firstSentence(e.subject, 70)}”` : who };
+    if (e.kind.startsWith('learning.')) return { title: ({ active: 'Learned a rule', repeat: 'Heard a rule again', waiting: 'A rule waits for you', kept: 'Kept a rule', changed: 'Changed a rule', archived: 'Removed a rule' } as Record<string, string>)[e.kind.slice(9)] || 'Rule', line: [e.subject && `“${firstSentence(e.subject.replace(/^(Approved|Rejected):\s*/, ''), 70)}”`, who].filter(Boolean).join(' · ') };
     if (e.kind === 'day.pick') return { title: 'Chose what to start with', line: [e.subject && `“${e.subject}”`, who].filter(Boolean).join(' · ') };
     return { title: e.subject || e.kind, line: who };
 }
@@ -174,8 +176,7 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
         if (late.length) rows.push({ key: 'late', ini: '!', title: late.length === 1 ? 'One task is overdue' : `${late.length} tasks are overdue`, line: late.slice(0, 2).map(t => t.title).join(' · '), say: late.length === 1 ? `the task “${clean(late[0].title)}” is overdue` : `${words(late.length)} tasks are overdue`, action: 'Tasks', run: openTasks });
         return rows;
     }, [data, morning, name, asks, waiting, proposals]);
-    // The rows on the page: in the evening, what is not committed or pushed is listed in Close the day instead.
-    const rowsShown = part === 'evening' ? needs.filter(r => !r.unsaved) : needs;
+
 
     // The project that moved last, with its real screenshot when it has one.
     const latest = useMemo(() => {
@@ -232,6 +233,21 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     }));
     const doneToday = [...new Set((workReports || []).map(r => headline(r.summary)).filter(Boolean))].slice(-4);
 
+    // Daytime (12–18): the newest rule learned from your words, and one waiting memory a day.
+    const [rule, setRule] = useState<Rule | null>(null);
+    const [memToday, setMemToday] = useState<MemoryToday | null>(null);
+    useEffect(() => {
+        if (part !== 'day') return;
+        let alive = true;
+        api(`/w/${workspace}/home/rule`).then(r => alive && setRule(r.rule)).catch(() => { });
+        api(`/w/${workspace}/home/memory`).then(m => alive && setMemToday(m)).catch(() => { });
+        return () => { alive = false; };
+    }, [workspace, stamp, part]);
+    const answerRule = async (action: string, text?: string) => { const r = await api(`/w/${workspace}/home/rule`, { id: rule!.id, action, text }); setRule(r.rule); };
+    const answerMemory = async (id: string, decision: string) => { setMemToday(await api(`/w/${workspace}/home/memory`, { id, decision })); api(`/w/${workspace}/memory/summary`).then(s => setWaiting(s.waiting)).catch(() => { }); };
+    const oneMore = async () => setMemToday(await api(`/w/${workspace}/home/memory?more=1`));
+    const memoryCard = part === 'day' && !!memToday && !!(memToday.memory || memToday.answered);
+
     // The day to replay: today once something happened today, otherwise yesterday.
     const today = startOfDay(new Date()), yesterday = new Date(today.getTime() - DAY);
     const replayDay = events.some(e => Date.parse(e.at) >= today.getTime() && shown(e)) ? today : yesterday;
@@ -240,6 +256,8 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
 
     // The sentence, from the data.
     const n = needs.length;
+    // In the evening the not committed or pushed rows are in Close the day; in the daytime the memory card replaces its row.
+    const rowsShown = needs.filter(r => !(part === 'evening' && r.unsaved) && !(memoryCard && r.key === 'memory'));
     const first = !data.projects.length;
     const moved = latest && Date.now() - Date.parse(latest.created) < 2 * DAY ? latest : null;
     // One plain sentence from the same list as the rows: how many, then the first one in words. Nothing is made up.
@@ -298,6 +316,8 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
                         <span className="h-av" aria-hidden="true">{r.ini}</span><span className="h-row-t"><b>{r.title}</b><span>{r.line}</span></span>
                         <button className={'h-pill' + (i === 0 ? ' primary' : '')} onClick={r.run} aria-label={`${r.action}: ${r.title}`}>{r.action}</button>
                     </div>)}{rowsShown.length > 4 && <p className="h-more">And {count(rowsShown.length - 4, 'more thing')} in Projects and Tasks.</p>}</div>}
+                    {!first && part === 'day' && rule && <RuleCard rule={rule} now={now} answer={answerRule} />}
+                    {!first && memoryCard && <MemoryCard today={memToday!} answer={answerMemory} more={oneMore} openAll={openMemory} />}
                     <div className="h-only-phone">{contRow}</div>
                 </div>
                 {!first && <div className="h-right">

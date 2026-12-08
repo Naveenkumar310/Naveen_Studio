@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpen, Check, ChevronDown, ChevronRight, Clock, Flag, Moon, Sun } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Clock, Flag, Lightbulb, Moon, Quote, Sun } from 'lucide-react';
 import { ago, asset, type Task } from './model';
 import { speak, stopVoice, usePlay, useVoiceStatus, voiceReady } from './Voice';
 import type { StudioEvent } from './Home';
@@ -192,6 +192,65 @@ export function StartWith({ pick, task, projectName, now, start, finish, skip }:
             <button type="button" className="h-pill" disabled={busy} onClick={run(skip)}>Not today</button>
         </div>
     </section>;
+}
+
+/* ---------- Rule I learned, and One memory a day (daytime) ---------- */
+const ago2 = (iso: string, now: Date) => { const d = new Date(iso); if (d.toDateString() === now.toDateString()) return 'today'; const y = addDays(now, -1); return d.toDateString() === y.toDateString() ? 'yesterday' : d.toLocaleDateString(undefined, { weekday: 'long' }); };
+export type Rule = { id: string; said: string; text: string; words: string; project: string; projectName: string; created: string };
+const SAID: Record<string, string> = { approved: 'A choice you made', rejected: 'Something you said no to', correction: 'A correction you gave', preference: 'How you like it' };
+/** The newest rule an agent learned from your own words and you have not checked yet: Keep, Change (or remove) it. */
+export function RuleCard({ rule, now, answer }: { rule: Rule; now: Date; answer: (action: 'keep' | 'change' | 'remove', text?: string) => Promise<void> }) {
+    const [editing, setEditing] = useState(false), [text, setText] = useState(rule.text), [busy, setBusy] = useState(false), [error, setError] = useState('');
+    useEffect(() => { setEditing(false); setText(rule.text); setError(''); }, [rule.id]);
+    const run = async (action: 'keep' | 'change' | 'remove') => { setBusy(true); setError(''); try { await answer(action, text); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } };
+    return <section className="h-card h-rule" aria-label="Rule I learned">
+        <span className="h-when"><Quote size={14} aria-hidden="true" />{SAID[rule.said] || 'A rule you gave'} · {ago2(rule.created, now)}</span>
+        {editing
+            ? <textarea className="h-edit" value={text} maxLength={380} rows={4} onChange={e => setText(e.target.value)} aria-label="The rule, in your words" />
+            : <p className="h-rule-t">{rule.text}</p>}
+        {!editing && rule.words && <p className="h-rule-said">You said “{rule.words}”</p>}
+        {!editing && <p className="h-rule-p">Agents working in {rule.projectName || 'this workspace'} get this before they start.</p>}
+        <div className="h-acts">
+            {editing ? <>
+                <button type="button" className="h-pill primary" disabled={busy || text.trim().length < 3} onClick={() => void run('change')}>Save</button>
+                <button type="button" className="h-pill" disabled={busy} onClick={() => { setEditing(false); setText(rule.text); }}>Cancel</button>
+                <button type="button" className="h-pill quiet" disabled={busy} onClick={() => void run('remove')}>Remove this rule</button>
+            </> : <>
+                <button type="button" className="h-pill solid" disabled={busy} onClick={() => void run('keep')}>Keep</button>
+                <button type="button" className="h-pill" disabled={busy} onClick={() => setEditing(true)}>Change</button>
+            </>}
+        </div>
+        {error && <p className="h-err" role="alert">{error}</p>}
+    </section>;
+}
+
+export type MemoryItem = { id: string; kind: string; text: string; project: string; projectName: string; source: string; created: string; status: string };
+export type MemoryToday = { answered: { decision: string; memory: MemoryItem } | null; memory: MemoryItem | null };
+const FROM: Record<string, string> = { 'claude-note': 'Claude’s notes', handoff: 'a handoff note', agent: 'a session', typed: 'you' };
+const DONE: Record<string, string> = { keep: 'Kept', drop: 'Dropped', later: 'Left for later' };
+/** One waiting memory suggestion a day: Keep, Not true or Later. After that, Undo, One more or the full list. */
+export function MemoryCard({ today, answer, more, openAll }: { today: MemoryToday; answer: (id: string, decision: 'keep' | 'drop' | 'later' | 'undo') => Promise<void>; more: () => Promise<void>; openAll: () => void }) {
+    const [busy, setBusy] = useState(false), [error, setError] = useState('');
+    const run = (f: () => Promise<void>) => async () => { setBusy(true); setError(''); try { await f(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } };
+    const m = today.memory, a = today.answered;
+    if (!m && !a) return null;
+    const from = (x: MemoryItem) => `from ${FROM[x.source] || 'your notes'}${x.projectName ? ' in ' + x.projectName : ''}`;
+    return <div className="h-memw"><section className="h-card h-mem" aria-label="Today’s memory">
+        <span className="h-when"><Lightbulb size={14} aria-hidden="true" />{m ? `Today’s memory · ${from(m)}` : a!.decision === 'later' ? 'Left for later · it comes back tomorrow' : `${DONE[a!.decision] || 'Done'} · the next one comes tomorrow`}</span>
+        <p className={'h-mem-t' + (m ? '' : ' done')}>{(m || a!.memory).text}</p>
+        <div className="h-acts">
+            {m ? <>
+                <button type="button" className="h-pill solid" disabled={busy} onClick={run(() => answer(m.id, 'keep'))}>Keep</button>
+                <button type="button" className="h-pill" disabled={busy} onClick={run(() => answer(m.id, 'drop'))}>Not true</button>
+                <button type="button" className="h-pill" disabled={busy} onClick={run(() => answer(m.id, 'later'))}>Later</button>
+            </> : <>
+                <button type="button" className="h-pill" disabled={busy} onClick={run(() => answer(a!.memory.id, 'undo'))}>Undo</button>
+                <button type="button" className="h-pill" disabled={busy} onClick={run(more)}>One more</button>
+            </>}
+            <button type="button" className="h-link" onClick={openAll}>See all <ChevronRight size={15} aria-hidden="true" /></button>
+        </div>
+        {error && <p className="h-err" role="alert">{error}</p>}
+    </section></div>;
 }
 
 /* ---------- Your days: one folder per day, its screenshots peeking out ---------- */

@@ -173,6 +173,21 @@
 .h-acts { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
 .h-acts .h-pill { height: 38px; }
 
+/* Rule I learned and One memory a day (daytime): what the Studio learned, one at a time */
+.h-pill.solid { color: #000; background: #fff; box-shadow: none; }
+.h-pill.solid:hover { background: rgba(255, 255, 255, .88); }
+.h-pill.quiet { color: var(--g-muted); background: none; box-shadow: none; }
+.h-pill:disabled { opacity: .5; cursor: default; }
+.h-acts .h-link { margin: 0 0 0 auto; align-self: center; }
+.h-rule-t, .h-mem-t { margin: 10px 2px 0; font-size: 17px; line-height: 24px; font-weight: 550; letter-spacing: -.01em; text-wrap: pretty; }
+.h-mem-t.done { font-size: 15px; line-height: 22px; font-weight: 500; color: var(--g-muted); }
+.h-rule-said { margin: 8px 2px 0; font-size: 14px; line-height: 20px; color: #8fb0ff; }
+.h-rule-p { margin: 4px 2px 0; font-size: 13.5px; line-height: 19px; color: var(--g-muted); }
+.h-edit { display: block; width: 100%; margin-top: 10px; padding: 12px 14px; border: 0; border-radius: 14px; font: inherit; font-size: 16px; line-height: 23px; color: #fff; background: rgba(255, 255, 255, .08); resize: vertical; }
+.h-memw { position: relative; isolation: isolate; padding-bottom: 8px; }
+.h-memw::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 30px; border-radius: 0 0 22px 22px; background: rgba(21, 21, 23, .6); z-index: -1; }
+.h-memw .h-card { position: relative; }
+
 /* Your days: one folder per day; the day's real screenshots peek out of the top */
 .h-days .h-cap { margin-top: 0; }
 .h-right > .h-days + .h-sec { margin-top: 22px; }
@@ -287,6 +302,11 @@
 [data-theme=light] .h-fold-fr { background: rgba(255, 255, 255, .94); box-shadow: 0 1px 2px rgba(16, 48, 140, .06), 0 8px 20px -12px rgba(16, 48, 140, .3); }
 [data-theme=light] .h-fold.today .h-fold-fr b::before { background: var(--s-blue); }
 [data-theme=light] .h-fold-pk img { box-shadow: 0 8px 16px -6px rgba(16, 48, 140, .4); }
+[data-theme=light] .h-pill.solid { color: #fff; background: var(--s-ink); }
+[data-theme=light] .h-pill.quiet { color: var(--s-ink-2); background: none; box-shadow: none; }
+[data-theme=light] .h-rule-said { color: var(--s-blue); }
+[data-theme=light] .h-edit { color: var(--s-ink); background: rgba(11, 26, 58, .06); }
+[data-theme=light] .h-memw::after { background: rgba(255, 255, 255, .55); }
 /* On a wide screen the day folders sit at the top of the right column, over the deep sky: white words there. */
 @media (min-width: 1000px) { [data-theme=light] .h-right .h-days .h-cap, [data-theme=light] .h-right .h-days .h-link { color: #fff; } }
 

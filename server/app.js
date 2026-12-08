@@ -31,6 +31,7 @@ import { knowledgeStore } from './knowledge.js';
 import { readProject } from './indexer.js';
 import { learningRules } from './learning.js';
 import { contextBuilder } from './context.js';
+import { dailyCards } from './daily.js';
 
 /** Reads the local report key, creating it on first start. Only processes on this Mac can read it. */
 function reportKey(file) {
@@ -76,6 +77,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const byEngine = () => core.managed;
     // Phase 4: memory suggestions, kept items and their sources (server/memories.js).
     const memories = memoryStore({ db });
+    const daily = dailyCards({ db, memories, events });
     // Phase 5: the local model (Ollama on this Mac), its resource guard, and what it is used for (server/intelligence.js).
     const llm = llmOverride || ollama();
     const allow = allowOverride || governor({ state: machine });
@@ -507,6 +509,11 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     // The pick is an event ("day.pick"), so it also shows in Replay; empty text clears it. Nothing else is changed.
     app.get('/api/w/:w/days', (req, res) => res.json(drawer.days(req.params.w, req.query.n)));
     app.get('/api/w/:w/days/:day', (req, res) => res.json(drawer.day(req.params.w, req.params.day)));
+    // Home, daytime (phase 2): one waiting memory a day, and the newest rule an agent learned from the owner's words.
+    app.get('/api/w/:w/home/memory', (req, res) => res.json(daily.memoryToday(req.params.w, { more: req.query.more === '1' })));
+    app.post('/api/w/:w/home/memory', (req, res) => res.json(daily.answerMemory(req.params.w, String(req.body?.id || ''), String(req.body?.decision || ''))));
+    app.get('/api/w/:w/home/rule', (req, res) => res.json({ rule: daily.ruleToday(req.params.w) }));
+    app.post('/api/w/:w/home/rule', (req, res) => res.json({ rule: daily.answerRule(req.params.w, String(req.body?.id || ''), String(req.body?.action || ''), String(req.body?.text || '')) }));
     app.post('/api/w/:w/tomorrow', (req, res) => {
         const w = req.params.w, text = String(req.body?.text || '').replace(/\s+/g, ' ').trim().slice(0, 200), day = String(req.body?.day || ''), task = String(req.body?.task || '');
         if (!db.prepare('SELECT 1 FROM workspaces WHERE id=?').get(w)) return res.status(404).json({ error: 'Unknown workspace' });
