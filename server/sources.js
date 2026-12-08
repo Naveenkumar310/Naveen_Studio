@@ -10,6 +10,13 @@ import { cleanAgentEvent } from './events.js';
 // already there (a backup of the file is kept while connected) and gives that source its own key. Disconnecting
 // removes exactly those entries; when nothing else changed meanwhile, the file is put back byte for byte.
 // Naveen Studio never reads transcripts, session files, logs or credentials of either tool.
+//
+// Where Claude Code hooks go (found 7 Dec 2026, docs/AUDIT_2026-12-07_INTELLIGENCE.md): on this Mac Claude Code
+// runs hooks only from the shared ~/.claude/settings.json, also in sessions started with CLAUDE_CONFIG_DIR set to
+// another profile; hooks in a profile's own settings.json never ran. So every connected profile gets its entries in
+// the shared file, each wrapped in a check of CLAUDE_CONFIG_DIR: in any other profile the shell skips it before
+// Node even starts, and the hook checks the profile again itself (--profile). Entries an earlier version wrote into
+// a profile's own file are taken out (that file goes back byte for byte) when the profile is connected or removed.
 
 const HOOK_SCRIPT = 'studio-hook.mjs';
 const hashOf = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -48,6 +55,7 @@ export function claudeHooks(settingsFile, command, marker) {
         throw Object.assign(Error('This profile’s settings.json is not plain JSON, so Naveen Studio leaves it alone'), { status: 409 });
     };
     const ours = h => typeof h?.command === 'string' && h.command.includes(HOOK_SCRIPT) && h.command.includes(marker);
+    const anyStudio = data => Object.values(data?.hooks || {}).flat().some(g => (g?.hooks || []).some(h => typeof h?.command === 'string' && h.command.includes(HOOK_SCRIPT)));
     const strip = data => {
         const out = structuredClone(data);
         if (!out.hooks || typeof out.hooks !== 'object') return out;
@@ -77,6 +85,8 @@ export function claudeHooks(settingsFile, command, marker) {
             if (text === null) { fs.rmSync(backup, { force: true }); return; }
             const next = strip(data);
             if (next.hooks && !Object.keys(next.hooks).length) delete next.hooks;
+            // Another connected profile still has entries in this (shared) file: take out only ours, keep the backup.
+            if (anyStudio(next)) { if (!isDeepStrictEqual(next, data)) writeAtomic(settingsFile, JSON.stringify(next, null, 2) + '\n'); return; }
             const before = fs.existsSync(backup) ? fs.readFileSync(backup, 'utf8') : null;
             let original;
             try { original = before === null ? undefined : before === '' ? null : JSON.parse(before); } catch { original = undefined; }
@@ -142,10 +152,30 @@ export function sourcesManagement({ db, root, codeRoot, port = 4310, home = os.h
     loadTokens();
 
     const hookArgs = id => [node, script, null, id, '--root', root, '--port', String(port)];
+    const shared = path.join(home, '.claude', 'settings.json');
+    /** The hook entry for one profile: run only when the session's CLAUDE_CONFIG_DIR is that profile. */
+    const guarded = (location, inner) => {
+        const loc = location.replace(/\/+$/, ''), isDefault = loc === path.join(home, '.claude');
+        const patterns = [...(isDefault ? ["''"] : []), quote(loc), quote(loc + '/')];
+        return `case "$CLAUDE_CONFIG_DIR" in ${patterns.join('|')}) exec ${inner} ;; esac`;
+    };
+    const claudeCommand = s => {
+        const [n, sc, , id, ...rest] = hookArgs(s.id);
+        const inner = [quote(n), quote(sc), 'claude', id, ...rest.map((a, i) => i % 2 ? quote(a) : a), '--profile', quote(s.location.replace(/\/+$/, ''))].join(' ');
+        return guarded(s.location, inner) + ' ';
+    };
+    /** Entries an earlier version wrote into the profile's own settings.json, where Claude Code never ran them. */
+    const legacyFor = s => path.join(s.location, 'settings.json') === shared ? null : claudeHooks(path.join(s.location, 'settings.json'), '', marker(s.id));
     const adapterFor = s => {
         if (s.kind === 'claude-profile') {
-            const [n, sc, , id, ...rest] = hookArgs(s.id);
-            return claudeHooks(path.join(s.location, 'settings.json'), [quote(n), quote(sc), 'claude', id, ...rest.map((a, i) => i % 2 ? quote(a) : a)].join(' ') + ' ', marker(s.id));
+            const hooks = claudeHooks(shared, claudeCommand(s), marker(s.id)), legacy = legacyFor(s);
+            const tidyLegacy = () => { if (legacy && fs.existsSync(path.join(s.location, 'settings.json')) && legacy.installed()) legacy.uninstall(); };
+            return {
+                installed: () => hooks.installed(),
+                install() { hooks.install(); tidyLegacy(); },
+                uninstall() { hooks.uninstall(); tidyLegacy(); },
+                relocate() { if (!hooks.installed()) hooks.install(); tidyLegacy(); },
+            };
         }
         if (s.kind === 'codex') {
             const args = hookArgs(s.id); args[2] = 'codex';   // Codex adds its JSON as the last argument
@@ -179,6 +209,14 @@ export function sourcesManagement({ db, root, codeRoot, port = 4310, home = os.h
         try { adapterFor(r).install(); }
         catch (e) { db.prepare("UPDATE sources SET status='revoked', revoked_at=? WHERE id=?").run(at, id); fs.rmSync(keyFile(id), { force: true }); loadTokens(); throw e; }
         loadTokens();
+        return overview();
+    }
+
+    /** For a profile connected before the shared-file finding: move its entries to where Claude Code runs them. */
+    function relocate(id) {
+        const r = db.prepare("SELECT * FROM sources WHERE id=? AND status='active' AND kind='claude-profile'").get(String(id));
+        if (!r) throw Object.assign(Error('Unknown source'), { status: 404 });
+        adapterFor(r).relocate();
         return overview();
     }
 
@@ -234,5 +272,5 @@ export function sourcesManagement({ db, root, codeRoot, port = 4310, home = os.h
         return dirs;
     }
 
-    return { overview, connect, disconnect, byToken, receive, importSpool, claudeDirs };
+    return { overview, connect, disconnect, relocate, byToken, receive, importSpool, claudeDirs };
 }

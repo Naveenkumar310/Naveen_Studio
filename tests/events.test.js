@@ -155,10 +155,12 @@ test('a connected profile adds its memory and skills; Codex gets one notify line
     assert.ok(folder, 'the profile’s memory is listed');
     assert.equal((await request('GET', `/api/memory/${folder.id}/style.md`)).body.content.trim(), 'Short answers.');
     assert.ok((await request('GET', '/api/w/personal/skills')).body.skills.some(s => s.name === 'demo' && s.where.includes('.claude-work')));
-    assert.ok(fs.existsSync(path.join(home, '.claude-work/settings.json')), 'hooks were added to a new settings file');
+    assert.equal(fs.existsSync(path.join(home, '.claude-work/settings.json')), false, 'nothing is written into the profile’s own settings file');
+    const shared = JSON.parse(fs.readFileSync(path.join(home, '.claude/settings.json'), 'utf8'));
+    assert.match(shared.hooks.SessionStart[0].hooks[0].command, /^case "\$CLAUDE_CONFIG_DIR" in ".*\.claude-work"\|".*\.claude-work\/"\) exec .*--profile ".*\.claude-work" ;; esac $/, 'the shared file, guarded by the profile');
     const src = (await request('GET', '/api/sources')).body.sources.find(s => s.id === work.id).source;
     await request('POST', `/api/sources/${src}/disconnect`);
-    assert.equal(fs.existsSync(path.join(home, '.claude-work/settings.json')), false, 'a settings file Naveen Studio created is removed again');
+    assert.equal(fs.readFileSync(path.join(home, '.claude/settings.json'), 'utf8'), OTHER_APP, 'the shared file is back byte for byte');
     assert.ok(!(await request('GET', '/api/memory')).body.folders.some(f => f.label.includes('.claude-work')));
 
     const toml = path.join(home, '.codex/config.toml'), original = fs.readFileSync(toml, 'utf8');
@@ -169,6 +171,70 @@ test('a connected profile adds its memory and skills; Codex gets one notify line
     assert.ok(text.endsWith(original));
     await request('POST', `/api/sources/${c.source}/disconnect`);
     assert.equal(fs.readFileSync(toml, 'utf8'), original);
+});
+
+/** Runs a hook command the way Claude Code does: through the shell, with the session's environment. */
+function runShell(command, env, input) {
+    return new Promise(resolve => {
+        const child = spawn('/bin/sh', ['-c', command], { stdio: ['pipe', 'ignore', 'ignore'], env: { PATH: process.env.PATH, HOME: env.HOME, ...env } });
+        child.on('exit', code => resolve(code));
+        child.stdin.on('error', () => { });
+        child.stdin.end(JSON.stringify(input));
+    });
+}
+
+test('hooks live in the shared settings file and act only in the connected profile; older entries in a profile’s own file are moved out', async t => {
+    const { home, request } = await server(t);
+    const own = path.join(home, '.claude-work/settings.json'), shared = path.join(home, '.claude/settings.json');
+    const work = (await request('GET', '/api/sources')).body.sources.find(s => s.label === '~/.claude-work');
+    const src = (await request('POST', `/api/sources/${work.id}/connect`)).body.sources.find(s => s.id === work.id).source;
+    const command = JSON.parse(fs.readFileSync(shared, 'utf8')).hooks.SessionStart[0].hooks[0].command;
+    const sessions = async () => (await request('GET', '/api/w/personal/events?limit=200')).body.filter(e => e.actor === 'claude-code').map(e => e.payload.session).sort();
+    const start = session => ({ hook_event_name: 'SessionStart', session_id: session, cwd: '/tmp/site', source: 'startup' });
+    assert.equal(await runShell(command, { HOME: home, CLAUDE_CONFIG_DIR: path.join(home, '.claude-work') }, start('in-work')), 0);
+    assert.equal(await runShell(command, { HOME: home, CLAUDE_CONFIG_DIR: path.join(home, '.claude-work') + '/' }, start('in-work-slash')), 0);
+    assert.equal(await runShell(command, { HOME: home, CLAUDE_CONFIG_DIR: path.join(home, '.claude-other') }, start('in-other')), 0, 'another profile: skipped, still exit 0');
+    assert.equal(await runShell(command, { HOME: home }, start('in-default')), 0, 'the default profile: skipped');
+    assert.deepEqual(await sessions(), ['in-work', 'in-work-slash']);
+
+    // Even when run directly, the hook itself refuses the wrong profile.
+    const args = ['claude', src, '--root', path.join(path.dirname(home), 'studio'), '--port', JSON.parse(fs.readFileSync(shared, 'utf8')).hooks.SessionStart[0].hooks[0].command.match(/--port "(\d+)"/)[1], '--profile', path.join(home, '.claude-work')];
+    const direct = await new Promise(resolve => {
+        const child = spawn(process.execPath, [hook, ...args], { stdio: ['pipe', 'ignore', 'ignore'], env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, '.claude-other') } });
+        child.on('exit', resolve); child.stdin.end(JSON.stringify(start('direct-other')));
+    });
+    assert.equal(direct, 0);
+    assert.deepEqual(await sessions(), ['in-work', 'in-work-slash']);
+
+    // A profile connected by an earlier version (entries in its own file, never run): relocating moves them out.
+    await request('POST', `/api/sources/${src}/disconnect`);
+    const before = '{\n  "model": "sonnet"\n}\n';
+    fs.writeFileSync(own, before);
+    const legacy = claudeHooks(own, `"node" "${hook}" claude ${src} --root "/x" --port "1" `, ` ${src} `);
+    legacy.install();
+    assert.ok(legacy.installed());
+    const again = (await request('POST', `/api/sources/${work.id}/connect`)).body.sources.find(s => s.id === work.id);
+    assert.equal(again.hooked, true);
+    assert.equal(fs.readFileSync(own, 'utf8'), before, 'the profile’s own file is back byte for byte');
+    assert.equal(fs.existsSync(own + '.before-my-studio'), false);
+    await request('POST', `/api/sources/${again.source}/disconnect`);
+    assert.equal(fs.readFileSync(shared, 'utf8'), OTHER_APP);
+});
+
+test('two connected profiles share the file; removing one keeps the other and the backup', t => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-hooks-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const file = path.join(dir, 'settings.json');
+    fs.writeFileSync(file, OTHER_APP);
+    const a = claudeHooks(file, 'node studio-hook.mjs claude srca ', ' srca '), b = claudeHooks(file, 'node studio-hook.mjs claude srcb ', ' srcb ');
+    a.install(); b.install();
+    a.uninstall();
+    assert.equal(a.installed(), false);
+    assert.equal(b.installed(), true);
+    assert.ok(fs.existsSync(file + '.before-my-studio'), 'the backup stays while another profile still has entries');
+    b.uninstall();
+    assert.equal(fs.readFileSync(file, 'utf8'), OTHER_APP);
+    assert.equal(fs.existsSync(file + '.before-my-studio'), false);
 });
 
 test('settings files that are not plain JSON, or a Codex that already notifies, are left alone', t => {

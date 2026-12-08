@@ -4,7 +4,7 @@
 
 **A new direction, audited first.** `docs/AUDIT_2026-12-07_INTELLIGENCE.md` checks Naveen Studio against the owner's intelligence-first brief (a knowledge and learning engine behind the agents, not more screens) and sets the roadmap: Phase 0 foundation fixes, then a first milestone, "Never re-explain one project".
 
-**Why no agent session was ever recorded.** On this Mac Claude Code takes hooks only from the shared `~/.claude/settings.json`; the hooks Connect wrote into a profile's own settings never ran. Documented in INTEGRATIONS.md; moving the hook waits for the owner.
+**Why no agent session was ever recorded.** On this Mac Claude Code takes hooks only from the shared `~/.claude/settings.json`; the hooks Connect wrote into a profile's own settings never ran. Documented in INTEGRATIONS.md. With the owner's yes, connected profiles now get their hook entries in that shared file, each guarded by `CLAUDE_CONFIG_DIR`, so only the chosen profile reports and every other profile skips it before Node starts; older entries in a profile's own file are moved out and that file restored byte for byte.
 
 **Project notes are searchable.** Migration 7 adds a full-text index over the newest copy of each project note (one per project, folder and name), kept in step after every report and repaired at start (`drawer.searchNotes`, `drawer.syncNotes`). On a copy of the owner's data: 775 notes indexed in 0.2 s, searches in 2–8 ms.
 

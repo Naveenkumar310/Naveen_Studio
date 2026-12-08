@@ -3,9 +3,12 @@
 // Sends session details only (decision D3): what happened, the session id, the folder, and the tool or skill
 // name. Never prompt text, tool input or output. It always exits 0 and stops within about a second, so it can
 // never block the agent; when Naveen Studio does not answer, the event is saved in system/outbox/events/ instead.
-//   claude:  node studio-hook.mjs claude <source> --root <dir> --port <n>          (the hook's JSON on stdin)
+//   claude:  node studio-hook.mjs claude <source> --root <dir> --port <n> [--profile <dir>]   (the hook's JSON on stdin)
+//            With --profile it does nothing unless the session runs in that Claude profile (CLAUDE_CONFIG_DIR, or
+//            ~/.claude when unset): every profile reads the same shared settings file (server/sources.js).
 //   codex:   node studio-hook.mjs codex <source> --root <dir> --port <n> <json>   (Codex adds the JSON)
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -48,6 +51,9 @@ async function stdin() {
 }
 
 if (!/^[\w-]{1,40}$/.test(source || '')) quit();
+const profile = option('--profile');
+const trim = p => String(p).replace(/\/+$/, '');
+if (profile && trim(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')) !== trim(profile)) quit();
 let raw = {};
 try { raw = JSON.parse(agent === 'codex' ? argv.at(-1) : (await stdin()) || '{}'); } catch { quit(); }
 const event = pick(raw || {});
