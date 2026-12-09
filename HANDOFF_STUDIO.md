@@ -1,10 +1,14 @@
 # Handoff — Naveen Studio
 
-Last session: 8 Dec 2026, night. Branch `studio-os`; `main` = `studio-os` = acf1232 on GitHub (run `git status -sb` to see whether this Mac is ahead). **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
+Last session: 9 Dec 2026. Branch `studio-os`; `main` = `studio-os` = 123f0a0 on GitHub (run `git status -sb` to see whether this Mac is ahead). **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
+
+## Status (9 Dec 2026) — Home by the clock
+
+- **Home, direction A "Today, by the clock"** (7a7dffa, 64d7b5f, 047c139, 123f0a0), live and on GitHub: the top sentence is written from the data (no AI); morning Start with, daytime Live now + Rule I learned + One memory a day (`server/daily.js`), evening Close the day; Your days shelf and the Reader; Next date on Home and Set a date on projects and tasks (`app/Dates.tsx`). Details and open questions: `memory/MEMORY.md`.
 
 ## Status (8 Dec 2026, evening) — account hooks, the phone link on the owner's domain, phone UI, skills, logo sound
 
-- **All live and on GitHub** (`main` = `studio-os` = acf1232). Tests 161/161 unit, 12/12 browser. Run: `npm run build` then `node bin/studio-service.mjs restart` for server changes (UI-only changes need no restart); http://127.0.0.1:4310.
+- **All live and on GitHub** (`main` = `studio-os` = 123f0a0, pushed 9 Dec). Tests 163/163 unit, 13/13 browser. Run: `npm run build` then `node bin/studio-service.mjs restart` for server changes (UI-only changes need no restart); http://127.0.0.1:4310.
 - **Hooks act for the signed-in Claude account, not a folder** (84011b3). On this Mac, chats in the VS Code extension run from `~/.claude` with no `CLAUDE_CONFIG_DIR`, and a profile switcher only swaps the signed-in account there, so the folder guard never matched and no session event was ever stored. Migration 9 adds `sources.account` and `account_name`; the shared hook entry is `if grep -qsF -- "<account id>" "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"; then exec … --account <id>; fi`, and `bin/studio-hook.mjs` / `bin/studio-agent.mjs` check `oauthAccount.accountUuid` exactly. Settings shows who is signed in next to each Claude folder. Events now arrive; the owner shares two workspaces and sessions get the project context (M1 works end to end).
 - **Phone link:** a named Cloudflare tunnel on the owner's own domain (`app.<domain>`, `bin/studio-share.mjs`); Tailscale Funnel is switched off. The Guide says so (b7542c2).
 - **Phone UI from the owner's screenshots** (32e94fe): any popup holds the page behind it still (`html:has(<backdrop>) { overflow: hidden }` in `app/home.css`: add new popup backdrops to that list); Spaces: Settings and Guide are cards, the look is a full-width "Light mode" switch card, no numbers on any card and no dot on the Spaces button; Settings rows fit a phone card (`.card`, `.source-list` use `minmax(0, 1fr)`); All Projects chips and tabs without numbers; Home Screen tags.
