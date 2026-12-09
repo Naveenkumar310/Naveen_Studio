@@ -5,6 +5,7 @@ Last session: 9 Dec 2026. Branch `studio-os`; `main` = `studio-os` = 123f0a0 on 
 ## Status (9 Dec 2026) — Home by the clock
 
 - **Home, direction A "Today, by the clock"** (7a7dffa, 64d7b5f, 047c139, 123f0a0), live and on GitHub: the top sentence is written from the data (no AI); morning Start with, daytime Live now + Rule I learned + One memory a day (`server/daily.js`), evening Close the day; Your days shelf and the Reader; Next date on Home and Set a date on projects and tasks (`app/Dates.tsx`). Details and open questions: `memory/MEMORY.md`.
+- **Open:** should the Next date card show the number of days (built) or the day in words? Not built yet: the Friday review, Where you stopped (needs checkpoints), asking by voice. Next date shows only when a project or task has a date in the next 14 days.
 
 ## Status (8 Dec 2026, evening) — account hooks, the phone link on the owner's domain, phone UI, skills, logo sound
 
