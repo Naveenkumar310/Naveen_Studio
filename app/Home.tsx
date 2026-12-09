@@ -4,6 +4,7 @@ import { Glow } from './glow/parts';
 import { api, overdue, type MorningStatus, type StudioState, type Task } from './model';
 import type { Activity } from './Overview';
 import { Listen, useAutoRead } from './Voice';
+import { NextDate, nextDate, nextStep } from './Dates';
 import { addDays, choicesFrom, CloseDay, DayShelf, LiveBar, liveSession, MemoryCard, partOf, pickFor, Reader, RuleCard, StartWith, useNow, workDay, ymd, headline, unsavedLine, type DayReport, type DaySummary, type MemoryToday, type Rule, type Unsaved } from './HomeParts';
 
 // Home (studio-os Phase 2): variation 1 "Briefing", chosen by the owner on 6 Dec (docs/concepts/home-os.html), grown
@@ -248,6 +249,17 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
     const oneMore = async () => setMemToday(await api(`/w/${workspace}/home/memory?more=1`));
     const memoryCard = part === 'day' && !!memToday && !!(memToday.memory || memToday.answered);
 
+    // Next date: the nearest date on a project or task in the next two weeks, all day long. Counted on the calendar
+    // (not the work day), the same way a task becomes overdue.
+    const calKey = ymd(now);
+    const nd = useMemo(() => nextDate(data.projects, data.tasks, calKey), [data.projects, data.tasks, calKey]);
+    const ndTask = nd?.kind === 'task' ? data.tasks.find(t => t.id === nd.id) || null : null;
+    const ndSetDue = async (due: string) => {
+        if (!nd) return;
+        await api(nd.kind === 'project' ? `/w/${workspace}/projects/${nd.id}` : `/w/${workspace}/projects/${nd.project}/tasks/${nd.id}`, { due }, 'PATCH');
+        await refresh?.();
+    };
+
     // The day to replay: today once something happened today, otherwise yesterday.
     const today = startOfDay(new Date()), yesterday = new Date(today.getTime() - DAY);
     const replayDay = events.some(e => Date.parse(e.at) >= today.getTime() && shown(e)) ? today : yesterday;
@@ -316,6 +328,8 @@ export function Home({ workspace, data, openProject, openInbox, openTasks, openM
                         <span className="h-av" aria-hidden="true">{r.ini}</span><span className="h-row-t"><b>{r.title}</b><span>{r.line}</span></span>
                         <button className={'h-pill' + (i === 0 ? ' primary' : '')} onClick={r.run} aria-label={`${r.action}: ${r.title}`}>{r.action}</button>
                     </div>)}{rowsShown.length > 4 && <p className="h-more">And {count(rowsShown.length - 4, 'more thing')} in Projects and Tasks.</p>}</div>}
+                    {!first && nd && <NextDate key={nd.kind + nd.id} workspace={workspace} item={nd} from={calKey} projectName={name(nd.project)} step={nd.kind === 'project' ? nextStep(data.tasks, nd.id) : null}
+                        summary={data.drawer.find(s => s.project === nd.project)} setDue={ndSetDue} setStatus={async st => { if (ndTask) await setTask(ndTask, st); }} openProject={() => openProject(nd.project)} />}
                     {!first && part === 'day' && rule && <RuleCard rule={rule} now={now} answer={answerRule} />}
                     {!first && memoryCard && <MemoryCard today={memToday!} answer={answerMemory} more={oneMore} openAll={openMemory} />}
                     <div className="h-only-phone">{contRow}</div>

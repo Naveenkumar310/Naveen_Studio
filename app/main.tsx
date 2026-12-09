@@ -227,6 +227,9 @@ function App() {
     const updateTask = async (task: Task, status: string) => {
         await api(`${wpath}/projects/${task.project}/tasks/${task.id}`, { status }, 'PATCH'); await refresh();
     };
+    // Set a date (Next date, 9 Dec): the sheet shows its own error, so these do not go through run().
+    const setTaskDue = async (task: Task, due: string) => { await api(`${wpath}/projects/${task.project}/tasks/${task.id}`, { due }, 'PATCH'); await refresh(); };
+    const setProjectDue = (id: string) => async (due: string) => { await api(`${wpath}/projects/${id}`, { due }, 'PATCH'); await refresh(); };
     const linkDoc = (projectId: string) => (id: string, linked: boolean) => run(async () => {
         setData(prev => ({ ...prev, links: linked ? [...prev.links.filter(l => !(l.project === projectId && l.document === id)), { project: projectId, document: id }] : prev.links.filter(l => !(l.project === projectId && l.document === id)) }));
         try { await api(`${wpath}/projects/${projectId}/documents/${id}`, { linked }); } finally { await refresh(); }
@@ -278,12 +281,12 @@ function App() {
                         ? <ProjectPage key={project.id} workspace={workspace} project={project} summary={summary.get(project.id)} data={data} reporter={sync.reporter} back={() => go('Projects')}
                             edit={() => setForm({ kind: 'project', item: project })}
                             addTask={s => setForm({ kind: 'task', project: project.id, status: s })} editTask={t => setForm({ kind: 'task', project: project.id, item: t })}
-                            updateTask={(t, s) => run(() => updateTask(t, s))} openDoc={openDoc} linkDoc={linkDoc(project.id)} notify={setNotice} refresh={refresh} />
+                            updateTask={(t, s) => run(() => updateTask(t, s))} setDue={setProjectDue(project.id)} setTaskDue={setTaskDue} openDoc={openDoc} linkDoc={linkDoc(project.id)} notify={setNotice} refresh={refresh} />
                         : <AllProjects stamp={`${workspace}|${data.drawer.map(s => s.reported).sort().at(-1) || ''}|${data.projects.length}`} open={openAny} create={() => setForm({ kind: 'project' })}
                             inbox={data.inbox.length} openInbox={() => setInboxOpen(true)} notify={setNotice} />)}
                     {page === 'Tasks' && <TaskHome tasks={data.tasks} projects={data.projects} edit={t => setForm({ kind: 'task', project: t.project, item: t })}
                         create={() => data.projects.length ? setForm({ kind: 'task', project: data.projects[0].id }) : setForm({ kind: 'project' })}
-                        update={(t, s) => run(() => updateTask(t, s))} openProject={id => go('Projects', id)} />}
+                        update={(t, s) => run(() => updateTask(t, s))} setDue={setTaskDue} openProject={id => go('Projects', id)} />}
                     {page === 'Library' && <Library key={workspace} workspace={workspace} documents={data.documents} selected={selectedDoc} onSelect={setSelectedDoc} refresh={refresh} notify={setNotice} onDirtyChange={d => { dirty.current = d; }} />}
                     {page === 'Skills' && <SkillsPage key={workspace} workspace={workspace} workspaceName={workspaceName} openProject={id => go('Projects', id)} notify={setNotice} />}
                     {page === 'Workspaces' && <><PageHead title="Workspaces" description="Each workspace keeps its projects, tasks, documents and reports separate." action={<button className="button dark" onClick={() => setForm({ kind: 'workspace' })}><Plus size={16} /> New workspace</button>} />

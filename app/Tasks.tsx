@@ -1,10 +1,20 @@
 import { useState } from 'react';
 import { Plus, Flag, Calendar, Circle, CircleCheck, MoreHorizontal, Search } from 'lucide-react';
 import { priorities, taskStatuses, today, overdue, dateLabel, initials, type Project, type Task } from './model';
+import { SetDate } from './Dates';
+
+/** The date on a task: a button that opens Set a date, or the date as text when it cannot be changed here. */
+function TaskDate({ t, setDue, icon }: { t: Task; setDue?: (t: Task, due: string) => Promise<void>; icon?: boolean }) {
+    const late = overdue(t.due, t.status);
+    const inner = <>{icon && <Calendar size={12} />}{t.due ? dateLabel(t.due) : setDue ? 'Set a date' : dateLabel(t.due)}</>;
+    return setDue
+        ? <SetDate className={'due-btn' + (late ? ' overdue' : '') + (t.due ? '' : ' empty')} due={t.due} what={t.title} save={due => setDue(t, due)}>{inner}</SetDate>
+        : <span className={late ? 'overdue' : ''}>{inner}</span>;
+}
 
 const slug = (s: string) => s.toLowerCase().replaceAll(' ', '-');
 
-export function TaskBoard({ tasks, addTask, editTask, updateTask }: { tasks: Task[]; addTask: (status?: string) => void; editTask: (t: Task) => void; updateTask: (t: Task, s: string) => void }) {
+export function TaskBoard({ tasks, addTask, editTask, updateTask, setDue }: { tasks: Task[]; addTask: (status?: string) => void; editTask: (t: Task) => void; updateTask: (t: Task, s: string) => void; setDue?: (t: Task, due: string) => Promise<void> }) {
     const [priority, setPriority] = useState('All priorities');
     const [query, setQuery] = useState('');
     const [view, setView] = useState<'Board' | 'List'>('Board');
@@ -26,14 +36,14 @@ export function TaskBoard({ tasks, addTask, editTask, updateTask }: { tasks: Tas
                 <div className="task-card-top"><span className={'priority-label priority-' + t.priority.toLowerCase()}><Flag size={11} />{t.priority}</span><button className="icon" onClick={() => editTask(t)} aria-label={'Edit task ' + t.title}><MoreHorizontal size={16} /></button></div>
                 <button className="task-title-button" onClick={() => editTask(t)}>{t.title}</button>
                 {t.description && <p>{t.description}</p>}
-                <div className="task-card-bottom"><span className={overdue(t.due, t.status) ? 'overdue' : ''}><Calendar size={12} />{dateLabel(t.due)}</span>{t.owner && <span className="owner-badge" title={t.owner}>{initials(t.owner)}</span>}</div>
+                <div className="task-card-bottom"><TaskDate t={t} setDue={setDue} icon />{t.owner && <span className="owner-badge" title={t.owner}>{initials(t.owner)}</span>}</div>
                 <select aria-label={'Status of ' + t.title} value={t.status} onChange={e => updateTask(t, e.target.value)}>{taskStatuses.map(s => <option key={s}>{s}</option>)}</select>
             </article>)}</div>
-        </section>)}</div> : <div className="card table-card"><TaskList tasks={filtered} projects={[]} edit={editTask} update={updateTask} /></div>}
+        </section>)}</div> : <div className="card table-card"><TaskList tasks={filtered} projects={[]} edit={editTask} update={updateTask} setDue={setDue} /></div>}
     </>;
 }
 
-export function TaskList({ tasks, projects, edit, update, openProject }: { tasks: Task[]; projects: Project[]; edit: (t: Task) => void; update: (t: Task, s: string) => void; openProject?: (id: string) => void }) {
+export function TaskList({ tasks, projects, edit, update, openProject, setDue }: { tasks: Task[]; projects: Project[]; edit: (t: Task) => void; update: (t: Task, s: string) => void; openProject?: (id: string) => void; setDue?: (t: Task, due: string) => Promise<void> }) {
     return <div className="task-list">
         <div className="task-list-heading"><span>Task</span><span>Status</span><span>Priority</span><span>Due</span><span>Owner</span></div>
         {tasks.map(t => <div className="task-row" key={t.id}>
@@ -43,14 +53,14 @@ export function TaskList({ tasks, projects, edit, update, openProject }: { tasks
             </div>
             <select aria-label={'Status of ' + t.title} value={t.status} onChange={e => update(t, e.target.value)}>{taskStatuses.map(s => <option key={s}>{s}</option>)}</select>
             <span className={'priority-label priority-' + t.priority.toLowerCase()}><Flag size={11} />{t.priority}</span>
-            <span className={'task-due ' + (overdue(t.due, t.status) ? 'overdue' : '')}>{dateLabel(t.due)}</span>
+            <span className={'task-due ' + (overdue(t.due, t.status) ? 'overdue' : '')}><TaskDate t={t} setDue={setDue} /></span>
             <span>{t.owner ? <span className="owner-badge" title={t.owner}>{initials(t.owner)}</span> : '—'}</span>
         </div>)}
         {!tasks.length && <div className="empty-state"><h2>No tasks here</h2><p>Add a task or change the filters.</p></div>}
     </div>;
 }
 
-export function TaskHome({ tasks, projects, edit, create, update, openProject }: { tasks: Task[]; projects: Project[]; edit: (t: Task) => void; create: () => void; update: (t: Task, s: string) => void; openProject: (id: string) => void }) {
+export function TaskHome({ tasks, projects, edit, create, update, openProject, setDue }: { tasks: Task[]; projects: Project[]; edit: (t: Task) => void; create: () => void; update: (t: Task, s: string) => void; openProject: (id: string) => void; setDue?: (t: Task, due: string) => Promise<void> }) {
     const [filter, setFilter] = useState('Open');
     const [project, setProject] = useState('All projects');
     const counts: Record<string, number> = {
@@ -68,6 +78,6 @@ export function TaskHome({ tasks, projects, edit, create, update, openProject }:
             <nav className="text-tabs" aria-label="Task filters">{Object.keys(counts).map(f => <button className={filter === f ? 'active' : ''} onClick={() => setFilter(f)} key={f}>{f}<span>{counts[f]}</span></button>)}</nav>
             <div className="toolbar-end"><select className="pill-select" aria-label="Filter by project" value={project} onChange={e => setProject(e.target.value)}><option>All projects</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
         </div>
-        <div className="card table-card"><TaskList tasks={filtered} projects={projects} edit={edit} update={update} openProject={openProject} /></div>
+        <div className="card table-card"><TaskList tasks={filtered} projects={projects} edit={edit} update={update} openProject={openProject} setDue={setDue} /></div>
     </>;
 }

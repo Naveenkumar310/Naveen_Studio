@@ -266,3 +266,37 @@ test('Home by the clock: the evening saves one thing for tomorrow, the morning s
     await expect(start).toHaveCount(0);
     expect(errors).toEqual([]);
 });
+
+test('Next date: Set a date on a task in Tasks, then Home counts down to it, moves it and starts it', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const project = await (await page.request.post('/api/w/personal/projects', { data: { name: 'Countdown' } })).json();
+    await page.request.post(`/api/w/personal/projects/${project.id}/tasks`, { data: { title: 'Ship the countdown', priority: 'Low' } });
+    const morning = new Date(); morning.setHours(10, 0, 0, 0);
+    await page.clock.setFixedTime(morning);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: greeting })).toBeVisible();
+
+    await go(page, 'Tasks');
+    await page.getByRole('button', { name: 'Set a date for Ship the countdown' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Set a date' });
+    await expect(sheet).toContainText('Ship the countdown');
+    await sheet.getByRole('button', { name: /^Tomorrow/ }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Date .+: change the date for Ship the countdown$/ })).toBeVisible();
+
+    await go(page, 'Home');
+    const card = page.getByRole('region', { name: 'Next date' });
+    await expect(card).toContainText('Ship the countdown');
+    await expect(card.getByRole('img', { name: '1 day to go' })).toBeVisible();
+    // The date on the card opens the same sheet: move it to today, and the countdown turns into TODAY.
+    await card.getByRole('button', { name: /change the date for Ship the countdown/ }).click();
+    await page.getByRole('dialog', { name: 'Change the date' }).getByRole('button', { name: /^Today/ }).click();
+    await expect(card.getByRole('img', { name: 'Today' })).toBeVisible();
+    await expect(card).toContainText('Due today · not started yet');
+    await card.getByRole('button', { name: 'Start' }).click();
+    await expect(page.getByRole('heading', { name: 'Countdown', exact: true, level: 1 })).toBeVisible();
+    const state = await (await page.request.get('/api/w/personal/state')).json();
+    expect(state.tasks.find((t: { title: string }) => t.title === 'Ship the countdown')).toMatchObject({ status: 'In progress' });
+    expect(errors).toEqual([]);
+});

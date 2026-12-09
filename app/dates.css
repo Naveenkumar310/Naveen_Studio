@@ -1,0 +1,82 @@
+/* Next date (Home) and the Set a date sheet. Dark first, then the Sky counterparts. No outlines (flat.css). */
+
+/* ---------- Next date card ---------- */
+.h-nd { margin-top: 22px; border-radius: 28px; overflow: hidden; color: #fff; background: rgba(21, 21, 23, .82); backdrop-filter: blur(24px) saturate(1.3); -webkit-backdrop-filter: blur(24px) saturate(1.3); }
+.h-nd-top { display: flex; gap: 14px; align-items: center; padding: 16px 16px 14px; }
+.h-nd-tile { position: relative; flex: none; min-width: 66px; height: 76px; padding: 0 8px; border-radius: 17px; display: grid; justify-items: center; align-content: center; gap: 8px; color: #fff; background: #26262b; }
+.h-nd-tile::after { content: ""; position: absolute; left: 0; right: 0; top: 46%; height: 1px; background: rgba(0, 0, 0, .5); }
+.h-nd-tile > * { position: relative; z-index: 1; }
+.h-nd-tile .g-dm { --d: 4px; --gp: 2px; }
+.h-nd-tile .g-dm-row { gap: 5px; }
+.h-nd-tile .g-dm-g i { background: rgba(255, 255, 255, .1); }
+.h-nd-tile .g-dm-g i.on { background: #fff; box-shadow: 0 0 5px rgba(255, 255, 255, .55); }
+.h-nd-tile small { font-size: 10px; line-height: 12px; font-weight: 700; letter-spacing: .13em; color: rgba(255, 255, 255, .62); }
+.h-nd-w { font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: .06em; }
+.h-nd-tile.today { background: #2f6dff; }
+.h-nd-tile.today small { color: rgba(255, 255, 255, .8); }
+.h-nd-t { flex: 1; min-width: 0; }
+.h-nd-t b { display: block; font-size: 21px; line-height: 26px; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.h-nd-t > span { display: block; margin-top: 2px; font-size: 13.5px; line-height: 18px; color: var(--g-muted); }
+.h-nd-date { padding: 0; border: 0; font: inherit; color: #8fb0ff; background: none; cursor: pointer; }
+.h-nd-date:hover { text-decoration: underline; }
+.h-nd-in { margin: 0 8px 8px; padding: 14px 12px 14px 16px; border-radius: 22px; display: flex; align-items: center; gap: 12px; background: rgba(255, 255, 255, .065); }
+.h-nd-in > div { flex: 1; min-width: 0; display: grid; gap: 10px; justify-items: start; }
+.h-nd-in > div > span { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--g-muted); text-wrap: pretty; }
+.h-nd-in > div > span b { font-weight: 600; color: #fff; }
+.h-nd-go { height: 38px; padding: 0 5px 0 14px; border: 0; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 14px; font-weight: 550; white-space: nowrap; color: #fff; background: rgba(0, 0, 0, .42); cursor: pointer; transition: transform 120ms var(--g-ease), background-color .2s; }
+.h-nd-go:hover { background: rgba(0, 0, 0, .6); }
+.h-nd-go:active { transform: scale(.96); }
+.h-nd-go:disabled { opacity: .5; cursor: default; }
+.h-nd-go i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .1); }
+.h-nd-shot { flex: none; width: 88px; height: 58px; object-fit: cover; object-position: top; border-radius: 9px; transform: rotate(5deg); box-shadow: 0 10px 18px -8px rgba(0, 0, 0, .8); background: #0b0d12; }
+.h-nd .h-err { margin: 0 16px 14px; }
+
+[data-theme=light] .h-nd { color: var(--s-ink); background: rgba(255, 255, 255, .9); box-shadow: var(--s-frost-edge); --g-muted: var(--s-ink-2); }
+[data-theme=light] .h-nd-tile { background: var(--s-ink); }
+[data-theme=light] .h-nd-tile::after { background: rgba(255, 255, 255, .12); }
+[data-theme=light] .h-nd-tile.today { background: var(--s-blue); }
+[data-theme=light] .h-nd-date { color: var(--s-blue); }
+[data-theme=light] .h-nd-in { background: #f0f4fc; }
+[data-theme=light] .h-nd-in > div > span b { color: var(--s-ink); }
+[data-theme=light] .h-nd-go { color: var(--s-ink); background: #fff; box-shadow: 0 1px 2px rgba(16, 48, 140, .08); }
+[data-theme=light] .h-nd-go:hover { background: #fff; box-shadow: 0 2px 8px rgba(16, 48, 140, .14); }
+[data-theme=light] .h-nd-go i { color: var(--s-blue); background: rgba(47, 109, 255, .1); }
+[data-theme=light] .h-nd-shot { box-shadow: 0 10px 18px -10px rgba(16, 48, 140, .5); }
+
+/* ---------- Set a date sheet ---------- */
+.dialog.sd { width: min(440px, 100%); padding: 22px; gap: 14px; }
+.sd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sd-head h2 { font-size: 21px; line-height: 26px; font-weight: 600; letter-spacing: -.015em; }
+.sd-head p { margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sd-quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.sd-quick button { display: grid; gap: 1px; justify-items: start; padding: 10px 12px; border: 0; border-radius: 16px; font: inherit; text-align: left; color: var(--text); background: var(--field); cursor: pointer; transition: transform 120ms ease, background-color .15s; }
+.sd-quick button:hover { background: var(--fill-hover); }
+.sd-quick button:active { transform: scale(.97); }
+.sd-quick button:disabled { opacity: .5; cursor: default; }
+.sd-quick b { font-size: 15px; line-height: 20px; font-weight: 600; }
+.sd-quick small { font-size: 12.5px; line-height: 16px; color: var(--muted); }
+.sd-quick button[aria-pressed=true] { color: #fff; background: #2f6dff; }
+.sd-quick button[aria-pressed=true] small { color: rgba(255, 255, 255, .8); }
+.sd-other { display: flex; align-items: flex-end; gap: 8px; }
+.sd-other label { flex: 1; min-width: 0; }
+.sd-other .button { flex: none; }
+.sd-clear { justify-self: start; padding: 4px 0; border: 0; font: inherit; font-size: 14px; font-weight: 500; color: var(--critical); background: none; cursor: pointer; }
+.sd-clear:disabled { opacity: .5; }
+@media (max-width: 600px) {
+    .overlay.sd-overlay { place-items: end center; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+    .dialog.sd { border-radius: 28px; }
+}
+[data-theme=light] .sd-quick button[aria-pressed=true] { background: var(--s-blue); }
+
+/* ---------- Set a date where the work is: a project's chips, its hero, task rows and cards ---------- */
+.chip-btn { border: 0; font: inherit; font-size: 12px; font-weight: 500; color: inherit; cursor: pointer; }
+.chip-btn:hover { background: var(--fill-hover); }
+.chip-btn.empty { color: var(--muted); }
+.due-btn { display: inline-flex; align-items: center; gap: 5px; margin-left: -6px; padding: 3px 6px; border: 0; border-radius: 8px; font: inherit; color: inherit; background: none; cursor: pointer; white-space: nowrap; }
+.due-btn:hover { background: var(--fill); }
+.due-btn.empty { color: var(--faint); }
+.due-btn.empty:hover { color: var(--muted); }
+.g-date-in { display: grid; justify-items: center; line-height: 1; }
+.g-date-in b { font-size: 17px; line-height: 18px; font-weight: 600; letter-spacing: -.02em; }
+.g-date-in small { margin-top: 1px; font-size: 8.5px; line-height: 10px; font-weight: 700; letter-spacing: .12em; opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .h-nd-go, .sd-quick button { transition: none; } }

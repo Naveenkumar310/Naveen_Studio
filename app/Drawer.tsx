@@ -8,6 +8,7 @@ import { Sparkline, buckets } from './Charts';
 import { Listen } from './Voice';
 import { cached, fetchCached } from './cache';
 import { Pending } from './Pending';
+import { SetDate } from './Dates';
 import {
     api, message, ago, asset, host, initials, shortHash, dateLabel, overdue, kinds, kindOf, liveOf, repoOf,
     type Project, type Task, type Doc, type DrawerSummary, type InboxItem, type ProjectDrawer, type Deploy, type StudioState, type Snapshot, type Flowchart
@@ -104,9 +105,10 @@ export function DrawerHome({ workspace, projects, tasks, drawer, inbox, open, cr
 const tabs = ['Overview', 'Tasks', 'Timeline', 'Builds', 'Visuals', 'Flowcharts', 'Docs', 'Notes'] as const;
 type Tab = typeof tabs[number];
 
-export function ProjectPage({ workspace, project: p, summary, data, reporter, back, edit, addTask, editTask, updateTask, openDoc, linkDoc, notify, refresh }: {
+export function ProjectPage({ workspace, project: p, summary, data, reporter, back, edit, addTask, editTask, updateTask, setDue, setTaskDue, openDoc, linkDoc, notify, refresh }: {
     workspace: string; project: Project; summary?: DrawerSummary; data: StudioState; reporter: string; back: () => void;
     edit: () => void; addTask: (status?: string) => void; editTask: (t: Task) => void; updateTask: (t: Task, s: string) => void;
+    setDue: (due: string) => Promise<void>; setTaskDue: (t: Task, due: string) => Promise<void>;
     openDoc: (d: Doc) => void; linkDoc: (id: string, linked: boolean) => void; notify: (s: string) => void; refresh: () => Promise<void>;
 }) {
     const [tab, setTab] = useState<Tab>('Overview');
@@ -133,7 +135,7 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ba
     };
     const details = () => document.getElementById('project-details')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     return <div className="project-page">
-        <ProjectHero workspace={workspace} project={p} summary={summary} drawer={drawer} live={live} repo={repo} edit={edit} details={details} />
+        <ProjectHero workspace={workspace} project={p} summary={summary} drawer={drawer} live={live} repo={repo} edit={edit} details={details} setDue={setDue} />
         <div className="g-wrap g-details" id="project-details">
         <header className="project-head">
             <AppIcon project={p} size="xl" />
@@ -145,7 +147,7 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ba
                     <span className="chip">{kindOf(p, summary)}</span>
                     <span className="chip">{p.priority} priority</span>
                     {p.owner && <span className="chip">{p.owner}</span>}
-                    {p.due && <span className={'chip ' + (overdue(p.due, p.status) ? 'overdue' : '')}>Due {dateLabel(p.due)}</span>}
+                    <SetDate className={'chip chip-btn' + (overdue(p.due, p.status) ? ' overdue' : '') + (p.due ? '' : ' empty')} due={p.due} what={p.name} save={setDue}>{p.due ? `Due ${dateLabel(p.due)}` : 'Set a date'}</SetDate>
                 </div>
             </div>
             <div className="head-actions">
@@ -206,7 +208,7 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ba
             </div>
         </>}
 
-        {tab === 'Tasks' && <TaskBoard tasks={tasks} addTask={addTask} editTask={editTask} updateTask={updateTask} />}
+        {tab === 'Tasks' && <TaskBoard tasks={tasks} addTask={addTask} editTask={editTask} updateTask={updateTask} setDue={setTaskDue} />}
 
         {tab === 'Timeline' && (drawer?.snapshots.length ? <Timeline drawer={drawer} workspace={workspace} view={setLightbox} /> : drawer && <ReporterHint reporter={reporter} notify={notify} />)}
 

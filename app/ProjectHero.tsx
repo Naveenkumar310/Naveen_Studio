@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronDown, Pencil } from 'lucide-react';
+import { ArrowUpRight, CalendarPlus, ChevronDown, Pencil } from 'lucide-react';
+import { SetDate } from './Dates';
 import SafeMarkdown from './SafeMarkdown';
 import { DotMatrix, DotSphere, Orb } from './glow/parts';
 import { stateLine } from './Deck';
@@ -14,8 +15,9 @@ const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
 const stamp = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const wideQuery = '(min-width: 900px)';
 
-export function ProjectHero({ workspace, project: p, summary, drawer, live, repo, edit, details }: {
+export function ProjectHero({ workspace, project: p, summary, drawer, live, repo, edit, details, setDue }: {
     workspace: string; project: Project; summary?: DrawerSummary; drawer: ProjectDrawer | null; live: string; repo: string; edit: () => void; details: () => void;
+    setDue: (due: string) => Promise<void>;
 }) {
     const snaps = (drawer?.snapshots || []).slice().reverse(); // oldest → newest
     const n = snaps.length;
@@ -72,7 +74,10 @@ export function ProjectHero({ workspace, project: p, summary, drawer, live, repo
     return <section className="g-phero" ref={section} aria-label={`${p.name} overview`}>
         <div className="g-dotgrid" aria-hidden="true" />
         <div className="g-phero-top">
-            <span className="g-circle-spacer" />
+            {/* The project's date, like a page torn from a calendar; a plus when it has none (Next date, 9 Dec). */}
+            <SetDate className="g-circle" due={p.due} what={p.name} save={setDue}>
+                {p.due ? <span className="g-date-in"><b>{Number(p.due.slice(8))}</b><small>{new Date(p.due + 'T12:00:00').toLocaleDateString(undefined, { month: 'short' }).toUpperCase()}</small></span> : <CalendarPlus size={19} />}
+            </SetDate>
             <h1 className="g-ttl">{p.name}</h1>
             {live ? <a className="g-circle" href={live} {...external} aria-label="Open live site"><ArrowUpRight size={22} /></a> : <button className="g-circle" onClick={edit} aria-label="Edit project"><Pencil size={19} /></button>}
         </div>
