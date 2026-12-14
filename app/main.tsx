@@ -34,7 +34,7 @@ import './sky.css';
 import './home.css';
 import './flat.css';
 import './living.css';
-import './homea.css';
+import './shell.css';
 import './motion.css';
 
 type Page = 'Today' | 'Replay' | 'Automations' | 'Projects' | 'Morning' | 'Tasks' | 'Library' | 'Skills' | 'Memory' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
@@ -267,7 +267,7 @@ function App() {
 
     return <div className="studio">
         <div className="main">
-            {page !== 'Today' && <TopBar title={glow ? undefined : selectedDoc && page === 'Library' ? selectedDoc.title : label(page)} back={back} home={() => go('Today')} search={() => setPalette(true)}
+            {page !== 'Today' && !(page === 'Projects' && !project) && <TopBar title={glow ? undefined : selectedDoc && page === 'Library' ? selectedDoc.title : label(page)} back={back} home={() => go('Today')} search={() => setPalette(true)}
                 spaces={() => setSpacesOpen(true)} lock={lockable ? lockNow : undefined} badge={morning.pending + data.inbox.length} overGlow={glow} />}
             <main key={page} className={'canvas' + (glow ? ' bleed' : '')}>
                 {notice && <div className="notice" role="status"><span>{notice}</span><button className="icon" onClick={() => setNotice('')} aria-label="Dismiss notice"><X size={16} /></button></div>}
@@ -289,7 +289,7 @@ function App() {
                             edit={() => setForm({ kind: 'project', item: project })}
                             addTask={s => setForm({ kind: 'task', project: project.id, status: s })} editTask={t => setForm({ kind: 'task', project: project.id, item: t })}
                             updateTask={(t, s) => run(() => updateTask(t, s))} setDue={setProjectDue(project.id)} setTaskDue={setTaskDue} openDoc={openDoc} linkDoc={linkDoc(project.id)} notify={setNotice} refresh={refresh} />
-                        : <AllProjects stamp={`${workspace}|${data.drawer.map(s => s.reported).sort().at(-1) || ''}|${data.projects.length}`} open={openAny} create={() => setForm({ kind: 'project' })}
+                        : <AllProjects spaces={() => setSpacesOpen(true)} ask={(q, talk) => openKairo(q || '', talk)} stamp={`${workspace}|${data.drawer.map(s => s.reported).sort().at(-1) || ''}|${data.projects.length}`} open={openAny} create={() => setForm({ kind: 'project' })}
                             inbox={data.inbox.length} openInbox={() => setInboxOpen(true)} notify={setNotice} />)}
                     {page === 'Tasks' && <TaskHome tasks={data.tasks} projects={data.projects} edit={t => setForm({ kind: 'task', project: t.project, item: t })}
                         create={() => data.projects.length ? setForm({ kind: 'task', project: data.projects[0].id }) : setForm({ kind: 'project' })}

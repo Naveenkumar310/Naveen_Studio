@@ -1,5 +1,5 @@
-/* Home, direction A (app/HomeA.tsx, owner 14 Dec): dark top with the sphere, today's cards below, the ask bar at the
-   bottom. One blue; no outlines; Studio Sans only. Sky counterparts under [data-theme=light]. */
+/* One structure for every page (app/Shell.tsx, owner 14 Dec), first built for Home: dark top (with the sphere on Home),
+   cards below, the ask bar at the bottom. One blue; no outlines; Studio Sans only. Sky counterparts under [data-theme=light]. */
 .ha { --ha-page:#0d0d0e; --ha-card:#1c1c1f; --ha-tile:#2a2a2e; --ha-ink:#fff; --ha-sub:#9a9aa2; --ha-blue:#2f6dff; --ha-chip:#ffffff12;
     padding:0 0 calc(116px + var(--safe-bottom)); background:var(--ha-page); color:var(--ha-ink) }
 [data-theme=light] .ha { --ha-page:#eef3fb; --ha-card:#fff; --ha-tile:#0b1a3a; --ha-ink:#0b1a3a; --ha-sub:#56627e; --ha-blue:#2459e8; --ha-chip:#ffffff2e }
@@ -7,7 +7,7 @@
     background:radial-gradient(90% 60% at 50% 18%, #2f6dff3d, transparent 70%), #000 }
 [data-theme=light] .ha-hero { background:linear-gradient(180deg, #1e4fd6, #3a78f0 58%, #84b0f8) }
 .ha-top { display:grid; grid-template-columns:48px minmax(0,1fr) 48px; gap:10px; align-items:center; position:relative; z-index:2 }
-.ha-circ,.ha-pill,.ha-chip,.ha-card,.ha-row,.ha-bar button,.ha-sec button,.ha-sphere { border:0; font:inherit; color:inherit; cursor:pointer }
+.ha-circ,.ha-chip,.ha-card,.ha-row,.ha-bar button,.ha-sec button,.ha-sphere { border:0; font:inherit; color:inherit; cursor:pointer }
 .ha-circ { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:#ffffff14 }
 [data-theme=light] .ha-circ,[data-theme=light] .ha-pill { background:#ffffff2e }
 .ha-circ.on { background:#fff; color:#0b1a3a }
@@ -30,6 +30,10 @@
 .ha-sentence { margin:0 0 20px; font-size:clamp(32px,9vw,44px); line-height:1.08; letter-spacing:-.035em; font-weight:500; text-wrap:balance; overflow-wrap:anywhere }
 .ha-chips { display:flex; gap:8px; overflow-x:auto; margin:0 -20px; padding:0 20px; scrollbar-width:none }
 .ha-chips::-webkit-scrollbar { display:none }
+.ha-hero.short { padding-bottom:22px }
+.ha-hero.short .ha-words { margin-top:22px }
+.ha-chip.on,.ha-chip.on:hover { background:#fff; color:#0b1a3a }
+.ha-tile b { font-size:17px; font-weight:650 }
 .ha-chip { flex:none; display:inline-flex; align-items:center; gap:8px; padding:11px 16px; border-radius:99px; background:var(--ha-chip); font-size:15px; font-weight:500 }
 .ha-sheet { padding:22px 20px 0; max-width:760px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr); gap:22px }
 .ha-sec { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px }
@@ -45,6 +49,7 @@
 .ha-card-t b { font-size:15px; font-weight:600; letter-spacing:-.2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
 .ha-card-t small { font-size:13px; color:var(--ha-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .ha-card.hot small { color:#ffffffc4 }
+.ha-card:not(.hot) .ha-tag { background:none; color:var(--ha-sub); padding:4px 0 }
 .ha-tag { position:absolute; top:14px; right:14px; padding:4px 8px; border-radius:7px; background:#fff; color:var(--ha-blue); font-size:10px; font-weight:700; letter-spacing:.8px; text-transform:uppercase }
 .ha-list { display:grid; padding:2px 14px; border-radius:22px; background:var(--ha-card) }
 .ha-row { display:grid; grid-template-columns:40px minmax(0,1fr) 18px; gap:12px; align-items:center; padding:12px 0; background:none; text-align:left; border-bottom:1px solid #8881 }
@@ -56,16 +61,36 @@
 .ha-plus { background:#ffffff14 } .ha { --ha-micink:#111 } .ha .ha-mic { background:#fff; color:var(--ha-micink) } .ha .ha-mic svg { stroke:var(--ha-micink) }
 .ha .ha-ask { flex:1; height:50px; text-align:left; background:none; font-size:15px; color:#ffffff8c; padding:0 6px }
 @media(hover:hover){ .ha-card:hover,.ha-row:hover { filter:brightness(1.08) } .ha-chip:hover,.ha-circ:hover { background:#ffffff26 } }
-/* The Mac: the dark half on the left, today on the right. */
+/* The Mac: Home puts the dark half on the left, today on the right; other pages keep the dark top above. */
 @media(min-width:1000px){
-    .ha { display:grid; grid-template-columns:minmax(440px,42%) minmax(0,1fr); gap:0 32px; padding:12px 32px 120px 12px; align-items:start }
-    .ha-hero { position:sticky; top:12px; min-height:calc(100svh - 24px); border-radius:38px; padding:22px 36px 32px; display:flex; flex-direction:column }
+    .ha:not(.page) { display:grid; grid-template-columns:minmax(440px,42%) minmax(0,1fr); gap:0 32px; padding:12px 32px 120px 12px; align-items:start }
+    .ha:not(.page) .ha-hero { position:sticky; top:12px; min-height:calc(100svh - 24px); border-radius:38px; padding:22px 36px 32px; display:flex; flex-direction:column }
     .ha-sphere { width:min(420px,100%); margin:auto }
     .ha-sentence { font-size:clamp(40px,3.6vw,56px) }
-    .ha-sheet { padding:20px 0 0; max-width:none; margin:0 }
-    .ha-grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
+    .ha:not(.page) .ha-sheet { padding:20px 0 0; max-width:none; margin:0 }
+    .ha:not(.page) .ha-grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
     .ha-card { min-height:150px }
-    .ha-bar { left:calc(42% + 44px); right:32px; max-width:none; margin:0 }
+    .ha:not(.page) .ha-bar { left:calc(42% + 44px); right:32px; max-width:none; margin:0 }
+    .ha.page .ha-hero { margin:12px 12px 0; border-radius:38px; padding:22px 36px 30px }
+    .ha.page .ha-hero > * { max-width:1180px; margin-left:auto; margin-right:auto }
+    .ha.page .ha-sheet { max-width:1180px; padding:26px 24px 0 }
+    .ha.page .ha-grid { grid-template-columns:repeat(auto-fill,minmax(220px,1fr)) }
 }
-@media(min-width:1000px) and (max-width:1300px){ .ha-grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(min-width:1000px) and (max-width:1300px){ .ha:not(.page) .ha-grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 @media(prefers-reduced-motion:reduce){ .ha-card:hover,.ha-row:hover { filter:none } }
+/* A page's own controls under the dark top: a workspace switch, search and a filter button on one line (Projects). */
+.ha-frow { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+.ha-seg { display:flex; gap:4px; padding:4px; border-radius:99px; background:var(--ha-card); overflow-x:auto; scrollbar-width:none; max-width:100% }
+.ha-seg button,.ha-ftool,.ha-search button { border:0; font:inherit; color:inherit; cursor:pointer; background:none }
+.ha-seg button { padding:8px 14px; border-radius:99px; font-size:14px; font-weight:500; white-space:nowrap; color:var(--ha-sub) }
+.ha-seg button.on { background:var(--ha-blue); color:#fff }
+.ha-search { flex:1 1 160px; min-width:0; display:flex; align-items:center; gap:8px; height:44px; padding:0 14px; border-radius:99px; background:var(--ha-card); color:var(--ha-sub) }
+.ha-search input { flex:1; min-width:0; border:0; outline:0; background:none; font:inherit; font-size:15px; color:var(--ha-ink) }
+.ha-ftool { position:relative; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; background:var(--ha-card); color:var(--ha-ink) }
+.ha-ftool.on { background:var(--ha-blue); color:#fff }
+.ha-ftool i { position:absolute; top:9px; right:9px; width:7px; height:7px; border-radius:50%; background:#fff }
+[data-theme=light] .ha-seg,[data-theme=light] .ha-search,[data-theme=light] .ha-ftool:not(.on) { box-shadow:0 4px 14px #0b1a3a10 }
+.ha-fpanel { margin:0 }
+.ha-inbox { padding:12px 14px; border-radius:22px; background:var(--ha-card); color:var(--ha-ink); border:0; font:inherit; cursor:pointer }
+.ha-inbox .ha-tile { background:var(--ha-blue); color:#fff }
+[data-theme=light] .ha-inbox { box-shadow:0 6px 18px #0b1a3a10 }

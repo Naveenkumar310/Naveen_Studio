@@ -3,7 +3,7 @@ import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Glow } from './glow/parts';
 import { api, overdue, type MorningStatus, type StudioState, type Task } from './model';
 import type { Activity } from './Overview';
-import { AskBar, HomeHero, HomeTop, ICONS, Rows, TodayCards, type Card, type Chip, type Row } from './HomeA';
+import { AskBar, Cards, Hero, HomeSphere, HomeTop, ICONS, Rows, type Card, type Chip, type Row } from './Shell';
 import { useAutoRead } from './Voice';
 import { NextDate, nextDate, nextStep } from './Dates';
 import { addDays, choicesFrom, CloseDay, DayShelf, LiveBar, liveSession, MemoryCard, partOf, pickFor, Reader, RuleCard, StartWith, useNow, workDay, ymd, headline, unsavedLine, type DayReport, type DaySummary, type MemoryToday, type Rule, type Unsaved } from './HomeParts';
@@ -349,7 +349,7 @@ export function Home({ ask, openSpaces, newTask, workspaceName, workspace, data,
     }
     const [all, setAll] = useState(false);
     const shownCards = cards.slice(0, 4);
-    const rows: Row[] = needs.map(r => { const c = needCard(r, false); return { key: r.key, Icon: c.Icon, title: c.title, line: c.line, run: r.run }; });
+    const rows: Row[] = needs.map(r => { const c = needCard(r, false); return { key: r.key, Icon: c.Icon || ICONS.spark, title: c.title, line: c.line, run: r.run }; });
 
     // KAIRO reads the sentence exactly as it is on the screen (Phase 6a voices); by itself only if switched on in Settings.
     const statement = useRef<HTMLHeadingElement>(null);
@@ -364,12 +364,12 @@ export function Home({ ask, openSpaces, newTask, workspaceName, workspace, data,
     const place = `${workspaceName.replace(/ Workspace$/, '')} · ${now.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`;
 
     return <div className="h-home ha" data-part={part}>
-        <HomeHero prompt={prompt} sentence={sentence} statement={statement} chips={chips} ask={() => ask()}
+        <Hero prompt={prompt} sentence={sentence} statement={statement} chips={chips} art={<HomeSphere ask={() => ask()} />}
             top={<HomeTop workspace={workspace} place={place} spaces={openSpaces} getText={spoken} openVoices={openVoices} />} />
         <div className="ha-sheet">
             {first && <div className="ha-first"><button className="h-pill white" onClick={openGuide}>See how</button>
                 <p className="h-hint">Run the end-of-day report in a project folder, then choose its project in the Inbox.</p></div>}
-            <TodayCards cards={shownCards} more={rows.length ? () => setAll(x => !x) : undefined} expanded={all} />
+            <Cards title="Today" cards={shownCards} action={rows.length ? { text: all ? 'Less' : 'View all', run: () => setAll(x => !x), expanded: all } : undefined} />
             {all && <Rows title="Needs you" rows={rows} />}
             {!first && part !== 'evening' && todays && pickTask?.status !== 'Done' && <div id="ha-start"><StartWith pick={todays} task={pickTask} projectName={pickTask ? name(pickTask.project) : ''} now={now}
                 start={async () => { if (pickTask) { await setTask(pickTask, 'In progress'); openProject(pickTask.project); } }}

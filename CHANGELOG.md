@@ -1,5 +1,16 @@
 # Changelog
 
+## Projects, cleaned up · 15 Dec 2026
+
+Projects now follows the same layout as Home.
+- **Top:** a line with the counts, and one sentence that names what matters: "Two projects have work not on GitHub."
+- **Views:** Projects, Updates, Flowcharts and Documents are chips.
+- **Cards:** projects with unsaved work come first, and the one with the most is blue. Each card has a letter, the name and one true line: "12 commits to push", "5 files changed", "Last commit 2 days ago", "No git yet".
+- **Above the cards:** the workspace switch, search and filters share one row. Folders waiting in the Inbox show as a row too.
+- **Bottom:** the ask bar's + makes a new project.
+
+The card fan is gone, along with the styles nobody used.
+
 ## Home, cleaned up · 14 Dec 2026
 
 Home has a new layout, based on a reference you chose.

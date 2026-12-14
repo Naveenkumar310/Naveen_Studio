@@ -3,9 +3,19 @@ import { ArrowUpRight, CalendarPlus, ChevronDown, Pencil } from 'lucide-react';
 import { SetDate } from './Dates';
 import SafeMarkdown from './SafeMarkdown';
 import { DotMatrix, DotSphere, Orb } from './glow/parts';
-import { stateLine } from './Deck';
 import { Spring, clamp, project as projectV, rubber, tracker } from './glow/motion';
 import { asset, host, kindOf, shortHash, type DrawerSummary, type Project, type ProjectDrawer } from './model';
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+/** A project's git state in a few words (was in Deck.tsx, the card fan, until 14 Dec). */
+function stateLine(p: Project, s?: DrawerSummary) {
+    if ((s?.unpushed ?? 0) > 0) return `${plural(s!.unpushed!, 'commit')} to push`;
+    if ((s?.dirty ?? 0) > 0) return `${plural(s!.dirty, 'file')} not committed`;
+    if (s?.head) return 'Up to date';
+    if (s) return p.status === 'Planned' ? 'Waiting to start' : 'No git history';
+    return p.status === 'Planned' ? 'Waiting to start' : 'No reports yet';
+}
+
 
 // The top of a project page (the "breathing test" reference): a dot sphere with the project's number in
 // dots, and a glowing sheet with a scrubber through every report. On a phone the sheet drags up; on a
