@@ -134,6 +134,18 @@ export const MIGRATIONS = [
                 if (!have.has(name)) db.exec(`ALTER TABLE sources ADD COLUMN ${name} TEXT NOT NULL DEFAULT ''`);
         }
     },
+    {
+        // 14 Dec 2026: Studio Agent answers from the files in a project's linked folders, with the file and line.
+        // The Project map job (server/indexer.js) cuts each file it reads into parts of about 30 lines; only workspaces
+        // you gave a profile are read, and only folders you linked. The index keeps the words, not the text (contentless):
+        // the lines are read from the file itself when a question needs them, so no copy of a project's files is kept.
+        version: 10, name: 'folder text search', up: db => db.exec(`
+            -- One row per file; its parts are rows id*4096+k of file_search, part k starting at line k*30+1.
+            CREATE TABLE IF NOT EXISTS file_index (id INTEGER PRIMARY KEY, workspace TEXT NOT NULL, project TEXT NOT NULL, folder TEXT NOT NULL,
+                rel TEXT NOT NULL, ref TEXT NOT NULL, parts INTEGER NOT NULL);
+            CREATE INDEX IF NOT EXISTS file_index_project ON file_index(workspace, project);
+            CREATE VIRTUAL TABLE IF NOT EXISTS file_search USING fts5(text, content='', contentless_delete=1, tokenize='unicode61 remove_diacritics 2');`)
+    },
 ];
 
 const OWNER_DATA = ['projects', 'tasks', 'documents', 'snapshots', 'repo_links'];

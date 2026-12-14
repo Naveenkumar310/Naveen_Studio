@@ -1,4 +1,5 @@
 import './fonts.css';
+import { KairoAsk, KairoSkills } from './Kairo';
 import { Component, useState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -31,6 +32,7 @@ import './glow.css';
 import './sky.css';
 import './home.css';
 import './flat.css';
+import './living.css';
 import './motion.css';
 
 type Page = 'Today' | 'Replay' | 'Automations' | 'Projects' | 'Morning' | 'Tasks' | 'Library' | 'Skills' | 'Memory' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
@@ -92,7 +94,7 @@ function App() {
     const [assistant, setAssistant] = useState(false);
     const [question, setQuestion] = useState('');
     const [answer, setAnswer] = useState<any>(null);
-    const [asking, setAsking] = useState(false);
+    function openKairo(skill: string) { setQuestion(skill); setAnswer(null); setAssistant(true); }
     const [recent, setRecent] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
     const [offline, setOffline] = useState('');
@@ -271,7 +273,7 @@ function App() {
                     : <Pending />) : <PageBoundary resetKey={`${workspace}|${page}|${selectedId}|${selectedDoc?.id || ''}`}>
                     {page === 'Morning' && <MorningPage workspace={workspace} openVoices={openVoices} onPending={pending => setMorning(x => ({ ...x, pending }))} openSettings={() => { go('Settings'); setTimeout(() => document.getElementById('morning-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} />}
                     {page === 'Memory' && <MemoriesPage workspace={workspace} workspaceName={workspaceName} start={memoryStart} notify={setNotice} />}
-                    {page === 'Today' && <Home workspace={workspace} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')}
+                    {page === 'Today' && <Home key={workspace} ask={() => openKairo('')} workspace={workspace} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')}
                         openMorning={() => go('Morning')} openGuide={() => go('Guide')} openReplay={day => { setReplayStart(day); go('Replay'); }} openAutomations={() => go('Automations')} openMemory={() => { setMemoryStart('waiting'); go('Memory'); }} openSkills={() => go('Skills')} openVoices={openVoices} refresh={refresh} />}
                     {page === 'Automations' && <><PageHead title="Automations" description="What Naveen Studio does by itself, and how each run went." /><AutomationsPage notify={setNotice} /></>}
                     {page === 'Replay' && <><PageHead title="Replay" description={`What happened in ${workspaceName}, day by day.`} />
@@ -288,7 +290,7 @@ function App() {
                         create={() => data.projects.length ? setForm({ kind: 'task', project: data.projects[0].id }) : setForm({ kind: 'project' })}
                         update={(t, s) => run(() => updateTask(t, s))} setDue={setTaskDue} openProject={id => go('Projects', id)} />}
                     {page === 'Library' && <Library key={workspace} workspace={workspace} documents={data.documents} selected={selectedDoc} onSelect={setSelectedDoc} refresh={refresh} notify={setNotice} onDirtyChange={d => { dirty.current = d; }} />}
-                    {page === 'Skills' && <SkillsPage key={workspace} workspace={workspace} workspaceName={workspaceName} openProject={id => go('Projects', id)} notify={setNotice} />}
+                    {page === 'Skills' && <><KairoSkills open={openKairo} /><SkillsPage key={workspace} workspace={workspace} workspaceName={workspaceName} openProject={id => go('Projects', id)} notify={setNotice} /></>}
                     {page === 'Workspaces' && <><PageHead title="Workspaces" description="Each workspace keeps its projects, tasks, documents and reports separate." action={<button className="button dark" onClick={() => setForm({ kind: 'workspace' })}><Plus size={16} /> New workspace</button>} />
                         <ul className="ws-list">{visible.map((w, i) => <li key={w.id} className={w.id === workspace ? 'on' : ''}>
                             <button className="ws-row" onClick={() => { if (changeWorkspace(w.id) || w.id === workspace) go('Today'); }} aria-current={w.id === workspace ? 'true' : undefined}>
@@ -300,7 +302,7 @@ function App() {
                         </li>)}</ul>
                         {hidden.length > 0 && <section className="card wide ws-hidden"><h3>Hidden</h3><p className="muted">Hidden workspaces keep everything. They are left out of the switcher and All Projects until you show them again.</p>
                             <div className="hidden-workspaces">{hidden.map(w => <div className="button-row" key={w.id}><b>{w.name}</b><button className="button sm" onClick={() => setHidden(w.id, false)} aria-label={`Show ${w.name} again`}>Show again</button></div>)}</div></section>}</>}
-                    {page === 'AI Agents' && <><PageHead title="AI Agents" description="What is connected to Naveen Studio. It never starts an AI tool by itself." /><AgentsPage openSettings={() => go('Settings')} /></>}
+                    {page === 'AI Agents' && <><PageHead title="AI Agents" description="What is connected to Naveen Studio. It never starts an AI tool by itself." /><KairoSkills open={openKairo} /><AgentsPage openSettings={() => go('Settings')} /></>}
                     {page === 'Settings' && <Settings sync={sync} setSync={setSync} data={data} workspace={workspace} run={run} notify={setNotice} refresh={refresh} open={p => go(p)} />}
                     {page === 'Guide' && <article className="card guide"><SafeMarkdown>{guide}</SafeMarkdown></article>}
                     {page === 'Developer Tools' && <><PageHead title="Developer tools" description="Where Naveen Studio keeps its files, and the commands that run it." /><section className="card"><h3>Managed files</h3><p>Markdown lives in <code>workspaces/{workspace}/</code>; report screenshots in <code>workspaces/{workspace}/assets/</code>. Outside folders are only read: reports read linked project folders, the Skills page reads their <code>.claude/skills</code> and <code>.agents/skills</code> plus <code>~/.claude</code>, and Memory reads <code>~/.claude/projects/*/memory</code>. The one exception is Morning Pull: a folder changes only when you press Pull or Merge for it.</p><div className="command-list"><code>npm run dev</code><code>npm run build</code><code>npm test</code></div></section></>}
@@ -310,7 +312,7 @@ function App() {
         {spacesOpen && <SpacesSheet current={page} go={id => go(id as Page)} close={() => setSpacesOpen(false)}
             spaces={SPACES.map(([p, Icon, tier]): Space => ({ id: p, label: label(p), Icon, tier, ...spaceHint(p) }))}
             workspaces={visible} workspace={workspace} changeWorkspace={id => { if (changeWorkspace(id)) setSpacesOpen(false); }} manageWorkspaces={() => go('Workspaces')}
-            agent={() => { setSpacesOpen(false); setAssistant(true); }} newProject={() => { setSpacesOpen(false); setForm({ kind: 'project' }); }}
+            agent={() => { setSpacesOpen(false); openKairo(''); }} newProject={() => { setSpacesOpen(false); setForm({ kind: 'project' }); }}
             inbox={data.inbox.length} openInbox={() => { setSpacesOpen(false); setInboxOpen(true); }}
             problem={offline ? 'Can’t reach Naveen Studio. Last known numbers.' : status.cls ? status.text : undefined} stale={!!offline} />}
         {form && <ItemForm key={form.kind + ('item' in form ? form.item?.id || 'new' : 'new')} form={form} projects={data.projects} close={() => setForm(null)} save={saveForm} />}
@@ -327,17 +329,14 @@ function App() {
         </section></div>}
         {assistant && <div className="assistant-backdrop" onClick={() => setAssistant(false)}><section className="assistant-sheet" role="dialog" aria-modal="true" aria-label="Studio Agent" onClick={e => e.stopPropagation()}>
             <div className="assistant-title"><h2>Studio Agent</h2><button className="icon" aria-label="Close Studio Agent" onClick={() => setAssistant(false)}><X size={19} /></button></div>
-            <p className="muted">Answers from {workspaceName} only, with the local model on this Mac. Every answer lists its sources; when they don’t say, it says so.</p>
-            {answer && <div className="answer"><p>{answer.answer}</p><Listen workspace={workspace} who="auto" question={question} sources={answer.sources} getText={() => answer.answer} onSetup={() => { setAssistant(false); openVoices(); }} />{answer.sources.map((s: any) => <button key={s.kind + s.id} onClick={() => {
+            <p className="muted">Answers from {workspaceName} only. Local skills read Studio records directly. Other questions use the local model.</p>
+            {answer && <div className="answer"><p>{answer.answer}</p><Listen workspace={workspace} who="kairo" sources={answer.sources} getText={() => answer.answer} onSetup={() => { setAssistant(false); openVoices(); }} />{answer.sources.map((s: any) => <button key={s.kind + s.id} onClick={() => {
                 if (s.kind === 'document') { const d = data.documents.find(x => x.id === s.id); if (d) { openDoc(d); setAssistant(false); } }
                 else if (s.kind === 'memory') { setAssistant(false); go('Memory'); }
                 else if (s.kind === 'studio') { setAssistant(false); go('Today'); }
                 else if (s.project) { setAssistant(false); go('Projects', s.project); }
-            }}><b>{s.n ? `[${s.n}] ` : ''}{s.title}</b><p>{s.excerpt}</p><small>{({ document: 'Your document', memory: 'Kept memory', note: 'Project note', report: 'Report', studio: 'Live from your studio' } as Record<string, string>)[s.kind] || s.kind}{answer.cited?.includes(s.n) ? ' · cited' : ''}</small></button>)}</div>}
-            <form className="ask-form" onSubmit={e => { e.preventDefault(); const w = workspace; setAsking(true); run(async () => { try { const r = await api(wpath + '/ask', { question }); if (active.current === w) setAnswer(r); } finally { setAsking(false); } }); }}>
-                <textarea aria-label="Ask Studio Agent" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask about your projects…" />
-                <button className="button dark" disabled={asking || !question.trim()}>{asking ? 'Thinking…' : 'Ask'}<ArrowRight size={15} /></button>
-            </form>
+            }}><b>{s.n ? `[${s.n}] ` : ''}{s.title}</b><p>{s.excerpt}</p><small>{({ document: 'Your document', memory: 'Kept memory', note: 'Project note', file: 'File in a linked folder', report: 'Report', studio: 'Live from your studio' } as Record<string, string>)[s.kind] || s.kind}{answer.cited?.includes(s.n) ? ' · cited' : ''}</small></button>)}</div>}
+            <KairoAsk key={workspace} workspace={workspace} initial={question} show={setAnswer} />
         </section></div>}
     </div>;
 }

@@ -123,7 +123,7 @@ export function attribute(text, sources) {
  * and skill changes. Both are read when the sentence is asked for, so the sentence and the list never disagree.
  */
 export function intelligence({ db, store, memories, events, llm, allow, settingsFile, now = () => new Date(),
-    health = () => [], waiting = () => ({ approvals: [], morning: 0, proposals: 0 }) }) {
+    health = () => [], waiting = () => ({ approvals: [], morning: 0, proposals: 0 }), searchNotes = null, folders = () => [] }) {
     let settings = { disabled: [] };
     try { settings = { disabled: [], ...JSON.parse(fs.readFileSync(settingsFile, 'utf8')) }; } catch { }
     const enabled = w => !settings.disabled.includes(w);
@@ -197,11 +197,21 @@ export function intelligence({ db, store, memories, events, llm, allow, settings
         const found = [...studio];
         for (const d of store.search(w, tokens.join(' ')).slice(0, 3)) found.push({ kind: 'document', id: d.id, title: d.title, text: excerpt(d.content, tokens) });
         // Any word may match here (the Memory page's own search needs every word).
-        for (const m of memories.search(w, tokens.map(t => t.replace(/(ies|es|s)$/, '')).filter(t => t.length >= 3).join(' '), { any: true }).slice(0, 4)) found.push({ kind: 'memory', id: m.id, title: 'Kept memory', text: m.text });
-        const like = tokens.slice(0, 3).map(() => 'lower(content) LIKE ?').join(' AND ');
-        const notes = db.prepare(`SELECT d.id, d.project, d.name, d.content FROM repo_docs d WHERE d.workspace=? AND ${like}
-            AND d.created=(SELECT MAX(created) FROM repo_docs x WHERE x.project=d.project AND x.name=d.name) LIMIT 3`).all(w, ...tokens.slice(0, 3).map(t => `%${t}%`));
+        for (const m of memories.search(w, tokens.map(t => t.replace(/(ies|es|s)$/, '')).filter(t => t.length >= 3).join(' '), { any: true }).slice(0, 3)) found.push({ kind: 'memory', id: m.id, title: 'Kept memory', text: m.text });
+        // Project notes from reports: the full-text index (best match first, newest copy of each note) when there is one.
+        let notes;
+        if (searchNotes) {
+            const hits = searchNotes(w, tokens.join(' '), { limit: 2 });
+            const ids = (hits.length ? hits : searchNotes(w, tokens.join(' '), { any: true, limit: 2 })).map(n => n.id);
+            notes = ids.map(id => db.prepare('SELECT id, project, name, content FROM repo_docs WHERE id=?').get(id)).filter(Boolean);
+        } else {
+            const like = tokens.slice(0, 3).map(() => 'lower(content) LIKE ?').join(' AND ');
+            notes = db.prepare(`SELECT d.id, d.project, d.name, d.content FROM repo_docs d WHERE d.workspace=? AND ${like}
+                AND d.created=(SELECT MAX(created) FROM repo_docs x WHERE x.project=d.project AND x.name=d.name) LIMIT 2`).all(w, ...tokens.slice(0, 3).map(t => `%${t}%`));
+        }
         for (const n of notes) found.push({ kind: 'note', id: n.id, project: n.project, title: `${projectName(n.project)} · ${n.name}`, text: excerpt(n.content, tokens) });
+        // The linked folders' own files (server/foldertext.js): only shared workspaces, each part with its file and line.
+        for (const f of folders(w, tokens)) found.push({ kind: 'file', id: `${f.ref}:${f.line}`, project: f.project, title: `${projectName(f.project)} · ${f.ref}:${f.line}`, text: excerpt(f.text, tokens) });
         const likeS = tokens.slice(0, 2).map(() => 'lower(summary) LIKE ?').join(' AND ');
         for (const s of db.prepare(`SELECT id, project, summary, created FROM snapshots WHERE workspace=? AND summary!='' AND ${likeS} ORDER BY created DESC LIMIT 2`).all(w, ...tokens.slice(0, 2).map(t => `%${t}%`)))
             found.push({ kind: 'report', id: s.id, project: s.project, title: `${projectName(s.project)} · report ${s.created.slice(0, 10)}`, text: excerpt(s.summary, tokens) });

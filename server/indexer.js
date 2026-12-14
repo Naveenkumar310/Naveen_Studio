@@ -78,12 +78,30 @@ function readMd(lines) {
     return { title: h1 ? trim(h1.replace(/^#\s+/, ''), 120) : '', heads };
 }
 
+/** One line as text: HTML loses its tags, scripts and styles; at most 300 characters (minified lines are cut first). */
+export const cleanLine = (l, ext) => (ext === '.html' ? l.slice(0, 4000).replace(/<script\b[^>]*>.*?<\/script>|<style\b[^>]*>.*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ') : l.slice(0, 1000)).replace(/\s+/g, ' ').trim().slice(0, 300);
+
+/**
+ * The text of one file in parts of about 30 lines (at most 1,600 characters), each with its first line, for the
+ * folder text search (Studio Agent's answers cite `folder/file:line`). HTML loses its tags; long minified lines are cut.
+ */
+export const PART_LINES = 30;
+export function chunksOf(lines, ext, { size = PART_LINES, max = 1600 } = {}) {
+    const out = [];
+    const clean = l => cleanLine(l, ext);
+    for (let i = 0; i < lines.length; i += size) {
+        const text = lines.slice(i, i + size).map(clean).filter(Boolean).join('\n').slice(0, max);
+        if (/[\p{L}]{3,}/u.test(text)) out.push({ line: i + 1, text });
+    }
+    return out;
+}
+
 /**
  * Facts for one project: `folders` are its linked folders ({ path, name }); a folder inside another linked folder
  * is read only as itself. Returns { entities, relations } in the shape knowledge.replaceCodeFacts takes.
  */
 export function readProject(folders) {
-    const entities = [], relations = [];
+    const entities = [], relations = [], chunks = [];
     const all = folders.map(f => path.resolve(f.path));
     for (const folder of folders) {
         const root = path.resolve(folder.path), label = folder.name || path.basename(root);
@@ -95,6 +113,12 @@ export function readProject(folders) {
         const ref = (rel, line) => `${label}/${rel}${line ? ':' + line : ''}`;
         const read = new Map();
         for (const f of files) { try { read.set(f.rel, fs.readFileSync(f.full, 'utf8').split('\n')); } catch { } }
+        // Every file in full, except built or minified code (long lines on average), which is only words nobody wrote.
+        for (const f of files) {
+            const lines = read.get(f.rel); if (!lines) continue;
+            if (CODE.has(f.ext) && f.size / Math.max(1, lines.length) > 160) continue;
+            for (const c of chunksOf(lines, f.ext)) chunks.push({ ref: key(f.rel), folder: root, rel: f.rel, ...c });
+        }
 
         // Modules and what they declare.
         const owner = new Map(), dupes = new Set(), code = new Map();
@@ -148,18 +172,25 @@ export function readProject(folders) {
         }
 
         // Docs and the files they mention.
-        const mentionable = files.filter(f => CODE.has(f.ext) || f.ext === '.html').map(f => ({ f, kind: CODE.has(f.ext) ? 'module' : 'screen', base: path.basename(f.rel) }));
+        // Each name's pattern is made once, and a doc is read line by line only for names it contains at all
+        // (14 Dec: a prototype with 1,500 files and 120 docs took 27 s with a new pattern per line; now under a second).
+        const mentionable = files.filter(f => CODE.has(f.ext) || f.ext === '.html').map(f => {
+            const base = path.basename(f.rel);
+            return { f, kind: CODE.has(f.ext) ? 'module' : 'screen', base, re: new RegExp(`(^|[^\\w.-])${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\w-])`) };
+        });
         for (const f of files.filter(f => f.ext === '.md')) {
             const lines = read.get(f.rel); if (!lines) continue;
             const m = readMd(lines);
             entities.push({ kind: 'doc', key: key(f.rel), name: m.title || path.basename(f.rel), summary: trim(m.heads.join(' · '), 400) });
             relations.push({ from: { kind: 'doc', key: key(f.rel) }, to: projectRef, kind: 'part_of', evidence: [{ kind: 'file', ref: ref(f.rel) }] });
+            const whole = lines.join('\n');
             for (const t of mentionable) {
+                if (!whole.includes(t.base)) continue;
                 const hits = [];
-                lines.forEach((line, i) => { if (hits.length < 3 && (line.includes(t.f.rel) || new RegExp(`(^|[^\\w.-])${t.base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\w-])`).test(line))) hits.push({ line: i + 1, quote: line }); });
+                lines.forEach((line, i) => { if (hits.length < 3 && (line.includes(t.f.rel) || t.re.test(line))) hits.push({ line: i + 1, quote: line }); });
                 if (hits.length) relations.push({ from: { kind: 'doc', key: key(f.rel) }, to: { kind: t.kind, key: key(t.f.rel) }, kind: 'describes', evidence: hits.map(h => ({ kind: 'file', ref: ref(f.rel, h.line), quote: trim(h.quote, 200) })) });
             }
         }
     }
-    return { entities, relations };
+    return { entities, relations, chunks };
 }

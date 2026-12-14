@@ -962,3 +962,7 @@ kbd { font: 12px/1 var(--font); color: var(--muted); padding: 4px 6px; border-ra
 .proposal-tests li > span:first-child { flex: 1; min-width: 220px; }
 .proposal-actions { margin-top: 14px; }
 .proposal-actions select { height: 40px; border: 0; border-radius: 12px; padding: 0 10px; font: inherit; color: var(--text); background: var(--field); }
+/* Settings → Morning Pull → First unlock of the day (app/MorningSettings.tsx) */
+.mp-unlock { margin-top: 22px; }
+.mp-unlock h4 { margin: 0 0 4px; font-size: 15px; }
+.mp-preview { white-space: pre-wrap; font: 13px/1.5 inherit; font-family: inherit; margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--soft, #8881); max-width: 520px; }

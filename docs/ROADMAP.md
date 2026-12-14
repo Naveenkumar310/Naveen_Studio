@@ -1,5 +1,17 @@
 # Naveen Studio implementation roadmap
 
+## Living Studio · 13 Dec 2026
+
+- [x] Living Studio Home with time-aware reports, workspace task insights and a KAIRO shortcut.
+- [x] First-unlock iMessage summary (Settings → Morning Pull; off until switched on), with a link that opens the report (14 Dec).
+- [x] Studio Agent answers from linked folders' files with file and line (folder text search, migration 10; 14 Dec).
+
+## KAIRO skills · 13 Dec 2026
+
+- [x] Local skill shortcuts and push-to-talk with on-device English recognition where supported.
+- [x] Talk to KAIRO in any browser, the phone included: Whisper base.en on the Mac (14 Dec).
+- [ ] The owner tries Talk to KAIRO with the real microphone, on the Mac and the phone. Hands-free wake detection remains unimplemented.
+
 ## Intelligence first (from 7 Dec 2026)
 
 The owner changed direction: Naveen Studio becomes the knowledge and learning engine behind the agents; UI work waits. Audit and full roadmap: `docs/AUDIT_2026-12-07_INTELLIGENCE.md`.
@@ -77,7 +89,7 @@ The master plan turns Naveen Studio into a local personal AI system. Read `docs/
 - **Accept when:** Naveen Studio works with BuildLadder missing. Imported text is never run or shown as HTML. Review intervals advance correctly.
 
 ### Phase 9 — Hardening (ongoing)
-- [x] Content-Security-Policy on the app page (only its own scripts, styles, fonts, pictures and data; the one inline theme script by its hash; no frames of the app; `object-src 'none'`), plus `X-Frame-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, `Permissions-Policy` (camera, microphone, location off); API answers `no-store` and `nosniff`.
+- [x] Content-Security-Policy on the app page (only its own scripts, styles, fonts, pictures and data; the one inline theme script by its hash; no frames of the app; `object-src 'none'`), plus `X-Frame-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, `Permissions-Policy` (camera and location off, microphone restricted to local Studio); API answers `no-store` and `nosniff`.
 - [x] Keyboard and screen-reader check (`tests/browser/a11y.spec.ts`): on 13 pages and a project page every control has a name, every field a label, every picture alt text, no positive tabindex; focus is visible; Spaces opens with Enter, closes with Escape and gives focus back. Nothing needed fixing.
 - [x] Race-free reads (`server/safefs.js`): skill files, Claude notes and flowcharts are read from the file that was checked (opened without following a link, same device and inode, size checked on the open file).
 - [x] Budgets: scripts ≤ 220 KB and styles ≤ 45 KB gzipped, Latin font ≤ 1.5 MB (`tests/budgets.test.js`); Home's headline ≤ 1 s from the built app (measured 322 ms). On a copy of the owner's data: page data 3–4 ms / 26–32 KB, All Projects 5 ms / 82 KB, Skills 44 ms / 255 KB (reads folders), everything else under 12 ms.

@@ -26,9 +26,12 @@ import { intelligence, ollama, governor, machineState } from './intelligence.js'
 import { eventLog } from './events.js';
 import { sourcesManagement } from './sources.js';
 import { voiceStudio } from './voice.js';
+import { hearingStudio } from './hearing.js';
 import { coreService } from './mac.js';
 import { knowledgeStore } from './knowledge.js';
 import { readProject } from './indexer.js';
+import { folderSearch } from './foldertext.js';
+import { unlockSummary } from './unlock-summary.js';
 import { learningRules } from './learning.js';
 import { contextBuilder } from './context.js';
 import { dailyCards } from './daily.js';
@@ -44,7 +47,7 @@ function reportKey(file) {
     return key;
 }
 
-export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, claudeDir = process.env.STUDIO_CLAUDE_DIR || path.join(os.homedir(), '.claude'), pin = true, morningAgent, morningActions, home = os.homedir(), service, exit, llm: llmOverride, allow: allowOverride, machine = machineState, voiceEngine }) {
+export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, claudeDir = process.env.STUDIO_CLAUDE_DIR || path.join(os.homedir(), '.claude'), pin = true, morningAgent, morningActions, home = os.homedir(), service, exit, llm: llmOverride, allow: allowOverride, machine = machineState, voiceEngine, hearingEngine }) {
     const codeRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     for (const dir of ['system/configurations', 'system/inbox', 'system/outbox', 'backups', 'workspaces']) {
         fs.mkdirSync(path.join(root, dir), { recursive: true });
@@ -85,21 +88,30 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     // further down; these are only read when the sentence is asked for).
     const ai = intelligence({ db, store, memories, events, llm, allow, settingsFile: path.join(root, 'system/configurations/ai.json'),
         health: w => drawer.summaries(w),
-        waiting: w => ({ approvals: asks.list(w), morning: morning.summary().pending, proposals: proposals.summary(w).open }) });
+        waiting: w => ({ approvals: asks.list(w), morning: morning.summary().pending, proposals: proposals.summary(w).open }),
+        searchNotes: (w, q, o) => drawer.searchNotes(w, q, o), folders: (w, tokens) => folderText.search(w, tokens) });
     // Phase 6a: KAIRO, ATLAS and LYRA speak with Kokoro, made on this Mac (server/voice.js, docs/VOICE_PLAN.md).
     const voice = voiceStudio({ root, events, machine, audit, engine: voiceEngine });
+    // Talk to KAIRO: Whisper base.en writes the words of a short recording on this Mac (server/hearing.js).
+    const hearing = hearingStudio({ root, events, machine, audit, engine: hearingEngine });
     // Phase 7: skill changes proposed from repeated corrections; installed only into personal skills folders (server/proposals.js).
     const proposals = proposalStore({ db, claudeDirs, root, audit });
     // Intelligence plan M1: the project map with evidence, learnings with scope, checkpoints, grants, and the context a
     // connected agent session gets (server/knowledge.js, indexer.js, learning.js, context.js).
     const knowledge = knowledgeStore({ db });
+    // Studio Agent's answers from the linked folders' own files (server/foldertext.js), filled by the Project map job.
+    const folderText = folderSearch({ db });
+    // The first unlock of the day texts you a short summary (server/unlock-summary.js); off until you switch it on.
+    const firstUnlock = unlockSummary({ root, db, facts: w => ai.facts(w), audit, events, origin: () => remote() });
     const learning = learningRules({ db, memories, knowledge, events });
     const context = contextBuilder({ db, root, knowledge, learning, memories, events, codeRoot });
     /** Reads one project's linked folders (read-only) into the map; only for a workspace some profile was given. */
     const indexProject = (workspace, project) => {
         const folders = db.prepare('SELECT path, name FROM repo_links WHERE workspace=? AND project=?').all(workspace, project).filter(f => fs.existsSync(f.path));
         if (!folders.length) return { entities: 0, relations: 0, removed: 0 };
-        return knowledge.replaceCodeFacts(workspace, project, readProject(folders));
+        const read = readProject(folders);
+        const facts = knowledge.replaceCodeFacts(workspace, project, read);
+        return { ...facts, parts: folderText.replace(workspace, project, read.chunks) };
     };
     /** A report is stored by drawer.js; a report that reached a project is also an event. */
     const fileReport = (result, workspace = undefined) => {
@@ -226,7 +238,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.get('/api/health', (req, res) => res.json({ ok: true }));
     app.get('/api/lock', (req, res) => res.json(lock.status(req)));
     app.post('/api/lock/setup', (req, res) => { sessionCookie(res, lock.cookie(lock.setup(req.body?.pin))); res.json({ ok: true }); });
-    app.post('/api/lock/unlock', (req, res) => { sessionCookie(res, lock.cookie(lock.unlock(req.body?.pin))); res.json({ ok: true }); });
+    app.post('/api/lock/unlock', (req, res) => { sessionCookie(res, lock.cookie(lock.unlock(req.body?.pin))); res.json({ ok: true }); firstUnlock.onUnlock(); });
     app.post('/api/lock/lock', (req, res) => { lock.lock(req); sessionCookie(res, lock.clearCookie); res.json({ ok: true }); });
     // Flowcharts from linked folders (server/flowcharts.js). The signed link replaces the session here, because
     // the sandboxed page that loads them has no cookies; the sandbox policy keeps it away from the API.
@@ -408,7 +420,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
             const { workspace, project } = input || {};
             if (!workspace || !project || !db.prepare("SELECT 1 FROM grants WHERE workspace=? AND capability='context' AND revoked_at=''").get(workspace)) return { summary: 'Nothing to read' };
             const r = indexProject(workspace, project);
-            return { summary: `${r.entities} parts, ${r.relations} links${r.removed ? `, ${r.removed} gone` : ''}` };
+            return { summary: `${r.entities} parts, ${r.relations} links${r.removed ? `, ${r.removed} gone` : ''}${r.parts ? `, ${r.parts} text parts` : ''}` };
         },
     });
     engine.recover();
@@ -478,6 +490,8 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.post('/api/morning/check', (req, res) => res.json(morning.startCheck()));
     app.post('/api/morning/folders/:id/:action', async (req, res, next) => { try { res.json(await morning.act(req.params.id, req.params.action)); } catch (e) { next(e); } });
     app.post('/api/morning/settings', async (req, res, next) => { try { res.json(await morning.update(req.body || {})); } catch (e) { next(e); } });
+    app.get('/api/unlock-summary', (req, res) => res.json({ ...firstUnlock.status(), preview: firstUnlock.text() }));
+    app.post('/api/unlock-summary', (req, res, next) => { try { res.json(firstUnlock.update(req.body || {})); } catch (e) { next(e); } });
     app.post('/api/morning/test', async (req, res, next) => { try { res.json(await morning.test()); } catch (e) { next(e); } });
     // Claude's memory notes, read-only.
     app.get('/api/memory', (req, res) => res.json(memory.list()));
@@ -579,12 +593,17 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.post('/api/ai', (req, res, next) => { try { store.workspace(String(req.body?.workspace || '')); ai.setEnabled(req.body.workspace, req.body?.enabled === true); audit('you', req.body?.enabled === true ? 'turned the local model on' : 'turned the local model off', req.body.workspace); res.json({ ok: true }); } catch (e) { next(e); } });
     app.post('/api/ai/unload', async (req, res) => res.json({ ok: await llm.unload() }));
     // Voices: status and settings; the model is downloaded or removed only from the Mac itself; sentences are made in order.
-    app.get('/api/voice', async (req, res) => res.json({ ...voice.status(), machine: await machine() }));
+    app.get('/api/voice', async (req, res) => res.json({ ...voice.status(), hearing: hearing.status(), machine: await machine() }));
     app.post('/api/voice', (req, res, next) => { try { audit('you', 'changed voice settings'); res.json(voice.update(req.body || {})); } catch (e) { next(e); } });
     app.post('/api/voice/model', localOnly, (req, res) => res.json(voice.startDownload()));
     app.delete('/api/voice/model', localOnly, (req, res, next) => { try { res.json(voice.removeModel()); } catch (e) { next(e); } });
     app.post('/api/voice/unload', (req, res) => res.json({ ok: voice.unload() }));
     app.post('/api/w/:w/voice/say', (req, res, next) => { try { res.json(voice.say(req.params.w, req.body || {})); } catch (e) { next(e); } });
+    app.get('/api/hearing', (req, res) => res.json(hearing.status()));
+    app.post('/api/hearing/model', localOnly, (req, res) => res.json(hearing.startDownload()));
+    app.delete('/api/hearing/model', localOnly, (req, res, next) => { try { res.json(hearing.removeModel()); } catch (e) { next(e); } });
+    // The recording itself: raw 16 kHz mono Float32 samples, at most 20 seconds; the sound is not kept.
+    app.post('/api/w/:w/voice/hear', express.raw({ type: 'application/octet-stream', limit: '1400kb' }), async (req, res, next) => { try { res.json(await hearing.hear(req.params.w, req.body)); } catch (e) { next(e); } });
     app.post('/api/w/:w/voice/stop', (req, res) => res.json(voice.stop(req.params.w, Array.isArray(req.body?.ids) ? req.body.ids.slice(0, 200).map(String) : [])));
     app.get('/api/w/:w/voice/audio/:id', async (req, res, next) => { try { res.type('audio/wav').sendFile(await voice.audio(req.params.w, req.params.id)); } catch (e) { next(e); } });
     app.get('/api/backups', (req, res) => res.json({ backups: listBackups(root), canRestore: core.managed, last: lastRestore(root) }));
@@ -683,12 +702,13 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.get('*', (req, res) => {
         const index = path.join(dist, 'index.html');
         if (!fs.existsSync(index)) return res.status(503).type('text').send('Naveen Studio has not been built yet. Run "npm run build", or use Start Naveen Studio.command.');
-        res.set({ 'Cache-Control': 'no-cache', 'Content-Security-Policy': pagePolicy(index), 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' }).sendFile(index);
+        res.set({ 'Cache-Control': 'no-cache', 'Content-Security-Policy': pagePolicy(index), 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(self), geolocation=()' }).sendFile(index);
     });
     app.use((err, req, res, next) => res.status(err.status || 400).json({ error: err.message, ...(err.wait !== undefined ? { wait: err.wait } : {}), ...(err.locked ? { locked: true } : {}) }));
 
     function stop() {
         voice.close();
+        hearing.close();
         clearInterval(timer);
         clearInterval(engineTimer);
         engine.stop();

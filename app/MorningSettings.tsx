@@ -58,5 +58,29 @@ export function MorningSettings({ notify }: { notify: (s: string) => void }) {
         {error && <p className="form-error" role="alert">{error}</p>}
         <p className="muted">{m.lastRunDay === m.day ? 'Today’s check has run.' : s.enabled ? `Next check at ${fmt(s.time)}.` : 'Off — no morning check.'}
             {m.lastSend && <> Last {m.lastSend.kind === 'test' ? 'test ' : ''}text {ago(m.lastSend.at)}: {m.lastSend.ok ? 'sent' : <span className="warn">failed — {m.lastSend.error}</span>}.</>}</p>
+        <FirstUnlock phone={s.phone} notify={notify} />
     </section>;
+}
+
+type Unlock = { enabled: boolean; phone: boolean; sentToday: boolean; last: { at: string; ok: boolean; error?: string } | null; preview: string };
+/** The first unlock of the day texts a short summary (server/unlock-summary.js), with a link to the full report. */
+function FirstUnlock({ phone, notify }: { phone: string; notify: (s: string) => void }) {
+    const [u, setU] = useState<Unlock | null>(null);
+    const [error, setError] = useState('');
+    useEffect(() => { api('/unlock-summary').then(setU).catch(e => setError(message(e))); }, [phone]);
+    if (!u) return error ? <p className="form-error">{error}</p> : null;
+    const set = async (enabled: boolean) => {
+        setError('');
+        try { await api('/unlock-summary', { enabled }); setU(await api('/unlock-summary')); notify(enabled ? 'The first unlock of each day will text you a summary.' : 'First-unlock text is off.'); }
+        catch (e) { setError(message(e)); }
+    };
+    return <div className="mp-unlock" id="first-unlock">
+        <h4>First unlock of the day</h4>
+        <p className="muted">When your PIN opens Naveen Studio for the first time each day, on the Mac or the phone, the Mac texts you a short summary for each workspace, with a link to the full report. Like the morning text, it has no project or task names.</p>
+        <div className="button-row"><label className="switch"><input type="checkbox" checked={u.enabled} disabled={!u.phone && !u.enabled} onChange={e => set(e.target.checked)} /><span />{u.enabled ? 'On' : 'Off'}</label></div>
+        {!u.phone && <p className="muted fine">Add your number above first.</p>}
+        <pre className="mp-preview" aria-label="What the text says today">{u.preview}</pre>
+        {u.last && <p className="muted fine">Last text {ago(u.last.at)}: {u.last.ok ? 'sent' : <span className="warn">not sent — {u.last.error}</span>}.{u.sentToday ? ' Today’s is sent.' : ''}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+    </div>;
 }

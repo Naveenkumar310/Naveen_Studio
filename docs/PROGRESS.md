@@ -1,5 +1,13 @@
 # Progress — 2026-11-26
 
+## Living Studio · 13 Dec 2026
+
+Implemented the three Home editions using workspace state and dated project reports. The browser tests cover each edition, open task counts, evidence, KAIRO navigation and phone and desktop widths. No new scheduled job or external delivery was enabled.
+
+## KAIRO skills · 13 Dec 2026
+
+Six local skills are available from AI Agents and Skills. A browser test uses simulated recognition and voice responses. Physical microphone and speaker testing remains open.
+
 ## 2026-12-08 — Intelligence first: M1 built (waiting for the owner's grant)
 
 Knowledge tables (migration 8), indexer, learning rules, session-start context, agent command, grant switch in Settings. On a copy of the owner's data with the real prototype folders (read-only): map 100 parts / 567 links in 237 ms; context 3,387 characters built in 2 ms (13 ms round trip), the session's own folder first. Hook at session start may take up to 3 s (others 1.5 s) so the context survives a slow start. 158 unit tests pass, three runs in a row. Deviation from the plan: no MCP server or plugin yet; context comes through the proven shared-file hook and reporting back through a command, because where each profile reads its MCP list on this Mac is not yet known.

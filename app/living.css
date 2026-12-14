@@ -1,0 +1,51 @@
+.lh-hero,.lh-panels { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); align-items:center; gap:36px; margin-bottom:36px; }
+.lh-hero .h-statement { font-size:clamp(40px,4.2vw,62px); line-height:1.045; letter-spacing:-.038em; margin:20px 0 18px; overflow-wrap:anywhere; }
+.lh-hero .l1 { color:#ffffffbf }
+.lh-hero .h-voice { margin-top:16px; align-items:center }
+.lh-hero .g-tag,.lh-hero .h-read { background:#0a226359; color:white; }
+.lh-hero .h-read.lh-primary { background:white; color:#0a1732 }
+[data-theme=dark] .lh-hero .h-src { color:#ffffffdf }
+[data-theme=light] .lh-hero .h-src { color:#102654; background:#ffffffd9 }
+.lh-orb { position:relative; width:100%; max-width:395px; justify-self:center; aspect-ratio:1.15; display:grid; place-items:center; isolation:isolate; color:white; background:none; border:0; padding:0; cursor:pointer; transition:transform .23s }
+.lh-orb svg { position:absolute; inset:0; width:100%; height:100%; z-index:-1; filter:drop-shadow(0 18px 24px #03135252) }
+.lh-orb span { display:grid; text-align:center; gap:7px; font-size:11px; text-transform:uppercase; letter-spacing:1.8px }
+.lh-orb strong { font-size:44px; font-weight:470; letter-spacing:-2px; line-height:1.1 }
+.lh-panels { grid-template-columns:minmax(0,1.18fr) minmax(0,1fr); gap:20px; align-items:stretch; margin-bottom:14px }
+.lh-panel { border:0; padding:26px; border-radius:28px; background:#151517; color:white; overflow-wrap:anywhere; --lh-sub:#b6b6be; --lh-link:#a4c4ff; --lh-fill:#ffffff16; }
+[data-theme=light] .lh-panel { background:#fffffff7; color:#0b1a3a; --lh-sub:#53637e; --lh-link:#2459e8; --lh-fill:#0b1a3a12; box-shadow:var(--s-lift) }
+.lh-panel h2 { margin:0; font-size:22px; font-weight:560; line-height:1.18; letter-spacing:-.6px }
+.lh-panel h3 { margin:24px 0 8px; font-size:18px }
+.lh-label { font-size:11px; text-transform:uppercase; font-weight:650; letter-spacing:1.45px; color:var(--lh-link) }
+.lh-panel .lh-label + h2 { font-size:26px; font-weight:480; margin:17px 0 12px; text-wrap:balance }
+.lh-panel p,.lh-panel small { display:block; font-size:15px; line-height:1.45; color:var(--lh-sub); margin:10px 0 0 }
+.lh-panel small { font-size:14px; margin:3px 0 0 }
+.lh-panel button { border:0; font:inherit; color:inherit; background:transparent; cursor:pointer; padding:0; text-align:left }
+.lh-panel .lh-item { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:15px 0; width:100%; font-weight:540; border-bottom:1px solid var(--lh-fill) }
+.lh-item span { min-width:0 }
+.lh-item svg { flex:none; color:var(--lh-link) }
+.lh-panel .lh-item:last-child { border:0; padding-bottom:0 }
+.lh-panel progress { display:block; width:100%; height:8px; margin:24px 0 0; border:0; border-radius:10px; overflow:hidden; accent-color:#3978ff; background:var(--lh-fill) }
+.lh-panel progress::-webkit-progress-bar { background:transparent }
+.lh-panel progress::-webkit-progress-value { background:#3978ff; border-radius:10px }
+.lh-panel .lh-proof { display:inline-flex; align-items:center; gap:5px; margin-top:16px; font-size:15px; font-weight:550; color:var(--lh-link) }
+.lh-dialog { margin:auto; width:min(520px,92vw); max-height:80svh; overflow:auto; overscroll-behavior:contain }
+.lh-dialog::backdrop { background:#0008; backdrop-filter:blur(10px) }
+.lh-panel .lh-close { float:right; border-radius:50%; width:38px; height:38px; display:grid; place-items:center; background:var(--lh-fill) }
+body:has(.lh-dialog[open]) { overflow:hidden }
+.h-home:has(.lh-hero) .h-light { height:820px }
+.h-home:has(.lh-hero) .b2 { opacity:.48 }
+[data-theme=light] .h-home:has(.lh-hero) .h-right .h-cap,[data-theme=light] .h-home:has(.lh-hero) .h-right .h-link {color:var(--s-ink)}
+@media(hover:hover){ .lh-orb:hover { transform:scale(1.035) } .lh-item:hover,.lh-proof:hover { color:var(--lh-link); text-decoration:underline } }
+@media(max-width:740px){
+    .lh-hero,.lh-panels { grid-template-columns:minmax(0,1fr); gap:14px; margin-bottom:14px }
+    .lh-hero .h-statement { font-size:clamp(31px,8.6vw,42px); margin:14px 0 }
+    .lh-orb { width:min(200px,100%) }
+    .lh-orb strong { font-size:28px }
+    .lh-orb span { font-size:9px }
+    .lh-panel { padding:20px }
+    .lh-panel .lh-label + h2 { font-size:23px }
+    .lh-hero .h-read { padding:0 12px; font-size:13px }
+}
+@media(prefers-reduced-motion:reduce){.lh-orb{transition:none;transform:none}}
+.lh-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px }
+.lh-head .lh-proof { margin:0 }

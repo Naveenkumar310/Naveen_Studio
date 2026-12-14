@@ -66,6 +66,7 @@ export type MorningCommit = { sha: string; author: string; self: boolean; when: 
 export type MorningHint = { kind: string; text: string; cmd: string };
 export type MorningBranch = { name: string; author: string; when: string; kind: 'new' | 'moved' | 'recent'; newCommits?: number | null };
 export type MorningFolder = {
+    project?: string;
     id: string; path: string; folder: string; projectName: string; workspaceName: string; color: string; repoKey?: string;
     status: 'ok' | 'missing' | 'not-git' | 'no-remote' | 'no-access' | 'offline' | 'slow' | 'fetch-failed'; error?: string;
     branch?: string; upstream?: string; remoteUrl?: string; upstreamHead?: string; ahead?: number; behind?: number;

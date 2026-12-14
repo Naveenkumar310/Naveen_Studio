@@ -1,5 +1,23 @@
 # Changelog
 
+## Talk to KAIRO anywhere, answers from your folders, first-unlock text · 14 Dec 2026
+
+**Talk to KAIRO in any browser, the phone too.** Tap Talk to KAIRO and ask out loud. Whisper base.en (MIT) writes your words on the Mac, and the sound is never saved. Download it once in Settings → Voices → Listening (80 MB). Browsers that recognise speech on the device still can.
+
+**Studio Agent answers from your linked folders.** In a workspace you shared with a profile, the Project map also indexes the words in each linked folder. It skips built and minified code and keeps no copy of the text. Answers quote the file as it is now and name the file and line, for example `server/lock.js:61`. The Project map is about ten times faster for projects with many docs.
+
+**First unlock of the day.** Settings → Morning Pull → First unlock of the day. When it is on, the first PIN unlock each day texts you counts for each workspace and a link that opens the full report. Like the morning text, it has no project names. It is off until you switch it on.
+
+**Home.** The insight wording is clearer. The report card says when reports came in without a summary. The orb is smaller on phones.
+
+## Living Studio · 13 Dec 2026
+
+Home now changes from Morning report to Afternoon update to Day in review. The KAIRO orb shows open tasks. See evidence lists the tasks behind the current insight. The daily summary includes project dates, reports and recorded Git changes.
+
+## KAIRO skills · 13 Dec 2026
+
+Open AI Agents or Skills to run Morning brief, Due today, Overdue tasks, In progress, Project deadlines or Git changes. Tap Talk to KAIRO on a supported local browser or type “KAIRO, what is due today?” to request a voice reply. Enable voices in Settings first.
+
 ## Unreleased — Intelligence first, M1: a session never starts from zero (2026-12-08, branch `studio-os`)
 
 **Agents get the project at the start.** In a connected Claude Code profile that you gave a workspace (Settings → Claude Code and Codex → Share this workspace), every new session starts with Naveen Studio's context for the project it runs in: where the last session stopped, the rules you taught for this project (each with its scope: a device, a screen, for now), the project's key notes and main parts, teammates' recent commits and open tasks. Built by code in a few milliseconds, at most 6,000 characters, from that workspace only.

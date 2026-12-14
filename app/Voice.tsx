@@ -13,6 +13,7 @@ export type VoiceStatus = {
     enabled: boolean; autoRead: boolean; loaded: boolean; licence: string;
     model: { state: 'missing' | 'downloading' | 'ready'; loaded?: number; total: number; error?: string };
     people: Person[]; voices: VoiceInfo[];
+    hearing?: { model: { state: 'missing' | 'downloading' | 'ready'; loaded?: number; total: number; error?: string }; loaded: boolean; maxSeconds: number; licence: string };
     machine?: { pressure: string; onBattery: boolean; battery: number };
 };
 type Source = { kind: string };
@@ -56,6 +57,7 @@ function audio() {
     if (ctx.state === 'suspended') void ctx.resume();
     return ctx;
 }
+export function prepareVoice() { audio(); }
 export function stopVoice() {
     token++;
     try { source?.stop(); } catch { /* already ended */ }
@@ -184,13 +186,28 @@ const SAMPLE: Record<Who, string> = {
     lyra: 'I found three references in your Library for the new home screen.',
 };
 const mb = (n: number) => `${Math.round(n / 1e6)} MB`;
+/** Talk to KAIRO: the speech recognition model (server/hearing.js), downloaded once on the Mac. */
+function Listening({ h, notify }: { h: NonNullable<VoiceStatus['hearing']>; notify: (s: string) => void }) {
+    const m = h.model, pct = Math.round((m.loaded || 0) / m.total * 100);
+    const run = async (method: string, done: string) => { try { await api('/hearing/model', {}, method); await refreshVoice(); if (done) notify(done); } catch (e) { notify(message(e)); } };
+    return <div className="v-listening" id="listening-settings"><h4>Listening</h4>
+        <p className="fine">Tap Talk to KAIRO and ask out loud, on the Mac or the phone. Whisper, a free speech model, writes your words on this Mac; the sound is never saved and never leaves the Mac. English only.</p>
+        {m.state === 'missing' && <><p className="fine">{m.error ? `The download did not finish: ${m.error}` : `Not downloaded yet: ${mb(m.total)}, from Hugging Face, one time.`}</p>
+            <div className="button-row"><button className="button dark" onClick={() => run('POST', '')}>Download listening ({mb(m.total)})</button></div></>}
+        {m.state === 'downloading' && <div className="v-progress" role="progressbar" aria-label="Downloading the speech model" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+            <span className="fine">Downloading… {pct}% of {mb(m.total)}</span><i style={{ width: `${pct}%` }} /></div>}
+        {m.state === 'ready' && <><p className="fine">Ready. {h.loaded ? 'Loaded now; it is let go 2 minutes after the last question.' : 'It loads only while you talk.'} Up to {h.maxSeconds} seconds at a time.</p>
+            <div className="button-row"><button className="button" onClick={() => { if (confirm('Remove the speech model from this Mac? You can download it again later.')) void run('DELETE', 'The speech model was removed.'); }}>Remove the speech model</button></div></>}
+    </div>;
+}
 export function VoicesSettings({ workspace, notify }: { workspace: string; notify: (s: string) => void }) {
     const s = useVoiceStatus();
+    const fetching = s?.model.state === 'downloading' || s?.hearing?.model.state === 'downloading';
     useEffect(() => {
-        if (s?.model.state !== 'downloading') return;
+        if (!fetching) return;
         const t = setInterval(() => void refreshVoice(), 1000);
         return () => clearInterval(t);
-    }, [s?.model.state]);
+    }, [fetching]);
     if (!s) return null;
     const set = async (body: object, done?: string) => { try { await api('/voice', body); await refreshVoice(); if (done) notify(done); } catch (e) { notify(message(e)); } };
     const m = s.model;
@@ -220,6 +237,7 @@ export function VoicesSettings({ workspace, notify }: { workspace: string; notif
             {s.loaded && <button className="button" onClick={async () => { await api('/voice/unload', {}); await refreshVoice(); notify('Let go of the voice model.'); }}>Let go now</button>}
             <button className="button" onClick={async () => { if (!confirm('Remove the voice model from this Mac? You can download it again later.')) return; try { stopVoice(); await api('/voice/model', {}, 'DELETE'); await refreshVoice(); notify('The voice model was removed.'); } catch (e) { notify(message(e)); } }}>Remove the voice model</button>
         </div>}
-        <p className="fine">Voices: {s.licence}. Grades are Kokoro’s own, from A (best) to F.</p>
+        {s.hearing && <Listening h={s.hearing} notify={notify} />}
+        <p className="fine">Voices: {s.licence}. Grades are Kokoro’s own, from A (best) to F.{s.hearing ? ` Listening: ${s.hearing.licence}.` : ''}</p>
     </section>;
 }

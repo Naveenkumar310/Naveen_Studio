@@ -77,3 +77,9 @@
   .v-orb .v-wave i { animation: none !important; }
   .v-orb, .v-listen-wrap .v-listen { transition: none; }
 }
+/* Talk to KAIRO (app/Kairo.tsx, app/Hear.ts) and Settings → Voices → Listening */
+.k-talk { display:flex; gap:8px; flex-wrap:wrap; align-items:center }
+.k-talk .button.on { transition:box-shadow .08s linear }
+.v-listening { margin-top:22px }
+.v-listening h4 { margin:0 0 4px; font-size:15px }
+@media(prefers-reduced-motion:reduce){ .k-talk .button.on { transition:none } }

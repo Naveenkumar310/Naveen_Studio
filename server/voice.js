@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { idleWorker, pinnedModel } from './models.js';
 
 // Voices (docs/VOICE_PLAN.md, Phase 6a): KAIRO, ATLAS and LYRA speak with Kokoro-82M (Apache 2.0), made on this Mac by
 // a short-lived child process, so the page security rules stay unchanged and a phone only plays the sound. Rules:
@@ -105,39 +105,16 @@ export function wav(pcm, rate) {
 
 /** The real engine: a child process that loads Kokoro to speak and is ended when idle, which frees all its memory. */
 export function workerEngine({ modelDir, idleMs = 120000 }) {
-    let child = null, idle = null, seq = 0;
-    const waiting = new Map();
-    const script = fileURLToPath(new URL('./voice-worker.js', import.meta.url));
-    function start() {
-        child = fork(script, [], { serialization: 'advanced', stdio: ['ignore', 'ignore', 'pipe', 'ipc'], env: { ...process.env, STUDIO_VOICE_MODELS: modelDir, STUDIO_VOICE_MODEL_ID: MODEL.id } });
-        let err = '';
-        child.stderr.on('data', d => { err = (err + d).slice(-2000); });
-        child.on('message', m => { const w = waiting.get(m.id); if (!w) return; waiting.delete(m.id); m.type === 'done' ? w.res({ pcm: m.pcm, rate: m.rate }) : w.rej(fail(m.message || 'The voice could not be made', 500)); });
-        const me = child;
-        child.on('exit', code => {
-            if (child === me) child = null;
-            for (const [id, w] of waiting) { waiting.delete(id); w.rej(fail(code ? `The voice process stopped (${(err.trim().split('\n').pop() || code)})` : 'The voice process stopped', 500)); }
-        });
-    }
-    function unload() { clearTimeout(idle); if (!child) return false; child.kill(); child = null; return true; }
-    function arm() { clearTimeout(idle); idle = setTimeout(unload, idleMs); idle.unref?.(); }
+    const worker = idleWorker({ script: fileURLToPath(new URL('./voice-worker.js', import.meta.url)), env: { STUDIO_VOICE_MODELS: modelDir, STUDIO_VOICE_MODEL_ID: MODEL.id }, idleMs, what: 'The voice process' });
     return {
-        generate(text, voice, speed) {
-            clearTimeout(idle);
-            if (!child) start();
-            const id = ++seq;
-            return new Promise((res, rej) => { waiting.set(id, { res, rej }); child.send({ type: 'gen', id, text, voice, speed }); })
-                .finally(() => { if (!waiting.size) arm(); });
-        },
-        unload,
-        loaded: () => !!child,
+        generate: (text, voice, speed) => worker.call({ type: 'gen', text, voice, speed }).then(m => ({ pcm: m.pcm, rate: m.rate })),
+        unload: worker.unload,
+        loaded: worker.loaded,
     };
 }
 
 export function voiceStudio({ root, events, machine, audit = () => { }, engine: engineOverride, fetchImpl = (...a) => fetch(...a), now = () => new Date(), idleMs = 120000, keepDays = 7, spec = MODEL }) {
-    const total = spec.files.reduce((n, f) => n + f.size, 0);
     const modelDir = path.join(root, 'system/models/kokoro');
-    const modelPath = f => path.join(modelDir, spec.id, f.path);
     const cacheRoot = path.join(root, 'system/voice-cache');
     const settingsFile = path.join(root, 'system/configurations/voice.json');
     const engine = engineOverride || workerEngine({ modelDir, idleMs });
@@ -145,56 +122,9 @@ export function voiceStudio({ root, events, machine, audit = () => { }, engine: 
     try { const s = JSON.parse(fs.readFileSync(settingsFile, 'utf8')); settings = { ...settings, ...s, people: { ...(s.people || {}) } }; } catch { }
     const save = () => { fs.mkdirSync(path.dirname(settingsFile), { recursive: true }); fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2)); };
 
-    // ---- the model files ----
-    let download = null; // { loaded, total, error } while downloading or after a failed one
-    const haveModel = () => spec.files.every(f => { try { return fs.statSync(modelPath(f)).size === f.size; } catch { return false; } });
-    function model() {
-        if (download && !download.error) return { state: 'downloading', loaded: download.loaded, total: total };
-        if (haveModel()) return { state: 'ready', total: total };
-        return { state: 'missing', total: total, ...(download?.error ? { error: download.error } : {}) };
-    }
-    async function fetchFile(f) {
-        const url = `https://huggingface.co/${spec.id}/resolve/${spec.revision}/${f.path}`;
-        const r = await fetchImpl(url, { redirect: 'follow' });
-        if (!r.ok || !r.body) throw new Error(`Hugging Face answered ${r.status} for ${f.path}`);
-        const dest = modelPath(f), part = dest + '.part';
-        fs.mkdirSync(path.dirname(dest), { recursive: true });
-        const hash = crypto.createHash('sha256'), out = fs.createWriteStream(part);
-        let size = 0;
-        try {
-            for await (const chunk of r.body) {
-                size += chunk.length; download.loaded += chunk.length;
-                if (size > f.size) throw new Error(`${f.path} is larger than expected`);
-                hash.update(chunk);
-                if (!out.write(chunk)) await new Promise(res => out.once('drain', res));
-            }
-            await new Promise((res, rej) => out.end(e => e ? rej(e) : res()));
-            if (size !== f.size || hash.digest('hex') !== f.sha256) throw new Error(`${f.path} did not match its checksum`);
-            fs.renameSync(part, dest);
-        } catch (e) { out.destroy(); fs.rmSync(part, { force: true }); throw e; }
-    }
-    function startDownload() {
-        if (download && !download.error) return model();
-        if (haveModel()) return model();
-        download = { loaded: 0 };
-        audit('you', 'started downloading the voice model', `${spec.id}@${spec.revision.slice(0, 7)}`);
-        (async () => {
-            for (const f of spec.files) {
-                try { if (fs.statSync(modelPath(f)).size === f.size) { download.loaded += f.size; continue; } } catch { }
-                await fetchFile(f);
-            }
-        })().then(() => { download = null; audit('you', 'downloaded the voice model', spec.id, 'ok'); },
-            e => { download = { loaded: 0, error: e.message }; audit('you', 'downloaded the voice model', spec.id, 'failed: ' + e.message); });
-        return model();
-    }
-    function removeModel() {
-        if (download && !download.error) throw fail('Wait for the download to finish first', 409);
-        engine.unload();
-        fs.rmSync(modelDir, { recursive: true, force: true });
-        download = null;
-        audit('you', 'removed the voice model', spec.id);
-        return model();
-    }
+    // ---- the model files (server/models.js) ----
+    const files = pinnedModel({ spec, dir: modelDir, label: 'voice', audit, fetchImpl, beforeRemove: () => engine.unload() });
+    const model = files.state, startDownload = files.start, removeModel = files.remove;
 
     // ---- who speaks with which voice ----
     function person(who) {
