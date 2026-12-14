@@ -1,5 +1,6 @@
 import './fonts.css';
 import { KairoAsk, KairoSkills } from './Kairo';
+import { CitedAnswer, type Source } from './Cited';
 import { Component, useState, useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -330,12 +331,12 @@ function App() {
         {assistant && <div className="assistant-backdrop" onClick={() => setAssistant(false)}><section className="assistant-sheet" role="dialog" aria-modal="true" aria-label="Studio Agent" onClick={e => e.stopPropagation()}>
             <div className="assistant-title"><h2>Studio Agent</h2><button className="icon" aria-label="Close Studio Agent" onClick={() => setAssistant(false)}><X size={19} /></button></div>
             <p className="muted">Answers from {workspaceName} only. Local skills read Studio records directly. Other questions use the local model.</p>
-            {answer && <div className="answer"><p>{answer.answer}</p><Listen workspace={workspace} who="kairo" sources={answer.sources} getText={() => answer.answer} onSetup={() => { setAssistant(false); openVoices(); }} />{answer.sources.map((s: any) => <button key={s.kind + s.id} onClick={() => {
+            {answer && <CitedAnswer answer={answer} open={(s: Source) => {
                 if (s.kind === 'document') { const d = data.documents.find(x => x.id === s.id); if (d) { openDoc(d); setAssistant(false); } }
                 else if (s.kind === 'memory') { setAssistant(false); go('Memory'); }
                 else if (s.kind === 'studio') { setAssistant(false); go('Today'); }
                 else if (s.project) { setAssistant(false); go('Projects', s.project); }
-            }}><b>{s.n ? `[${s.n}] ` : ''}{s.title}</b><p>{s.excerpt}</p><small>{({ document: 'Your document', memory: 'Kept memory', note: 'Project note', file: 'File in a linked folder', report: 'Report', studio: 'Live from your studio' } as Record<string, string>)[s.kind] || s.kind}{answer.cited?.includes(s.n) ? ' · cited' : ''}</small></button>)}</div>}
+            }}><Listen workspace={workspace} who="kairo" sources={answer.sources} getText={() => answer.answer} onSetup={() => { setAssistant(false); openVoices(); }} /></CitedAnswer>}
             <KairoAsk key={workspace} workspace={workspace} initial={question} show={setAnswer} />
         </section></div>}
     </div>;

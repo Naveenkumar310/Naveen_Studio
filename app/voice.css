@@ -79,7 +79,15 @@
 }
 /* Talk to KAIRO (app/Kairo.tsx, app/Hear.ts) and Settings → Voices → Listening */
 .k-talk { display:flex; gap:8px; flex-wrap:wrap; align-items:center }
-.k-talk .button.on { transition:box-shadow .08s linear }
 .v-listening { margin-top:22px }
 .v-listening h4 { margin:0 0 4px; font-size:15px }
-@media(prefers-reduced-motion:reduce){ .k-talk .button.on { transition:none } }
+/* The wave on the Talk button: bars that follow the real microphone level (app/Kairo.tsx), one blue, flat. */
+.k-talk .button { display:inline-flex; align-items:center; gap:10px }
+.k-talk .button.on { background:#2f6dff; color:#fff }
+[data-theme=light] .k-talk .button.on { background:#2459e8 }
+.k-wave { display:inline-flex; align-items:center; gap:2px; height:22px }
+.k-wave i { display:block; width:3px; height:22px; border-radius:2px; background:currentColor; transform-origin:center; transition:transform .09s linear }
+.k-talk .button:not(.on) .k-wave i { background:#2f6dff }
+[data-theme=light] .k-talk .button:not(.on) .k-wave i { background:#2459e8 }
+.k-wave.still i { opacity:.5 }
+@media(prefers-reduced-motion:reduce){ .k-wave i { transition:none } }

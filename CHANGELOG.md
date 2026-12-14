@@ -8,6 +8,10 @@
 
 **First unlock of the day.** Settings → Morning Pull → First unlock of the day. When it is on, the first PIN unlock each day texts you counts for each workspace and a link that opens the full report. Like the morning text, it has no project names. It is off until you switch it on.
 
+**Evidence one tap away.** Each [1] in a Studio Agent answer is now a small blue chip. Tap it to unfold the exact passage under the sentence, with the file and line, the sentence's words marked, and Open. On Home, See evidence unfolds the tasks behind the insight inside the card.
+
+**A wave while you talk.** The Talk to KAIRO button shows bars that follow your real voice while it listens.
+
 **Home.** The insight wording is clearer. The report card says when reports came in without a summary. The orb is smaller on phones.
 
 ## Living Studio · 13 Dec 2026

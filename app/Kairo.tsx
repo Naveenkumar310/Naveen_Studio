@@ -75,7 +75,9 @@ export function KairoAsk({ workspace, initial, show }: { workspace: string; init
     const [busy, setBusy] = useState(false);
     const [listening, setListening] = useState(false);
     const [writing, setWriting] = useState(false);
-    const [level, setLevel] = useState(0);
+    const [, setLevel] = useState(0);
+    // The last 24 microphone levels, newest on the right: the wave on the Talk button follows the real sound.
+    const levels = useRef<number[]>(Array(24).fill(0));
     const [hint, setHint] = useState('');
     const mic = useRef<Recognition | null>(null);
     const rec = useRef<Recording | null>(null);
@@ -133,7 +135,8 @@ export function KairoAsk({ workspace, initial, show }: { workspace: string; init
     async function listenOnMac() {
         stopVoice(); setHint('');
         if (ready) prepareVoice();
-        const r = record({ onLevel: v => { if (rec.current === r) setLevel(v); } });
+        levels.current = Array(24).fill(0);
+        const r = record({ onLevel: v => { if (rec.current === r) { levels.current = [...levels.current.slice(1), v]; setLevel(v); } } });
         rec.current = r; setListening(true);
         let pcm: Float32Array;
         try { pcm = await r.done; }
@@ -159,8 +162,10 @@ export function KairoAsk({ workspace, initial, show }: { workspace: string; init
     return <form className="ask-form" onSubmit={e => { e.preventDefault(); void ask(question); }}>
         {canTalk ? <div className="k-talk">
                 <button type="button" className={'button' + (listening ? ' on' : '')} disabled={busy || writing} onClick={listening ? () => (rec.current ? rec.current.stop() : cancel()) : talk}
-                    style={listening ? { boxShadow: `0 0 0 ${2 + Math.round(level * 10)}px #3978ff55` } : undefined}>
-                    {writing ? 'Writing it down…' : listening ? 'Listening… tap when done' : 'Talk to KAIRO'}</button>
+                    aria-label={writing ? 'Writing it down' : listening ? 'Listening, tap when done' : 'Talk to KAIRO'}>
+                    {(listening || writing) && <span className={'k-wave' + (writing ? ' still' : '')} aria-hidden="true">
+                        {levels.current.map((v, i) => <i key={i} style={{ transform: `scaleY(${(0.14 + Math.min(1, Math.sqrt(v)) * 0.86).toFixed(3)})` }} />)}</span>}
+                    {writing ? 'Writing it down…' : listening ? 'Done' : 'Talk to KAIRO'}</button>
                 {listening && <button type="button" className="button" onClick={cancel}>Cancel</button>}
             </div>
             : <small>{status?.hearing && status.hearing.model.state !== 'ready' && micAllowed && canRecord()

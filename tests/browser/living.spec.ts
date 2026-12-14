@@ -32,10 +32,12 @@ for (const [hour, title] of [[8, 'Morning report'], [14, 'Afternoon update'], [1
         await expect(report).toContainText('Draft notes');
         await expect(report).not.toContainText('Closed item');
         await page.keyboard.press('Escape');
-        await page.getByText('See evidence',{exact:true}).click();
-        await expect(report).toContainText('Review menu');
-        await expect(report).not.toContainText('Draft notes');
-        await page.getByLabel('Close report').click();
+        await page.getByRole('button',{name:'See evidence'}).click();
+        const proof = page.getByRole('region',{name:'Evidence'});
+        await expect(proof).toContainText('Review menu');
+        await expect(proof).not.toContainText('Draft notes');
+        await page.getByRole('button',{name:'Hide evidence'}).click();
+        await expect(proof).toHaveCount(0);
         await page.locator('.lh-orb').click();
         await expect(page.getByRole('dialog',{name:'Studio Agent'})).toBeVisible();
     });

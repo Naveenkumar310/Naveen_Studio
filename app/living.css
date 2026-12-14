@@ -49,3 +49,27 @@ body:has(.lh-dialog[open]) { overflow:hidden }
 @media(prefers-reduced-motion:reduce){.lh-orb{transition:none;transform:none}}
 .lh-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px }
 .lh-head .lh-proof { margin:0 }
+
+/* Studio Agent: evidence one tap away (app/Cited.tsx). One blue, flat. */
+.answer { --cite:#2f6dff; --cite-soft:#2f6dff24 }
+[data-theme=light] .answer { --cite:#2459e8; --cite-soft:#2459e81a }
+.answer .cited { margin:0; line-height:1.55 }
+.answer .cited > .on,.answer .cite-proof mark { background:var(--cite-soft); border-radius:5px }
+.answer .cite { display:inline-grid; place-items:center; min-width:19px; height:19px; padding:0 5px; margin-left:3px; border-radius:99px; background:var(--cite-soft); color:var(--cite); font:600 11px/1 inherit; vertical-align:2px }
+.answer .cite.on { background:var(--cite); color:#fff }
+.answer .cite-proof { display:grid; gap:6px; padding:14px 16px; border-radius:16px; background:var(--fill); animation:cite-in .2s }
+.answer .cite-proof small { color:var(--cite); font-size:11px; font-weight:650; text-transform:uppercase; letter-spacing:1.2px }
+.answer .cite-proof blockquote { margin:0; font-size:14px; color:var(--muted); max-height:220px; overflow:auto }
+.answer .cite-proof mark { color:var(--text) }
+.answer .cite-open { justify-self:start; display:inline-flex; align-items:center; padding:0; background:none; color:var(--cite); font-weight:560 }
+@keyframes cite-in { from { opacity:0; transform:translateY(-4px) } }
+@media(prefers-reduced-motion:reduce){ .answer .cite-proof,.lh-evidence { animation:none } }
+
+/* Home's insight: the tasks behind the claim unfold in the card (app/LivingHome.tsx). */
+.lh-panel .lh-proof svg { transition:transform .2s }
+.lh-panel .lh-proof.on svg { transform:rotate(90deg) }
+.lh-evidence { margin-top:12px; padding:4px 16px 12px; border-radius:18px; background:var(--lh-fill); animation:cite-in .2s ease-out }
+.lh-evidence > small { margin:10px 0 2px; font-size:12px }
+.lh-evidence .lh-item:last-of-type { border:0 }
+@media(prefers-reduced-motion:reduce){ .lh-panel .lh-proof svg { transition:none } }
+.lh-panels:has(.lh-evidence) { align-items:start }

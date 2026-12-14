@@ -43,6 +43,7 @@ function Orb({ part, count, ask }: Pick<Props, 'part' | 'ask'> & { count: number
 export function LivingHome(p: Props) {
     const { part, data, today, reports, reportDay } = p;
     const [panel, setPanel] = useState<'report' | 'proof' | null>(() => takeReport() ? 'report' : null);
+    const [proof, setProof] = useState(false);
     const dialog = useRef<HTMLDialogElement>(null);
     useEffect(() => { if (panel) dialog.current?.showModal(); }, [panel]);
     const project = (id: string) => data.projects.find(x => x.id === id)?.name;
@@ -113,7 +114,13 @@ export function LivingHome(p: Props) {
                 <b className="lh-label">Something you should know</b>
                 <h2>{explanation}</h2><p>{tip}</p>
                 {!!total && <progress aria-label={state} value={evidence.length} max={total}/>}
-                <button className="lh-proof" onClick={() => setPanel('proof')}>See evidence <ChevronRight size={16}/></button>
+                {!!evidence.length && <button className={'lh-proof' + (proof ? ' on' : '')} aria-expanded={proof} onClick={() => setProof(x => !x)}>
+                    {proof ? 'Hide evidence' : 'See evidence'} <ChevronRight size={16}/></button>}
+                {proof && <div className="lh-evidence" role="region" aria-label="Evidence">
+                    <small>{evidence.length === 1 ? 'The task behind this' : `The ${evidence.length} tasks behind this`} · counted from every task not Done or Complete</small>
+                    {rows(evidence.slice(0, 4))}
+                    {evidence.length > 4 && <button className="lh-proof" onClick={() => setPanel('proof')}>See all {evidence.length} <ChevronRight size={16}/></button>}
+                </div>}
             </section>
         </div>
         {panel && <dialog className="lh-dialog lh-panel" ref={dialog} onClose={() => setPanel(null)} aria-label={panel === 'proof' ? 'Task evidence' : title}>
