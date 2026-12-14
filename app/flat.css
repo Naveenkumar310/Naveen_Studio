@@ -14,21 +14,16 @@ html[data-theme=light] {
 }
 
 /* small things: chips, tags, pills, buttons, round buttons, segmented controls, fields, icon tiles */
-html[data-theme] :is(.chip, .g-chip, .g-tag, .g-fchip, .g-ws-tag, .g-badge, .link-chip, .tree-count, .folder-chips button, .folder-badges .skill-icon,
-    .g-circle, .g-pill-act, .g-key, .g-lockb, .g-seg, .g-views, .g-search, .g-select, .g-track, .g-ws-add, .g-goal, .g-story, .g-info,
-    .g-projects-bar, .h-pill, .button, .segmented, .app-icon, .skill-icon, .fa-sticker, .mem-search, .g-cta) {
+html[data-theme] :is(.chip, .g-chip, .g-tag, .g-fchip, .g-ws-tag, .g-badge, .link-chip, .tree-count, .folder-chips button, .folder-badges .skill-icon, .g-circle, .g-pill-act, .g-key, .g-lockb, .g-seg, .g-views, .g-search, .g-select, .g-track, .g-ws-add, .g-goal, .g-story, .g-info, .g-projects-bar, .h-pill, .button, .segmented, .app-icon, .skill-icon, .fa-sticker, .mem-search, .g-cta) {
     box-shadow: none !important; border-color: transparent !important;
 }
 
 /* surfaces: cards, panels, list cards, screenshots */
-html[data-theme] :is(.card, .feature-card, .g-ptile, .g-ptile-visual, .g-upd, .g-doc-row, .g-fc-card, .g-viewer, .g-panel, .g-mpanel, .g-fpanel, .g-shot,
-    .browser-frame, .project-shot, .inbox-item, .h-rows, .h-cont, .h-show, .h-rp, .memory-row, .job, .job.paused, .memory-row.due) {
+html[data-theme] :is(.card, .feature-card, .g-ptile, .g-ptile-visual, .g-upd, .g-doc-row, .g-fc-card, .g-viewer, .g-panel, .g-mpanel, .g-fpanel, .g-shot, .browser-frame, .project-shot, .inbox-item, .h-rp, .memory-row, .job, .job.paused, .memory-row.due) {
     border-color: transparent !important;
 }
-html[data-theme=dark] :is(.card, .feature-card, .g-ptile, .g-ptile-visual, .g-upd, .g-doc-row, .g-fc-card, .g-viewer, .g-panel, .g-mpanel, .g-fpanel, .g-shot,
-    .browser-frame, .project-shot, .inbox-item, .h-rows, .h-cont, .h-show, .h-rp, .memory-row, .job, .job.paused, .memory-row.due) { box-shadow: none !important; }
-html[data-theme=light] :is(.card, .feature-card, .g-ptile, .g-ptile-visual, .g-upd, .g-doc-row, .g-fc-card, .g-viewer, .g-panel, .g-mpanel, .g-fpanel, .g-shot,
-    .browser-frame, .project-shot, .inbox-item, .h-rows, .h-cont, .h-show, .h-rp, .memory-row, .job, .job.paused, .memory-row.due) { box-shadow: var(--shadow-sm) !important; }
+html[data-theme=dark] :is(.card, .feature-card, .g-ptile, .g-ptile-visual, .g-upd, .g-doc-row, .g-fc-card, .g-viewer, .g-panel, .g-mpanel, .g-fpanel, .g-shot, .browser-frame, .project-shot, .inbox-item, .h-rp, .memory-row, .job, .job.paused, .memory-row.due) { box-shadow: none !important; }
+html[data-theme=light] :is(.card, .feature-card, .g-ptile, .g-ptile-visual, .g-upd, .g-doc-row, .g-fc-card, .g-viewer, .g-panel, .g-mpanel, .g-fpanel, .g-shot, .browser-frame, .project-shot, .inbox-item, .h-rp, .memory-row, .job, .job.paused, .memory-row.due) { box-shadow: var(--shadow-sm) !important; }
 html[data-theme] :is(.feature-visual img, .screen-frame img) { box-shadow: none !important; border: 0 !important; }
 
 /* glass cards and sheets keep their depth, without the edge line */

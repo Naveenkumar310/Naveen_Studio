@@ -266,7 +266,7 @@ export function DayShelf({ workspace, days, now, open, openAll }: { workspace: s
                 return <button type="button" key={d.day} className={'h-fold' + (d.day === today ? ' today' : '')} onClick={() => open(d.day)} aria-label={`${label}: ${d.headline || 'reports'}. Open in Replay`}>
                     <span className="h-fold-bk" aria-hidden="true" />
                     {d.shots.length > 0 && <span className="h-fold-pk" aria-hidden="true">{d.shots.map((s, i) => <img key={s} src={asset(workspace, s)} alt="" loading="lazy" style={{ '--i': i } as CSSProperties} />)}</span>}
-                    <span className="h-fold-fr"><b>{label}</b><small>{d.headline || 'Reports without a summary'}</small></span>
+                    <span className="h-fold-fr"><b>{label}</b><small>{d.headline || (d.reports === 1 ? '1 report' : `${d.reports} reports`)}</small></span>
                 </button>;
             })}
         </div>

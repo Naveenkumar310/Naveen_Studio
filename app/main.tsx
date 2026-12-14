@@ -34,6 +34,7 @@ import './sky.css';
 import './home.css';
 import './flat.css';
 import './living.css';
+import './homea.css';
 import './motion.css';
 
 type Page = 'Today' | 'Replay' | 'Automations' | 'Projects' | 'Morning' | 'Tasks' | 'Library' | 'Skills' | 'Memory' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
@@ -95,7 +96,9 @@ function App() {
     const [assistant, setAssistant] = useState(false);
     const [question, setQuestion] = useState('');
     const [answer, setAnswer] = useState<any>(null);
-    function openKairo(skill: string) { setQuestion(skill); setAnswer(null); setAssistant(true); }
+    // Talk: the ask bar's mic opens KAIRO already listening.
+    const [talkNow, setTalkNow] = useState(false);
+    function openKairo(skill: string, talk = false) { setQuestion(skill); setAnswer(null); setTalkNow(talk); setAssistant(true); }
     const [recent, setRecent] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
     const [offline, setOffline] = useState('');
@@ -264,8 +267,8 @@ function App() {
 
     return <div className="studio">
         <div className="main">
-            <TopBar title={glow ? undefined : selectedDoc && page === 'Library' ? selectedDoc.title : label(page)} back={back} home={() => go('Today')} search={() => setPalette(true)}
-                spaces={() => setSpacesOpen(true)} lock={lockable ? lockNow : undefined} badge={morning.pending + data.inbox.length} overGlow={glow} />
+            {page !== 'Today' && <TopBar title={glow ? undefined : selectedDoc && page === 'Library' ? selectedDoc.title : label(page)} back={back} home={() => go('Today')} search={() => setPalette(true)}
+                spaces={() => setSpacesOpen(true)} lock={lockable ? lockNow : undefined} badge={morning.pending + data.inbox.length} overGlow={glow} />}
             <main key={page} className={'canvas' + (glow ? ' bleed' : '')}>
                 {notice && <div className="notice" role="status"><span>{notice}</span><button className="icon" onClick={() => setNotice('')} aria-label="Dismiss notice"><X size={16} /></button></div>}
                 {offline && !loading && <div className="notice offline" role="status"><span>Lost the connection to Naveen Studio’s local service. Showing the last loaded data and retrying every few seconds.</span><button className="button" onClick={retryNow}>Retry now</button></div>}
@@ -274,7 +277,8 @@ function App() {
                     : <Pending />) : <PageBoundary resetKey={`${workspace}|${page}|${selectedId}|${selectedDoc?.id || ''}`}>
                     {page === 'Morning' && <MorningPage workspace={workspace} openVoices={openVoices} onPending={pending => setMorning(x => ({ ...x, pending }))} openSettings={() => { go('Settings'); setTimeout(() => document.getElementById('morning-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} />}
                     {page === 'Memory' && <MemoriesPage workspace={workspace} workspaceName={workspaceName} start={memoryStart} notify={setNotice} />}
-                    {page === 'Today' && <Home key={workspace} ask={() => openKairo('')} workspace={workspace} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')}
+                    {page === 'Today' && <Home key={workspace} ask={(q, talk) => openKairo(q || '', talk)} openSpaces={() => setSpacesOpen(true)} workspaceName={workspaceName}
+                        newTask={() => data.projects.length ? setForm({ kind: 'task', project: data.projects[0].id }) : setForm({ kind: 'project' })} workspace={workspace} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')}
                         openMorning={() => go('Morning')} openGuide={() => go('Guide')} openReplay={day => { setReplayStart(day); go('Replay'); }} openAutomations={() => go('Automations')} openMemory={() => { setMemoryStart('waiting'); go('Memory'); }} openSkills={() => go('Skills')} openVoices={openVoices} refresh={refresh} />}
                     {page === 'Automations' && <><PageHead title="Automations" description="What Naveen Studio does by itself, and how each run went." /><AutomationsPage notify={setNotice} /></>}
                     {page === 'Replay' && <><PageHead title="Replay" description={`What happened in ${workspaceName}, day by day.`} />
@@ -311,6 +315,7 @@ function App() {
             </main>
         </div>
         {spacesOpen && <SpacesSheet current={page} go={id => go(id as Page)} close={() => setSpacesOpen(false)}
+            search={() => { setSpacesOpen(false); setPalette(true); }} lock={lockable ? lockNow : undefined}
             spaces={SPACES.map(([p, Icon, tier]): Space => ({ id: p, label: label(p), Icon, tier, ...spaceHint(p) }))}
             workspaces={visible} workspace={workspace} changeWorkspace={id => { if (changeWorkspace(id)) setSpacesOpen(false); }} manageWorkspaces={() => go('Workspaces')}
             agent={() => { setSpacesOpen(false); openKairo(''); }} newProject={() => { setSpacesOpen(false); setForm({ kind: 'project' }); }}
@@ -337,7 +342,7 @@ function App() {
                 else if (s.kind === 'studio') { setAssistant(false); go('Today'); }
                 else if (s.project) { setAssistant(false); go('Projects', s.project); }
             }}><Listen workspace={workspace} who="kairo" sources={answer.sources} getText={() => answer.answer} onSetup={() => { setAssistant(false); openVoices(); }} /></CitedAnswer>}
-            <KairoAsk key={workspace} workspace={workspace} initial={question} show={setAnswer} />
+            <KairoAsk key={workspace} workspace={workspace} initial={question} talk={talkNow} show={setAnswer} />
         </section></div>}
     </div>;
 }

@@ -1,6 +1,6 @@
 export type Doc = { id: string; title: string; category: string; content: string; tags: string; favorite: number; updated: string; version: number };
 export type Project = { id: string; name: string; description: string; status: string; priority: string; due: string; owner: string; color: string; created: string; updated: string; kind: string; live_url: string; repo_url: string; workspace?: string };
-export type Task = { id: string; project: string; title: string; description: string; status: string; priority: string; due: string; owner: string; created: string };
+export type Task = { id: string; project: string; title: string; description: string; status: string; priority: string; due: string; owner: string; created: string; updated?: string };
 export type DrawerSummary = { project: string; reported: string; source: string; version: string; branch: string; head: string; kind: string; tech: string[]; screenshot: string; live: string; unpushed: number | null; dirty: number; lastCommit: string };
 export type InboxItem = { id: string; repo: string; name: string; branch: string; created: string };
 export type RepoLink = { id: string; project: string; path: string; name: string; created: string };

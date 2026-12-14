@@ -5,30 +5,9 @@
  * One accent colour, blue. Parts with nothing to show are not rendered at all.
  */
 .h-home { position: relative; min-height: 100svh; padding-bottom: 80px; background: #000; overflow-x: clip; }
-.h-light { position: absolute; left: 0; right: 0; top: 0; z-index: 0; height: 680px; overflow: hidden; pointer-events: none; }
-.h-light::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 60%; background: linear-gradient(180deg, rgba(0, 0, 0, 0), #000); z-index: 3; }
-.h-wrap { position: relative; z-index: 2; max-width: 1180px; margin: 0 auto; padding: calc(104px + var(--safe-top)) 20px 0; }
-.h-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
-.h-left, .h-right { min-width: 0; }
-.h-only-wide { display: none; }
-
-.h-statement { margin-top: 14px; font-size: 34px; line-height: 38px; }
-.h-statement em { font-style: normal; color: #8fb0ff; }
-.h-src { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 14px; line-height: 20px; color: var(--g-muted); }
-.h-src::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: #2f6dff; box-shadow: 0 0 8px #2f6dff; }
-.h-first { margin-top: 22px; }
 .h-hint { margin-top: 14px; max-width: 440px; font-size: 15px; line-height: 22px; color: var(--g-muted); }
 
 /* Needs you */
-.h-rows { margin-top: 22px; padding: 4px 14px; border-radius: 24px; background: rgba(21, 21, 23, .82); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .09); backdrop-filter: blur(24px) saturate(1.3); -webkit-backdrop-filter: blur(24px) saturate(1.3); }
-.h-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
-.h-row + .h-row { border-top: .5px solid rgba(255, 255, 255, .08); }
-.h-av { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 16px; font-weight: 650; color: #8fb0ff; background: rgba(255, 255, 255, .08); font-variation-settings: "ROND" 100; }
-.h-av.sm { width: 30px; height: 30px; font-size: 13px; }
-.h-row-t { flex: 1; min-width: 0; }
-.h-row-t b { display: block; font-size: 15px; line-height: 20px; font-weight: 600; color: #fff; }
-.h-row-t span { display: block; font-size: 13px; line-height: 18px; color: var(--g-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.h-more { padding: 8px 0 10px; border-top: .5px solid rgba(255, 255, 255, .08); font-size: 13px; color: var(--g-muted); }
 .h-pill { flex: none; height: 34px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 500; color: #fff; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .12); cursor: pointer; transition: transform 120ms var(--g-ease), background-color .2s; }
 .h-pill:hover { background: rgba(255, 255, 255, .16); }
 .h-pill:active { transform: scale(.96); }
@@ -40,29 +19,10 @@
 .h-sec { position: relative; }
 .h-cap { display: flex; align-items: baseline; justify-content: space-between; margin: 30px 2px 10px; font-size: 15px; font-weight: 600; color: #fff; }
 .h-cap small { font-size: 13px; font-weight: 500; color: var(--g-muted); }
-.h-conts { display: flex; gap: 10px; margin: 0 -20px; padding: 0 20px 2px; scroll-padding-inline: 20px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; }
-.h-conts::-webkit-scrollbar { display: none; }
-.h-cont { flex: none; width: 240px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; padding: 14px; border-radius: 22px; font: inherit; text-align: left; color: #fff; background: #151517; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .09); cursor: pointer; transition: background-color .2s, transform 120ms var(--g-ease); }
-.h-cont:hover { background: #1c1c1f; }
-.h-cont:active { transform: scale(.98); }
-.h-cont-h { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
-.h-cont-p { margin-top: 12px; font-size: 15px; line-height: 20px; }
-.h-cont small { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--g-muted); }
-.h-go { margin-top: 12px; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; color: #8fb0ff; }
 
 /* Showcase */
-.h-show { display: block; width: 100%; padding: 0; overflow: hidden; border-radius: 28px; font: inherit; text-align: left; color: #fff; background: #151517; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .09); cursor: pointer; transition: transform .2s var(--g-ease); }
-.h-show:active { transform: scale(.99); }
-.h-shot { display: block; aspect-ratio: 16 / 10; overflow: hidden; background: radial-gradient(rgba(143, 176, 255, .16) 1px, transparent 1.6px) 0 0 / 12px 12px, radial-gradient(90% 70% at 50% 0%, rgba(47, 109, 255, .35), transparent 70%), #07080c; }
-.h-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
-.h-noshot { display: grid; place-items: center; height: 100%; font-size: 64px; font-weight: 600; color: rgba(255, 255, 255, .85); font-variation-settings: "ROND" 100; }
-.h-show-t { display: flex; flex-direction: column; padding: 14px 16px 16px; }
-.h-show-t small { font-size: 13px; color: var(--g-muted); }
-.h-show-t b { margin-top: 2px; font-size: 19px; line-height: 24px; font-weight: 600; letter-spacing: -.01em; }
-.h-show-t span { margin-top: 2px; font-size: 14px; color: var(--g-muted); }
 
 /* Replay: the day on a line */
-.h-right > .h-sec { margin-top: 16px; }
 .h-rp { padding: 14px 16px 12px; border-radius: 24px; background: #151517; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .09); }
 .h-rp-top { display: flex; align-items: flex-start; gap: 10px; }
 .h-rp-read { flex: 1; min-width: 0; min-height: 40px; }
@@ -99,23 +59,7 @@
 .h-day-list li span { grid-row: span 2; font-size: 13px; color: var(--muted); }
 .h-day-list li b { font-size: 15px; font-weight: 500; }
 .h-day-list li small { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-@media (min-width: 700px) {
-    .h-conts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 0; overflow: visible; }
-    .h-cont { width: auto; }
-}
-@media (min-width: 900px) {
-    .h-wrap { padding: calc(128px + var(--safe-top)) 40px 0; }
-    .h-light { height: 760px; }
-    .h-statement { font-size: 56px; line-height: 58px; letter-spacing: -.035em; }
-}
-@media (min-width: 1000px) {
-    .h-grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 36px; }
-    .h-right { padding-top: 6px; }
-    .h-only-phone { display: none; }
-    .h-only-wide { display: block; }
-}
-@media (prefers-reduced-motion: reduce) { .h-ph, .h-pill, .h-cont, .h-show { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .h-ph, .h-pill { transition: none; } }
 
 /* ---------- Direction A "Today, by the clock" (8 Dec, docs/concepts/home-features.html) ---------- */
 /* Live now: a running Claude or Codex session, above the date. Tap to see when it started and its last step. */
@@ -131,10 +75,6 @@
 .h-live-more { flex-basis: 100%; padding-left: 17px; font-size: 13px; line-height: 18px; color: var(--g-muted); }
 
 /* Read the day sits beside Listen */
-.h-voice { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
-.h-read { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px 0 12px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; color: #fff; background: rgba(255, 255, 255, .1); cursor: pointer; transition: background .2s, transform 120ms var(--g-ease); }
-.h-read:hover { background: rgba(255, 255, 255, .16); }
-.h-read:active { transform: scale(.96); }
 
 /* Close the day and Start with: one card under the sentence */
 .h-card { margin-top: 22px; padding: 16px; border-radius: 26px; color: #fff; background: rgba(21, 21, 23, .82); backdrop-filter: blur(24px) saturate(1.3); -webkit-backdrop-filter: blur(24px) saturate(1.3); }
@@ -190,7 +130,6 @@
 
 /* Your days: one folder per day; the day's real screenshots peek out of the top */
 .h-days .h-cap { margin-top: 0; }
-.h-right > .h-days + .h-sec { margin-top: 22px; }
 .h-link.sm { margin: 0; font-size: 13px; }
 .h-shelf { display: flex; gap: 10px; margin: 0 -20px; padding: 14px 20px 4px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; }
 .h-shelf::-webkit-scrollbar { display: none; }
@@ -238,33 +177,21 @@
 .h-rd-close { position: absolute; left: 50%; bottom: calc(14px + var(--safe-bottom)); transform: translateX(-50%); width: 44px; height: 40px; border: 0; display: grid; place-items: center; color: var(--rd-muted); background: none; cursor: pointer; }
 .h-reader :focus-visible { outline: 2px solid #2f6dff; outline-offset: 2px; }
 @media (max-width: 380px) { .h-rd-seg button { padding: 0 11px; } .h-rd-pill { padding: 0 12px 0 10px; } }
-@media (prefers-reduced-motion: reduce) { .h-live, .h-read, .h-save, .h-fold, .h-rd-s, .h-choices button { transition: none; } .h-reader { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .h-live, .h-save, .h-fold, .h-rd-s, .h-choices button { transition: none; } .h-reader { animation: none; } }
 
 /* ---------- Light, "Sky" ---------- */
 [data-theme=light] .h-home { background: var(--s-page); }
-[data-theme=light] .h-light { background: var(--s-sky); --g-muted: rgba(255, 255, 255, .82); }
-[data-theme=light] .h-light::after { background: linear-gradient(180deg, rgba(238, 243, 251, 0), var(--s-page)); }
-[data-theme=light] .h-left { --g-muted: rgba(255, 255, 255, .86); }
-[data-theme=light] .h-statement em { color: #fff; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: rgba(255, 255, 255, .55); }
 /* Light: the clouds drift behind the left column, so the sentence gets a soft blue halo and the source line sits on
    frosted glass (as the first-day hint does); white on a white cloud was unreadable. */
-[data-theme=light] .h-statement { text-shadow: 0 1px 2px rgba(8, 30, 110, .12), 0 4px 32px rgba(10, 40, 150, .38); }
-[data-theme=light] .h-src { width: fit-content; padding: 6px 14px 6px 12px; border-radius: 999px; color: var(--s-ink-2); background: rgba(255, 255, 255, .72); box-shadow: var(--s-frost-edge); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); }
-[data-theme=light] .h-src::before { background: var(--s-blue); box-shadow: none; }
-[data-theme=light] :is(.h-rows, .h-cont, .h-show, .h-rp) { color: var(--s-ink); background: rgba(255, 255, 255, .7); box-shadow: var(--s-frost-edge); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); --g-muted: var(--s-ink-2); --g-faint: var(--s-ink-3); }
-[data-theme=light] :is(.h-row-t b, .h-rp-read b) { color: var(--s-ink); }
-[data-theme=light] :is(.h-row + .h-row, .h-more) { border-color: rgba(11, 26, 58, .08); }
-[data-theme=light] .h-av { color: var(--s-blue); background: rgba(36, 89, 232, .1); }
+[data-theme=light] :is(.h-rp) { color: var(--s-ink); background: rgba(255, 255, 255, .7); box-shadow: var(--s-frost-edge); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); --g-muted: var(--s-ink-2); --g-faint: var(--s-ink-3); }
+[data-theme=light] :is(.h-rp-read b) { color: var(--s-ink); }
 [data-theme=light] .h-pill { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08); }
 [data-theme=light] .h-pill:hover { background: rgba(11, 26, 58, .1); }
 [data-theme=light] .h-pill.primary { color: #fff; background: var(--s-blue); box-shadow: 0 6px 18px -8px rgba(36, 89, 232, .9); }
 [data-theme=light] .h-hint { padding: 12px 16px; border-radius: 18px; color: var(--s-ink-2); background: rgba(255, 255, 255, .72); box-shadow: var(--s-frost-edge); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); }
 [data-theme=light] .h-pill.white { color: var(--s-ink); background: #fff; box-shadow: var(--s-lift); }
 [data-theme=light] .h-cap { color: var(--s-ink); --g-muted: var(--s-ink-2); }
-[data-theme=light] .h-cont:hover { background: rgba(255, 255, 255, .9); }
-[data-theme=light] :is(.h-go, .h-link) { color: var(--s-blue); }
-[data-theme=light] .h-shot { background: radial-gradient(rgba(36, 89, 232, .12) 1px, transparent 1.6px) 0 0 / 12px 12px, linear-gradient(180deg, #dce7fb, #f4f8ff); }
-[data-theme=light] .h-noshot { color: var(--s-blue); }
+[data-theme=light] :is(.h-link) { color: var(--s-blue); }
 [data-theme=light] .h-mini { background: rgba(11, 26, 58, .06); }
 [data-theme=light] .h-mini button { color: var(--s-ink-2); }
 [data-theme=light] .h-mini button[aria-pressed="true"] { color: #fff; background: var(--s-ink); }
@@ -283,8 +210,6 @@
 [data-theme=light] .h-live:hover { background: rgba(255, 255, 255, .28); }
 [data-theme=light] .h-live-dot { background: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .28); }
 [data-theme=light] .h-live-ok { color: var(--s-blue); background: #fff; }
-[data-theme=light] .h-read { color: var(--s-ink); background: rgba(255, 255, 255, .72); box-shadow: var(--s-frost-edge); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); }
-[data-theme=light] .h-read:hover { background: rgba(255, 255, 255, .86); }
 [data-theme=light] .h-card { color: var(--s-ink); background: rgba(255, 255, 255, .9); box-shadow: var(--s-frost-edge); --g-muted: var(--s-ink-2); --g-faint: var(--s-ink-3); }
 
 [data-theme=light] .h-ic { color: var(--s-blue); background: rgba(36, 89, 232, .1); }
@@ -298,7 +223,7 @@
 [data-theme=light] .h-save { background: var(--s-blue); }
 [data-theme=light] .h-start { background: rgba(255, 255, 255, .92); }
 [data-theme=light] .h-fold { color: var(--s-ink); --g-muted: var(--s-ink-2); }
-[data-theme=light] :is(.h-fold-bk, .h-fold-bk::before) { background: #cddbf8; }
+[data-theme=light] .h-fold-bk, [data-theme=light] .h-fold-bk::before { background: #cddbf8; }
 [data-theme=light] .h-fold-fr { background: rgba(255, 255, 255, .94); box-shadow: 0 1px 2px rgba(16, 48, 140, .06), 0 8px 20px -12px rgba(16, 48, 140, .3); }
 [data-theme=light] .h-fold.today .h-fold-fr b::before { background: var(--s-blue); }
 [data-theme=light] .h-fold-pk img { box-shadow: 0 8px 16px -6px rgba(16, 48, 140, .4); }
@@ -308,7 +233,6 @@
 [data-theme=light] .h-edit { color: var(--s-ink); background: rgba(11, 26, 58, .06); }
 [data-theme=light] .h-memw::after { background: rgba(255, 255, 255, .55); }
 /* On a wide screen the day folders sit at the top of the right column, over the deep sky: white words there. */
-@media (min-width: 1000px) { [data-theme=light] .h-right .h-days .h-cap, [data-theme=light] .h-right .h-days .h-link { color: #fff; } }
 
 /* Spaces, direction B (docs/concepts/spaces-v2.html, chosen 7 Dec): the workspace switch is the header; four big
    tiles for the places used every day, each with one live line; six compact rows; Settings and Guide as quiet

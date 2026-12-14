@@ -1,0 +1,71 @@
+/* Home, direction A (app/HomeA.tsx, owner 14 Dec): dark top with the sphere, today's cards below, the ask bar at the
+   bottom. One blue; no outlines; Studio Sans only. Sky counterparts under [data-theme=light]. */
+.ha { --ha-page:#0d0d0e; --ha-card:#1c1c1f; --ha-tile:#2a2a2e; --ha-ink:#fff; --ha-sub:#9a9aa2; --ha-blue:#2f6dff; --ha-chip:#ffffff12;
+    padding:0 0 calc(116px + var(--safe-bottom)); background:var(--ha-page); color:var(--ha-ink) }
+[data-theme=light] .ha { --ha-page:#eef3fb; --ha-card:#fff; --ha-tile:#0b1a3a; --ha-ink:#0b1a3a; --ha-sub:#56627e; --ha-blue:#2459e8; --ha-chip:#ffffff2e }
+.ha-hero { position:relative; overflow:hidden; color:#fff; padding:calc(14px + var(--safe-top)) 20px 24px; border-radius:0 0 38px 38px;
+    background:radial-gradient(90% 60% at 50% 18%, #2f6dff3d, transparent 70%), #000 }
+[data-theme=light] .ha-hero { background:linear-gradient(180deg, #1e4fd6, #3a78f0 58%, #84b0f8) }
+.ha-top { display:grid; grid-template-columns:48px minmax(0,1fr) 48px; gap:10px; align-items:center; position:relative; z-index:2 }
+.ha-circ,.ha-pill,.ha-chip,.ha-card,.ha-row,.ha-bar button,.ha-sec button,.ha-sphere { border:0; font:inherit; color:inherit; cursor:pointer }
+.ha-circ { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:#ffffff14 }
+[data-theme=light] .ha-circ,[data-theme=light] .ha-pill { background:#ffffff2e }
+.ha-circ.on { background:#fff; color:#0b1a3a }
+.ha-pill { justify-self:center; max-width:100%; display:flex; align-items:center; gap:10px; padding:5px 18px 5px 5px; border-radius:99px; background:#ffffff14; text-align:left }
+.ha-pill .bite { width:38px; height:38px; flex:none }
+.ha-pill span { min-width:0 } .ha-pill b { display:block; font-size:15px; font-weight:560 }
+.ha-pill small { display:block; font-size:12px; color:#ffffffb0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.ha-pill small::before { content:""; display:inline-block; width:6px; height:6px; border-radius:50%; background:#5fdd8f; margin-right:6px; vertical-align:1px }
+.ha-sphere { position:relative; display:block; width:min(300px,78vw); aspect-ratio:1.25; margin:2px auto 0; background:none; padding:0 }
+.ha-sphere .g-sphere { position:absolute; inset:6% 14%; width:72%; height:88% }
+.ha-orbit { position:absolute; left:-6%; top:30%; width:112%; height:56%; overflow:visible; pointer-events:none }
+.ha-orbit path { fill:none; stroke:#ffffff59; stroke-width:1; stroke-dasharray:2 4 }
+.ha-orbit.back { opacity:.5 }
+.ha-moon { fill:#2f6dff; filter:drop-shadow(0 0 6px #2f6dffaa) }
+[data-theme=light] .ha-moon { fill:#fff; filter:none }
+.ha-words { position:relative; z-index:1 }
+.ha-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0) }
+.ha-prompt { display:block; margin:6px 0 10px; line-height:1.3; font-size:13px; font-weight:560; letter-spacing:1.6px; text-transform:uppercase; color:#ffffffa6 }
+.ha-prompt::before { content:"> " / "" }
+.ha-sentence { margin:0 0 20px; font-size:clamp(32px,9vw,44px); line-height:1.08; letter-spacing:-.035em; font-weight:500; text-wrap:balance; overflow-wrap:anywhere }
+.ha-chips { display:flex; gap:8px; overflow-x:auto; margin:0 -20px; padding:0 20px; scrollbar-width:none }
+.ha-chips::-webkit-scrollbar { display:none }
+.ha-chip { flex:none; display:inline-flex; align-items:center; gap:8px; padding:11px 16px; border-radius:99px; background:var(--ha-chip); font-size:15px; font-weight:500 }
+.ha-sheet { padding:22px 20px 0; max-width:760px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr); gap:22px }
+.ha-sec { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px }
+.ha-sec h2 { margin:0; font-size:18px; font-weight:600; letter-spacing:-.2px }
+.ha-sec button { display:inline-flex; align-items:center; gap:4px; background:none; padding:0; color:var(--ha-sub); font-size:14px }
+.ha-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.ha-card { position:relative; min-height:132px; padding:14px; border-radius:22px; background:var(--ha-card); display:grid; align-content:space-between; gap:16px; text-align:left }
+[data-theme=light] .ha-card,[data-theme=light] .ha-list { box-shadow:0 6px 18px #0b1a3a10 }
+.ha-card.hot { background:var(--ha-blue); color:#fff }
+.ha-tile { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:var(--ha-tile); color:#fff; flex:none }
+.ha-card.hot .ha-tile,.ha-row.hot .ha-tile { background:#fff; color:var(--ha-blue) }
+.ha-card-t { min-width:0; display:grid; gap:3px }
+.ha-card-t b { font-size:15px; font-weight:600; letter-spacing:-.2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.ha-card-t small { font-size:13px; color:var(--ha-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.ha-card.hot small { color:#ffffffc4 }
+.ha-tag { position:absolute; top:14px; right:14px; padding:4px 8px; border-radius:7px; background:#fff; color:var(--ha-blue); font-size:10px; font-weight:700; letter-spacing:.8px; text-transform:uppercase }
+.ha-list { display:grid; padding:2px 14px; border-radius:22px; background:var(--ha-card) }
+.ha-row { display:grid; grid-template-columns:40px minmax(0,1fr) 18px; gap:12px; align-items:center; padding:12px 0; background:none; text-align:left; border-bottom:1px solid #8881 }
+.ha-row:last-child { border:0 } .ha-row > svg { color:var(--ha-sub) }
+.ha-first { display:grid; gap:12px; justify-items:start }
+.ha-bar { position:fixed; left:12px; right:12px; bottom:calc(14px + var(--safe-bottom)); z-index:30; height:62px; max-width:736px; margin:0 auto; display:flex; align-items:center; gap:8px; padding:0 6px; border-radius:99px; background:#222226; color:#fff; box-shadow:0 12px 32px #0007 }
+[data-theme=light] .ha-bar { background:#0b1a3a; box-shadow:0 12px 32px #0b1a3a40 }
+.ha-plus,.ha-mic { width:50px; height:50px; border-radius:50%; display:grid; place-items:center; flex:none }
+.ha-plus { background:#ffffff14 } .ha { --ha-micink:#111 } .ha .ha-mic { background:#fff; color:var(--ha-micink) } .ha .ha-mic svg { stroke:var(--ha-micink) }
+.ha .ha-ask { flex:1; height:50px; text-align:left; background:none; font-size:15px; color:#ffffff8c; padding:0 6px }
+@media(hover:hover){ .ha-card:hover,.ha-row:hover { filter:brightness(1.08) } .ha-chip:hover,.ha-circ:hover { background:#ffffff26 } }
+/* The Mac: the dark half on the left, today on the right. */
+@media(min-width:1000px){
+    .ha { display:grid; grid-template-columns:minmax(440px,42%) minmax(0,1fr); gap:0 32px; padding:12px 32px 120px 12px; align-items:start }
+    .ha-hero { position:sticky; top:12px; min-height:calc(100svh - 24px); border-radius:38px; padding:22px 36px 32px; display:flex; flex-direction:column }
+    .ha-sphere { width:min(420px,100%); margin:auto }
+    .ha-sentence { font-size:clamp(40px,3.6vw,56px) }
+    .ha-sheet { padding:20px 0 0; max-width:none; margin:0 }
+    .ha-grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
+    .ha-card { min-height:150px }
+    .ha-bar { left:calc(42% + 44px); right:32px; max-width:none; margin:0 }
+}
+@media(min-width:1000px) and (max-width:1300px){ .ha-grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(prefers-reduced-motion:reduce){ .ha-card:hover,.ha-row:hover { filter:none } }

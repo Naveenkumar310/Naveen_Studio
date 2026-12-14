@@ -74,8 +74,8 @@ function LookCard() {
 // and Studio Agent is the Ask bar at the bottom. 8 Dec (owner): Settings and Guide are cards like the rest, the look is a
 // card with a switch, and no card shows a number: words on the big cards, a blue dot on the small ones. Workspaces is the + beside the
 // workspace switch; Developer tools is reached from Settings and search.
-export function SpacesSheet({ spaces, current, go, close, workspaces, workspace, changeWorkspace, manageWorkspaces, agent, newProject, inbox, openInbox, problem, stale }: {
-    spaces: Space[]; current: string; go: (id: string) => void; close: () => void;
+export function SpacesSheet({ spaces, current, go, close, search, lock, workspaces, workspace, changeWorkspace, manageWorkspaces, agent, newProject, inbox, openInbox, problem, stale }: {
+    spaces: Space[]; current: string; go: (id: string) => void; close: () => void; search?: () => void; lock?: () => void;
     workspaces: { id: string; name: string }[]; workspace: string; changeWorkspace: (id: string) => void; manageWorkspaces: () => void;
     agent: () => void; newProject: () => void; inbox: number; openInbox: () => void; problem?: string; stale?: boolean;
 }) {
@@ -97,6 +97,9 @@ export function SpacesSheet({ spaces, current, go, close, workspaces, workspace,
                         {workspaces.map(w => <button key={w.id} role="radio" aria-checked={w.id === workspace} className={w.id === workspace ? 'on' : ''} onClick={() => changeWorkspace(w.id)}>{w.name.replace(/ Workspace$/, '')}</button>)}
                         <button className="g-ws-add" onClick={manageWorkspaces} aria-label="Workspaces" title="Add or manage workspaces"><Plus size={16} /></button>
                     </div>
+                    {/* Home A has no top bar (14 Dec): Search and Lock live here too. */}
+                    {search && <button className="g-circle sm" onClick={search} aria-label="Search" title="Search (⌘K)"><Search size={17} /></button>}
+                    {lock && <button className="g-circle sm" onClick={lock} aria-label="Lock Naveen Studio" title="Lock"><Lock size={16} /></button>}
                     <button className="g-circle sm" onClick={close} aria-label="Close spaces"><X size={18} /></button>
                 </div>
                 {problem && <p className="g-sp-problem" role="status">{problem}</p>}

@@ -7,7 +7,7 @@ const go = async (page: Page, name: string) => {
     await page.getByRole('button', { name: 'Spaces', exact: true }).click();
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name, exact: true }).click();
 };
-const greeting = /^(Good (morning|afternoon|evening)|Working late)\./;
+const greeting = /^(Good (morning|afternoon|evening)|Working late)\b/;
 const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Project sections' }).getByRole('button', { name: new RegExp('^' + name) });
 
 test('project lifecycle, task board, notes, unsaved-edit guard and workspace isolation', async ({ page }, info) => {
@@ -15,9 +15,9 @@ test('project lifecycle, task board, notes, unsaved-edit guard and workspace iso
     page.on('pageerror', e => errors.push(e.message));
     await page.goto('/');
     await expect(page.getByRole('heading', { name: greeting })).toBeVisible();
-    // A first day: one sentence and one button, and no empty boxes (no Needs you, Continue, showcase or replay).
+    // A first day: one sentence and one button, and no empty boxes (no Today cards, chips or replay).
     await expect(page.getByRole('button', { name: 'See how' })).toBeVisible();
-    await expect(page.locator('.h-rows, .h-cont, .h-show, .h-rp')).toHaveCount(0);
+    await expect(page.locator('.ha-card, .ha-chip, .h-rp')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('overview-empty.png'), fullPage: true });
 
     await go(page, 'Projects');
@@ -151,15 +151,18 @@ test('pages recover by themselves when the local service is briefly unavailable'
     await expect(page.getByRole('heading', { name: 'Naveen Studio guide' })).toBeVisible();
 });
 
-test('light mode: the sun button switches to the sky look, it survives a reload, and Settings offers Auto', async ({ page }) => {
+test('light mode: the Light mode switch in Spaces turns on the sky look, it survives a reload, and Settings offers Auto', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));
     const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
     await page.goto('/');
     await expect(page.getByRole('heading', { name: greeting })).toBeVisible();
     expect(await theme()).toBe('dark');
-    await page.getByRole('button', { name: 'Switch to light mode' }).click();
+    // Home A has no top bar: the look is switched in Spaces.
+    await page.getByRole('button', { name: 'Spaces', exact: true }).click();
+    await page.getByRole('switch', { name: 'Light mode' }).click();
     await expect.poll(theme).toBe('light');
+    await page.keyboard.press('Escape');
     await page.reload();
     await expect(page.getByRole('heading', { name: greeting })).toBeVisible();
     expect(await theme()).toBe('light');
@@ -198,7 +201,9 @@ test('Home leads with one sentence; Replay shows the day and steps through it wi
     page.on('pageerror', e => errors.push(e.message));
     await page.goto('/');
     await expect(page.getByRole('heading', { name: greeting })).toBeVisible();
-    await expect(page.locator('.h-src')).toContainText(/^From /);
+    // Home A: its own top row (Spaces, the studio pill, KAIRO reads) and the ask bar.
+    await expect(page.locator('.ha-top')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Talk to KAIRO' })).toBeVisible();
     await go(page, 'Replay');
     await expect(page.getByRole('heading', { name: 'Replay', level: 1 })).toBeVisible();
     const line = page.getByRole('slider', { name: /^Today: step through/ });
@@ -256,7 +261,7 @@ test('Home by the clock: the evening saves one thing for tomorrow, the morning s
     await expect(start).toContainText('Write the golden questions');
     await expect(page.getByRole('region', { name: 'Close the day' })).toHaveCount(0);
     // An earlier test filed a report today, so the morning can read that day.
-    await page.getByRole('button', { name: 'Read yesterday' }).click();
+    await page.getByRole('button', { name: 'Yesterday’s report' }).click();
     const reader = page.getByRole('dialog');
     await expect(reader).toBeVisible();
     await expect(reader.getByRole('group', { name: 'Read or listen' })).toBeVisible();

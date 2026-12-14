@@ -1,5 +1,16 @@
 # Changelog
 
+## Home, cleaned up · 14 Dec 2026
+
+Home has a new layout, based on a reference you chose.
+- **Top row:** Spaces, the studio pill with your workspace and the date, and a speaker for KAIRO.
+- **Hero:** the dot sphere, a line for the part of the day, and one sentence that names the most important thing, like "12 commits live only on this Mac."
+- **Chips:** they only appear when they lead somewhere.
+- **Today cards:** four of them, with the most urgent one in blue.
+- **Ask bar:** + adds a task, the text opens KAIRO, and the mic starts listening.
+
+The date tag, the source line, the voice pill and the explanation text are gone. Old tasks are grouped into one card. Search and Lock moved into Spaces. Home uses Google Sans Flex only.
+
 ## Talk to KAIRO anywhere, answers from your folders, first-unlock text · 14 Dec 2026
 
 **Talk to KAIRO in any browser, the phone too.** Tap Talk to KAIRO and ask out loud. Whisper base.en (MIT) writes your words on the Mac, and the sound is never saved. Download it once in Settings → Voices → Listening (80 MB). Browsers that recognise speech on the device still can.

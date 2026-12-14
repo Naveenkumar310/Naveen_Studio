@@ -27,8 +27,9 @@ export function DotMatrix({ value, label, animate = true }: { value: string | nu
 }
 
 const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-/** A slowly turning sphere of dots, lit from the top left, with an empty middle for a number. `scanning` sweeps a blue band. */
-export function DotSphere({ scanning = false, n = 640 }: { scanning?: boolean; n?: number }) {
+/** A slowly turning sphere of dots, lit from the top left, with an empty middle for a number (`hollow`, the default;
+ *  Home A draws it full). `scanning` sweeps a blue band. */
+export function DotSphere({ scanning = false, n = 640, hollow = true }: { scanning?: boolean; n?: number; hollow?: boolean }) {
     const ref = useRef<HTMLCanvasElement>(null);
     const scan = useRef(scanning); scan.current = scanning;
     useEffect(() => {
@@ -49,7 +50,7 @@ export function DotSphere({ scanning = false, n = 640 }: { scanning?: boolean; n
                 const x1 = x * ca + z * sa, z1 = -x * sa + z * ca, y2 = y * ct - z1 * st, z2 = y * st + z1 * ct;
                 let al: number, r: number;
                 if (z2 < 0) { al = 0.03 + 0.05 * (1 + z2); r = 0.8; }
-                else { al = (0.1 + 0.9 * Math.pow(Math.max(0, x1 * lx + y2 * ly + z2 * lz), 1.4)) * (0.1 + 0.9 * smooth(0.3, 0.82, Math.hypot(x1, y2))); r = 0.9 + 1.5 * z2; }
+                else { al = (0.1 + 0.9 * Math.pow(Math.max(0, x1 * lx + y2 * ly + z2 * lz), 1.4)) * (hollow ? 0.1 + 0.9 * smooth(0.3, 0.82, Math.hypot(x1, y2)) : 1); r = (0.9 + 1.5 * z2) * (hollow ? 1 : R / 95); }
                 let k = 0;
                 if (sweeping) { k = Math.exp(-((y2 - band) ** 2) / 0.012); if (k > 0.02) { al = Math.max(al, k * 0.95); r += k * 0.8; } else k = 0; }
                 ctx.fillStyle = k ? `rgba(${Math.round(255 - 160 * k)},${Math.round(255 - 100 * k)},255,${al})` : `rgba(255,255,255,${al})`;
@@ -68,7 +69,7 @@ export function DotSphere({ scanning = false, n = 640 }: { scanning?: boolean; n
         const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); io.observe(cv);
         if (!reduced()) raf = requestAnimationFrame(frame);
         return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); };
-    }, [n]);
+    }, [n, hollow]);
     return <canvas ref={ref} className="g-sphere" aria-hidden="true" />;
 }
 

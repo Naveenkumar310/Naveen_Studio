@@ -70,7 +70,7 @@ async function hearOnMac(workspace: string, pcm: Float32Array): Promise<string> 
     return String(out.text || '');
 }
 
-export function KairoAsk({ workspace, initial, show }: { workspace: string; initial: string; show: (answer: any) => void }) {
+export function KairoAsk({ workspace, initial, talk: listenNow = false, show }: { workspace: string; initial: string; talk?: boolean; show: (answer: any) => void }) {
     const [question, setQuestion] = useState(initial);
     const [busy, setBusy] = useState(false);
     const [listening, setListening] = useState(false);
@@ -154,6 +154,9 @@ export function KairoAsk({ workspace, initial, show }: { workspace: string; init
         } catch (e) { if (active.current) setHint(message(e)); }
         finally { if (active.current) setWriting(false); }
     }
+    // Opened from the ask bar's mic: start listening once the microphone is known to work here.
+    const started = useRef(false);
+    useEffect(() => { if (listenNow && canTalk && !started.current && !initial) { started.current = true; talk(); } }, [listenNow, canTalk]);
     useEffect(() => {
         active.current = true;
         if (initial) void ask(initial, true);

@@ -3,7 +3,7 @@ import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Glow } from './glow/parts';
 import { api, overdue, type MorningStatus, type StudioState, type Task } from './model';
 import type { Activity } from './Overview';
-import { LivingHome } from './LivingHome';
+import { AskBar, HomeHero, HomeTop, ICONS, Rows, TodayCards, type Card, type Chip, type Row } from './HomeA';
 import { useAutoRead } from './Voice';
 import { NextDate, nextDate, nextStep } from './Dates';
 import { addDays, choicesFrom, CloseDay, DayShelf, LiveBar, liveSession, MemoryCard, partOf, pickFor, Reader, RuleCard, StartWith, useNow, workDay, ymd, headline, unsavedLine, type DayReport, type DaySummary, type MemoryToday, type Rule, type Unsaved } from './HomeParts';
@@ -124,8 +124,9 @@ function WeekBars({ events, end }: { events: StudioEvent[]; end: Date }) {
         <i style={{ height: 6 + n[i] / max * 52 }} /><span>{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>)}</div>;
 }
 
-export function Home({ ask, workspace, data, openProject, openInbox, openTasks, openMorning, openGuide, openReplay, openAutomations, openMemory, openSkills, openVoices, refresh }: {
-    ask: () => void; workspace: string; data: StudioState; openAutomations: () => void; openMemory: () => void; openSkills: () => void; openVoices?: () => void;
+export function Home({ ask, openSpaces, newTask, workspaceName, workspace, data, openProject, openInbox, openTasks, openMorning, openGuide, openReplay, openAutomations, openMemory, openSkills, openVoices, refresh }: {
+    ask: (question?: string, talk?: boolean) => void; openSpaces: () => void; newTask: () => void; workspaceName: string;
+    workspace: string; data: StudioState; openAutomations: () => void; openMemory: () => void; openSkills: () => void; openVoices?: () => void;
     openProject: (id: string) => void; openInbox: () => void; openTasks: () => void; openMorning: () => void; openGuide: () => void; openReplay: (day?: string) => void;
     refresh?: () => Promise<void> | void;
 }) {
@@ -252,7 +253,6 @@ export function Home({ ask, workspace, data, openProject, openInbox, openTasks, 
     const answerRule = async (action: string, text?: string) => { const r = await api(`/w/${workspace}/home/rule`, { id: rule!.id, action, text }); setRule(r.rule); };
     const answerMemory = async (id: string, decision: string) => { setMemToday(await api(`/w/${workspace}/home/memory`, { id, decision })); api(`/w/${workspace}/memory/summary`).then(s => setWaiting(s.waiting)).catch(() => { }); };
     const oneMore = async () => setMemToday(await api(`/w/${workspace}/home/memory?more=1`));
-    const memoryCard = part === 'day' && !!memToday && !!(memToday.memory || memToday.answered);
 
     // Next date: the nearest date on a project or task in the next two weeks, all day long. Counted on the calendar
     // (not the work day), the same way a task becomes overdue.
@@ -265,86 +265,125 @@ export function Home({ ask, workspace, data, openProject, openInbox, openTasks, 
         await refresh?.();
     };
 
-    // The day to replay: today once something happened today, otherwise yesterday.
-    const today = startOfDay(new Date()), yesterday = new Date(today.getTime() - DAY);
-    const replayDay = events.some(e => Date.parse(e.at) >= today.getTime() && shown(e)) ? today : yesterday;
-    const dayEvents = events.filter(e => Date.parse(e.at) >= replayDay.getTime() && Date.parse(e.at) < replayDay.getTime() + DAY);
-    const dayTitle = replayDay === today ? 'Today' : 'Yesterday';
-
-    // The sentence, from the data.
-    const n = needs.length;
-    // In the evening the not committed or pushed rows are in Close the day; in the daytime the memory card replaces its row.
-    const rowsShown = needs.filter(r => !(part === 'evening' && r.unsaved) && !(memoryCard && r.key === 'memory'));
+    // ---- Direction A (14 Dec): the words. Same facts as the Needs you rows; one sentence names the first thing and why. ----
     const first = !data.projects.length;
-    const moved = latest && Date.now() - Date.parse(latest.created) < 2 * DAY ? latest : null;
-    // One plain sentence from the same list as the rows: how many, then the first one in words. Nothing is made up.
-    const lead = n === 1 ? <><em>One thing</em> needs you: {needs[0].say}.</>
-        : n > 1 ? <><em>{n <= 10 ? `${NUM[n]} things` : `${n} things`}</em> need you. First: {needs[0].say}.</>
-        : moved ? <>Nothing needs you. {name(moved.project)} reported {when(moved.created)}.</> : <>Nothing needs you.</>;
-    const since = Date.now() - DAY;
-    const reports24 = events.filter(e => e.kind === 'report.received' && Date.parse(e.at) >= since).length;
-    const sessions24 = new Set(events.filter(e => e.actor in AGENT && Date.parse(e.at) >= since).map(e => e.actor + e.payload.session)).size;
-    const checked = scopedFolders.length && morning?.check && morning.check.day === morning.day;
-    const sources = [reports24 ? count(reports24, 'report') : '', sessions24 ? count(sessions24, 'agent session') : '', checked ? 'this morning’s check' : ''].filter(Boolean);
-    const list = sources.length > 1 ? sources.slice(0, -1).join(', ') + ' and ' + sources.at(-1) : sources[0];
+    const memoryCard = part === 'day' && !!memToday && !!(memToday.memory || memToday.answered);
+    const short = (t: string, max = 26) => t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
+    const Words = (k: number) => k <= 10 ? NUM[k] : String(k);
+    const top = needs.find(r => r.key !== 'memory' && r.key !== 'proposals');
+    const pushes = data.drawer.filter(s => name(s.project) && (s.unpushed ?? 0) > 0).sort((a, b) => (b.unpushed ?? 0) - (a.unpushed ?? 0));
+    const dirties = data.drawer.filter(s => name(s.project) && s.dirty > 0).sort((a, b) => b.dirty - a.dirty);
+    const late = data.tasks.filter(t => overdue(t.due, t.status)), dueToday = data.tasks.filter(t => t.due === calKey && !['Done', 'Complete'].includes(t.status));
+    const liveNow = live && live.ended === null ? live : null, yourTurn = liveNow?.lastKind === 'turn.end';
+    const who = liveNow ? AGENT[liveNow.actor] || 'Your agent' : '', where = liveNow ? name(liveNow.project) || 'a folder' : '';
+    const yKey = ymd(addDays(wd, -1)), yDay = days.find(d => d.day === yKey), tDay = days.find(d => d.day === wdKey);
+    // Old tasks: open and not moved for a week; grouped into one card so they never crowd out today.
+    const WEEK = 7 * DAY;
+    const old = data.tasks.filter(t => !['Done', 'Complete'].includes(t.status) && !t.due && Date.now() - Date.parse(t.updated || t.created) > WEEK);
+    const oldest = old.map(t => t.updated || t.created).sort()[0];
+    const dayMonth = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const sayNeed = (k: string) => {
+        if (k.startsWith('push') && pushes[0]) { const u = pushes[0].unpushed!; return `${Words(u)} commit${u === 1 ? '' : 's'} live${u === 1 ? 's' : ''} only on this Mac.`; }
+        if (k.startsWith('dirty') && dirties[0]) return `${name(dirties[0].project)} isn’t saved yet.`;
+        if (k.startsWith('ask')) return `${clean(asks[0]?.subject || 'An automation').replace(/[.!?]+$/, '')} is waiting for you.`;
+        if (k === 'morning') return 'GitHub has new work to decide on.';
+        if (k === 'inbox') return data.inbox.length === 1 ? 'A new folder is waiting to be filed.' : 'New folders are waiting to be filed.';
+        if (k === 'late') return late.length === 1 ? `“${short(clean(late[0].title), 40)}” is overdue.` : `${Words(late.length)} tasks are overdue.`;
+        return '';
+    };
+    const sentence = first ? 'Link a project folder and your studio fills itself.'
+        : part === 'day' && liveNow ? (yourTurn ? `${who} replied in ${where}.` : `${who} is working in ${where}.`)
+        : part === 'evening' && dirties[0] ? `${name(dirties[0].project)} isn’t saved yet.`
+        : top ? sayNeed(top.key)
+        : nd && nd.days <= 2 ? `${short(nd.title, 40)} is due ${nd.days === 0 ? 'today' : nd.days === 1 ? 'tomorrow' : 'in two days'}.`
+        : part !== 'evening' && todays && pickTask?.status !== 'Done' ? `Start with ${short(todays.text, 44)}.`
+        : part === 'evening' ? 'Everything is saved. Pick tomorrow’s first thing.' : 'Nothing needs you. Everything is saved.';
+    const prompt = first ? greeting() : part === 'morning' ? greeting() : part === 'day' ? `Good afternoon${liveNow ? ' · live' : ''}` : `${greeting()} · close the day`;
+    const goTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    // Chips: only ones that lead somewhere today.
+    const chips: Chip[] = [];
+    if (!first) {
+        if (part === 'morning' && yDay?.reports) chips.push({ key: 'y', Icon: ICONS.book, label: 'Yesterday’s report', run: () => openReader(yKey) });
+        if (part !== 'morning' && tDay?.reports) chips.push({ key: 't', Icon: ICONS.book, label: part === 'evening' ? 'Read the day' : 'What changed today', run: () => openReader(wdKey) });
+        if (part === 'evening' && (dirties[0] || pushes[0])) chips.push({ key: 's', Icon: ICONS.git, label: 'Commit and push', run: () => openProject((dirties[0] || pushes[0]).project) });
+        if (part === 'evening') chips.push({ key: 'p', Icon: ICONS.cal, label: 'Pick tomorrow', run: () => goTo('ha-close') });
+        if (part !== 'evening' && pushes[0]) chips.push({ key: 'push', Icon: ICONS.git, label: `Push ${short(name(pushes[0].project), 18)}`, run: () => openProject(pushes[0].project) });
+        if (data.inbox.length) chips.push({ key: 'in', Icon: ICONS.inbox, label: 'File the folder', run: openInbox });
+        if (pendingFolders) chips.push({ key: 'mp', Icon: ICONS.pull, label: 'Morning Pull', run: openMorning });
+        if (late.length) chips.push({ key: 'late', Icon: ICONS.list, label: 'Overdue', run: () => ask('Overdue tasks') });
+        if (dueToday.length) chips.push({ key: 'due', Icon: ICONS.cal, label: 'Due today', run: () => ask('Due today') });
+        if (part === 'day' && data.drawer.length) chips.push({ key: 'git', Icon: ICONS.git, label: 'Git changes', run: () => ask('Git changes') });
+    }
+
+    // Today: four cards, one action each; the one that matters most is blue.
+    const cards: Card[] = [];
+    const add = (c: Card) => { if (!cards.some(x => x.key === c.key)) cards.push(c); };
+    const needCard = (r: typeof needs[number], hot: boolean): Card => {
+        const project = r.key.replace(/^(push|dirty)/, '');
+        if (r.key.startsWith('push')) { const s = data.drawer.find(x => x.project === project)!; return { key: r.key, Icon: ICONS.git, title: `Push ${count(s.unpushed!, 'commit')}`, line: name(project), run: r.run, hot, tag: hot ? 'First' : undefined }; }
+        if (r.key.startsWith('dirty')) return { key: r.key, Icon: ICONS.git, title: `Commit ${name(project)}`, line: `${count(data.drawer.find(x => x.project === project)!.dirty, 'file')} changed`, run: r.run, hot, tag: hot ? 'First' : undefined };
+        if (r.key === 'inbox') return { key: r.key, Icon: ICONS.inbox, title: data.inbox.length === 1 ? 'New folder' : 'New folders', line: 'Waiting in the Inbox', run: r.run, hot };
+        if (r.key === 'morning') return { key: r.key, Icon: ICONS.pull, title: 'Morning Pull', line: 'New work on GitHub', run: r.run, hot };
+        if (r.key === 'late') return { key: r.key, Icon: ICONS.list, title: late.length === 1 ? 'Overdue' : `${late.length} overdue`, line: short(clean(late[0].title), 30), run: r.run, hot };
+        if (r.key === 'memory') return { key: r.key, Icon: ICONS.idea, title: 'Memory', line: 'Suggestions to review', run: r.run, hot };
+        if (r.key === 'proposals') return { key: r.key, Icon: ICONS.spark, title: 'Skill changes', line: 'Ready to test', run: r.run, hot };
+        return { key: r.key, Icon: ICONS.spark, title: short(clean(r.title), 24), line: 'Waiting in Automations', run: r.run, hot };
+    };
+    if (!first) {
+        if (part === 'day' && liveNow) add({ key: 'live', Icon: ICONS.spark, title: yourTurn ? 'Your turn' : `${who} is working`, line: yourTurn ? `${who} replied in ${short(where, 16)}` : short(where, 26), run: () => liveNow.project && openProject(liveNow.project), hot: true, tag: 'Now' });
+        // In the evening the sentence is about saving, so the blue card is the commit it names.
+        const lead = part === 'evening' && dirties[0] ? needs.find(r => r.key === 'dirty' + dirties[0].project || r.key === 'push' + dirties[0].project) : top;
+        if (lead && part === 'evening' && dirties[0]) add({ key: lead.key, Icon: ICONS.git, title: `Commit ${name(dirties[0].project)}`, line: `${count(dirties[0].dirty, 'file')} changed`, run: lead.run, hot: !cards.length, tag: !cards.length ? 'First' : undefined });
+        else if (lead) add(needCard(lead, !cards.length));
+        if (part !== 'evening' && todays && pickTask?.status !== 'Done') add({ key: 'start', Icon: ICONS.done, title: 'Start with', line: short(todays.text, 30), run: () => goTo('ha-start') });
+        if (part === 'evening') add({ key: 'close', Icon: ICONS.cal, title: 'Tomorrow', line: tonight ? short(tonight.text, 30) : 'Pick the first thing', run: () => goTo('ha-close') });
+        if (part === 'evening' && tDay?.reports) add({ key: 'done', Icon: ICONS.book, title: 'Done today', line: count(tDay.reports, 'report'), run: () => openReader(wdKey) });
+        if (part === 'morning' && yDay?.reports) add({ key: 'yday', Icon: ICONS.book, title: 'Yesterday', line: count(yDay.reports, 'report'), run: () => openReader(yKey) });
+        if (part === 'day' && rule) add({ key: 'rule', Icon: ICONS.idea, title: 'Rule I learned', line: 'Keep or change it', run: () => goTo('ha-rule') });
+        if (memoryCard && memToday?.memory) add({ key: 'mem', Icon: ICONS.idea, title: 'One memory', line: 'Keep or drop it', run: () => goTo('ha-memory') });
+        if (nd) add({ key: 'nd', Icon: ICONS.cal, title: nd.days === 0 ? 'Due today' : nd.days === 1 ? 'Due tomorrow' : `Due in ${nd.days} days`, line: short(nd.title, 30), run: () => goTo('ha-date') });
+        for (const r of needs) if (cards.length < 4 && r !== lead) add(needCard(r, false));
+        if (old.length > 2 && oldest) add({ key: 'old', Icon: ICONS.list, title: `${old.length} old tasks`, line: `Since ${dayMonth(oldest)} · Tidy`, run: openTasks });
+        if (part === 'day' && tDay?.reports) add({ key: 'today', Icon: ICONS.book, title: 'Today so far', line: count(tDay.reports, 'report'), run: () => openReader(wdKey) });
+    }
+    const [all, setAll] = useState(false);
+    const shownCards = cards.slice(0, 4);
+    const rows: Row[] = needs.map(r => { const c = needCard(r, false); return { key: r.key, Icon: c.Icon, title: c.title, line: c.line, run: r.run }; });
+
     // KAIRO reads the sentence exactly as it is on the screen (Phase 6a voices); by itself only if switched on in Settings.
     const statement = useRef<HTMLHeadingElement>(null);
-    const spoken = () => [...(statement.current?.children || [])].map(c => c.textContent || '').join(' ').replace(/\s+/g, ' ').trim();
+    const spoken = () => (statement.current?.textContent || '').replace(/\s+/g, ' ').trim();
     useAutoRead(workspace, spoken, !first);
-    const source = sources.length ? `From ${list}` : 'From this workspace’s projects and tasks';
-    const dateTag = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + clock(new Date());
+    // The first-unlock text links here with ?report=today: open the day's reports once, then clean the address.
+    useEffect(() => {
+        if (new URLSearchParams(location.search).get('report') !== 'today') return;
+        try { history.replaceState(null, '', location.pathname + location.hash); } catch { }
+        openReader(readDay);
+    }, []);
+    const place = `${workspaceName.replace(/ Workspace$/, '')} · ${now.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`;
 
-    const contRow = continues.length > 0 && <section className="h-sec" aria-label="Continue">
-        <div className="h-cap">Continue <small>{count(continues.length, 'project')}</small></div>
-        <div className="h-conts">{continues.map(c => <button key={c.id} className="h-cont" onClick={() => openProject(c.id)}>
-            <span className="h-cont-h"><span className="h-av sm">{c.name[0]}</span>{c.name}</span>
-            <span className="h-cont-p">{c.line}</span><small>{c.small}</small><span className="h-go">Resume <ArrowRight size={15} /></span>
-        </button>)}</div>
-    </section>;
-    const replay = events.length > 0 && <section className="h-sec" aria-label="Replay">
-        {mode === 'day'
-            ? <DayTrack day={replayDay} events={dayEvents} name={name} title={dayTitle} aside={<ReplayToggle mode={mode} setMode={setMode} />} />
-            : <div className="h-rp"><div className="h-rp-top"><div className="h-rp-read"><b>This week</b><span>{count(events.filter(shown).length, 'event')} in {data.projects.length ? 'this workspace' : 'here'}</span></div><ReplayToggle mode={mode} setMode={setMode} /></div><WeekBars events={events} end={today} /></div>}
-        <button className="h-link" onClick={() => openReplay(ymd(replayDay))}>The whole day <ChevronRight size={15} /></button>
-    </section>;
-
-    return <div className="h-home">
-        <div className="h-light" aria-hidden="true"><Glow scene={first || part === 'morning' ? 0 : part === 'day' ? 2 : 3} /></div>
-        <div className="h-wrap">
-            {live && <LiveBar live={live} now={now} name={name} openProject={openProject} />}
-            {!first && <LivingHome part={part} data={data} workspace={workspace} today={calKey} date={dateTag} greeting={greeting()}
-                fallback={lead} source={source} statement={statement} spoken={spoken} reports={workReports} reportDay={readDay} filed={days.find(d => d.day === readDay)?.reports || 0}
-                failed={edition?.day === readDay && edition.failed} ask={ask} project={openProject} voices={openVoices}
-                read={() => openReader(readDay)} pick={part === 'evening' ? tonight?.text : pickTask?.status !== 'Done' ? todays?.text : undefined} />}
-            <div className="h-grid">
-                <div className="h-left">
-                    {first && <><span className="g-tag">{dateTag}</span>
-                        <h1 className="g-statement h-statement" ref={statement}><span className="l1">{greeting()}.</span><span className="l2">Link a project folder and your studio <em>fills itself</em>.</span></h1></>}
-                    {!first && part !== 'evening' && todays && pickTask?.status !== 'Done' && <StartWith pick={todays} task={pickTask} projectName={pickTask ? name(pickTask.project) : ''} now={now}
-                        start={async () => { if (pickTask) { await setTask(pickTask, 'In progress'); openProject(pickTask.project); } }}
-                        finish={async () => { if (pickTask) await setTask(pickTask, 'Done'); await record('', '', wdKey); }}
-                        skip={() => record('', '', wdKey)} />}
-                    {!first && part === 'evening' && <CloseDay key={tonight ? 'saved' : 'open'} done={doneToday} unsaved={unsaved} choices={choicesFrom(data.tasks)} pick={tonight}
-                        save={(text, task) => record(text, task, nextKey)} openProject={openProject} />}
-                    {first && <><div className="h-first"><button className="h-pill white" onClick={openGuide}>See how</button></div>
-                        <p className="h-hint">Run the end-of-day report in a project folder, then choose its project in the Inbox. Reports, agent sessions and the morning check then appear here by themselves.</p></>}
-                    {rowsShown.length > 0 && <div className="h-rows" role="list" aria-label="Needs you">{rowsShown.slice(0, 4).map((r, i) => <div className="h-row" role="listitem" key={r.key}>
-                        <span className="h-av" aria-hidden="true">{r.ini}</span><span className="h-row-t"><b>{r.title}</b><span>{r.line}</span></span>
-                        <button className={'h-pill' + (i === 0 ? ' primary' : '')} onClick={r.run} aria-label={`${r.action}: ${r.title}`}>{r.action}</button>
-                    </div>)}{rowsShown.length > 4 && <p className="h-more">And {count(rowsShown.length - 4, 'more thing')} in Projects and Tasks.</p>}</div>}
-                    {!first && nd && <NextDate key={nd.kind + nd.id} workspace={workspace} item={nd} from={calKey} projectName={name(nd.project)} step={nd.kind === 'project' ? nextStep(data.tasks, nd.id) : null}
-                        summary={data.drawer.find(s => s.project === nd.project)} setDue={ndSetDue} setStatus={async st => { if (ndTask) await setTask(ndTask, st); }} openProject={() => openProject(nd.project)} />}
-                    {!first && part === 'day' && rule && <RuleCard rule={rule} now={now} answer={answerRule} />}
-                    {!first && memoryCard && <MemoryCard today={memToday!} answer={answerMemory} more={oneMore} openAll={openMemory} />}
-                    <div className="h-only-phone">{contRow}</div>
-                </div>
-                {!first && <div className="h-right">
-                    <DayShelf workspace={workspace} days={days} now={now} open={day => openReplay(day)} openAll={() => openReplay()} />
-                    {replay}
-                </div>}
-            </div>
-            <div className="h-only-wide">{contRow}</div>
+    return <div className="h-home ha" data-part={part}>
+        <HomeHero prompt={prompt} sentence={sentence} statement={statement} chips={chips} ask={() => ask()}
+            top={<HomeTop workspace={workspace} place={place} spaces={openSpaces} getText={spoken} openVoices={openVoices} />} />
+        <div className="ha-sheet">
+            {first && <div className="ha-first"><button className="h-pill white" onClick={openGuide}>See how</button>
+                <p className="h-hint">Run the end-of-day report in a project folder, then choose its project in the Inbox.</p></div>}
+            <TodayCards cards={shownCards} more={rows.length ? () => setAll(x => !x) : undefined} expanded={all} />
+            {all && <Rows title="Needs you" rows={rows} />}
+            {!first && part !== 'evening' && todays && pickTask?.status !== 'Done' && <div id="ha-start"><StartWith pick={todays} task={pickTask} projectName={pickTask ? name(pickTask.project) : ''} now={now}
+                start={async () => { if (pickTask) { await setTask(pickTask, 'In progress'); openProject(pickTask.project); } }}
+                finish={async () => { if (pickTask) await setTask(pickTask, 'Done'); await record('', '', wdKey); }}
+                skip={() => record('', '', wdKey)} /></div>}
+            {!first && part === 'evening' && <div id="ha-close"><CloseDay key={tonight ? 'saved' : 'open'} done={doneToday} unsaved={unsaved} choices={choicesFrom(data.tasks)} pick={tonight}
+                save={(text, task) => record(text, task, nextKey)} openProject={openProject} /></div>}
+            {!first && nd && <div id="ha-date"><NextDate key={nd.kind + nd.id} workspace={workspace} item={nd} from={calKey} projectName={name(nd.project)} step={nd.kind === 'project' ? nextStep(data.tasks, nd.id) : null}
+                summary={data.drawer.find(s => s.project === nd.project)} setDue={ndSetDue} setStatus={async st => { if (ndTask) await setTask(ndTask, st); }} openProject={() => openProject(nd.project)} /></div>}
+            {!first && part === 'day' && rule && <div id="ha-rule"><RuleCard rule={rule} now={now} answer={answerRule} /></div>}
+            {!first && memoryCard && <div id="ha-memory"><MemoryCard today={memToday!} answer={answerMemory} more={oneMore} openAll={openMemory} /></div>}
+            {!first && <DayShelf workspace={workspace} days={days} now={now} open={day => openReplay(day)} openAll={() => openReplay()} />}
         </div>
+        <AskBar add={newTask} ask={() => ask()} talk={() => ask('', true)} />
         {reader && <Reader workspace={workspace} day={reader.day} reports={reader.reports} name={name} onClose={() => setReader(null)} openVoices={openVoices} />}
     </div>;
 }
