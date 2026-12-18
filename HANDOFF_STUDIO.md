@@ -1,6 +1,14 @@
 # Handoff — Naveen Studio
 
-Last session: 9 Dec 2026. Branch `studio-os`; `main` = `studio-os` = 123f0a0 on GitHub (run `git status -sb` to see whether this Mac is ahead). **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
+Last session: 18 Dec 2026. Branch `studio-os`; `main` = `studio-os` = 2ea850a on GitHub (run `git status -sb` to see whether this Mac is ahead). **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
+
+## Status (18 Dec 2026) — Home, Projects and a project's page on one structure; Morning Pull in sentences
+
+- **On GitHub (`main` = `studio-os` = 2ea850a), live on this Mac:** Home A (3d6fa30), Projects (7ed4b7b) and a project's page with the site at the top (f8f43ba) share `app/Shell.tsx` + `app/shell.css`. The Morning Pull text now tells what the team changed since the last check, one or two sentences per part of the app written by the local model, with who did it; no commit lines and nothing about pushing (2ea850a, `server/morning-story.js`).
+- **Checks:** 179/179 unit tests. No browser may be started on this Mac (owner rule), so the browser specs were updated but not re-run, and screens since the last small fixes were not looked at.
+- **Pending (for the owner to pick; do not start unasked):** the owner looks at a project page on phone and Mac; the first morning text in sentences (next morning run); Cloudflare Workers build for main 2ea850a (not checked); the next pages on the structure (Tasks, Morning Pull, Settings); the unexplained Memory browser test.
+
+Next session: PRESENT the pending items to the owner and WAIT for their command.
 
 ## Status (9 Dec 2026) — Home by the clock
 
