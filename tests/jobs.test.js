@@ -190,7 +190,7 @@ test('the morning check waits for the internet: no check and no text while it is
     // Down for the first three checks, then back: one text, after the wait.
     let calls = 0;
     const texts = [];
-    const back = await morningJob({ root, db: studio.store.db, now: new Date(), everyMs: 1, tries: 10, online: async () => ++calls > 3, send: async (to, text) => { texts.push(text); } });
+    const back = await morningJob({ root, db: studio.store.db, story: async () => null, now: new Date(), everyMs: 1, tries: 10, online: async () => ++calls > 3, send: async (to, text) => { texts.push(text); } });
     assert.match(back.summary, /text sent/);
     assert.equal(texts.length, 1);
     assert.ok(calls >= 4, 'it waited for the internet');
@@ -209,16 +209,18 @@ test('the morning check waits for the internet: no check and no text while it is
     assert.ok(Date.now() - started < 5000, 'the wait ends when stopped');
 });
 
-test('the morning check as a job: one text with counts, the day marked first; the separate timer can come back', async t => {
+test('the morning check as a job: one text with the report, the day marked first; the separate timer can come back', async t => {
     const root = tmp(t);
     fs.mkdirSync(path.join(root, 'system/configurations'), { recursive: true });
     fs.writeFileSync(path.join(root, 'system/configurations/morning.json'), JSON.stringify({ enabled: true, time: '08:30', phone: '+911234567890' }));
     const studio = createStudio({ root, watch: false });
     t.after(() => studio.stop());
     const texts = [];
-    const r = await morningJob({ root, db: studio.store.db, now: new Date(), online: async () => true, send: async (to, text) => { texts.push([to, text]); } });
+    const r = await morningJob({ root, db: studio.store.db, story: async () => null, now: new Date(), online: async () => true, send: async (to, text) => { texts.push([to, text]); } });
     assert.match(r.summary, /0 folders checked · nothing to decide · text sent/);
-    assert.deepEqual(texts, [['+911234567890', '☀️ Morning Pull: nothing new on GitHub today.']]);
+    assert.equal(texts.length, 1);
+    assert.equal(texts[0][0], '+911234567890');
+    assert.match(texts[0][1], /^☀️ Morning Pull · \w{3} \d{1,2} \w{3}: no new updates on GitHub since the last check\.$/);
     assert.ok(readJSON(morningPaths(root).agent, {}).lastScheduledDay, 'the day is marked');
     // While the engine runs it, saving settings removes the separate timer; turning the engine off brings it back.
     let installed = true;

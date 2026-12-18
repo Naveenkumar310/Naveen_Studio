@@ -7,6 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { inspect, pull, merge, parseStatus, clashes, hintsFor, displayUrl, fetchProblem, areasOf } from '../server/morning.js';
 import { runCheck, messageText, morningPull, pendingCount, readJSON, morningPaths, pastTime } from '../server/morning-pull.js';
+import { tellUpdates, groupUpdates, partsOf, cleanSentence, note } from '../server/morning-story.js';
 import { agentPlist, cleanRecipient, sendText, launchAgent } from '../server/mac.js';
 import { createStore } from '../server/store.js';
 import { projectManagement } from '../server/projects.js';
@@ -150,6 +151,21 @@ test('teammates’ new branches are spotted against the last check', async t => 
     run(mate, 'push', '-q', 'origin', 'feature/stock-alerts');
     const third = await inspect(me, { previous: second.branchSnapshot });
     assert.deepEqual(third.branches.map(b => [b.name, b.kind, b.newCommits]), [['feature/stock-alerts', 'moved', 1]]);
+    assert.deepEqual(third.branches[0].updates.map(u => [u.subject, u.author]), [['More alerts', 'Ravi']], 'the branch says what moved, in the teammate’s words');
+});
+
+test('the updates since the last check are kept, pulled or not, and nothing new means none', async t => {
+    const { me, mate } = repos(t);
+    const first = await inspect(me);
+    commit(mate, { 'src/a.js': 'a\n' }, 'FEAT: Order screen');
+    commit(mate, { 'src/b.js': 'b\n' }, 'FIX: Date picker');
+    push(mate);
+    const second = await inspect(me, { previous: first.branchSnapshot });
+    assert.deepEqual(second.fresh.map(u => u.subject), ['FIX: Date picker', 'FEAT: Order screen']);
+    assert.equal(second.freshTotal, 2);
+    const again = await inspect(me, { previous: second.branchSnapshot });
+    assert.equal(again.freshTotal, 0, 'the next check, with nothing new on GitHub, reports nothing');
+    assert.equal(again.behind, 2, 'even though both still wait to be pulled');
 });
 
 test('folders that cannot be checked say why', async t => {
@@ -176,18 +192,49 @@ test('helpers: status parsing, clashes, hints, remote names and fetch errors', (
     assert.deepEqual(areasOf([{ file: 'src/components/header.tsx' }, { file: 'src/theme.ts' }]), ['src/components'], 'no parent next to its own folder');
 });
 
-test('the text gives counts only, never project names or people', () => {
-    const check = { folders: [
-        { status: 'ok', behind: 2, state: 'safe', projectName: 'Secret Admin', authors: [{ name: 'Ravi' }] },
-        { status: 'ok', behind: 1, state: 'clash', projectName: 'Hidden API' },
-        { status: 'ok', behind: 0, state: 'up-to-date', projectName: 'Quiet' },
-        { status: 'no-access', projectName: 'Locked' },
-        { status: 'offline', projectName: 'Away' }] };
-    const text = messageText(check);
-    assert.equal(text, '☀️ Morning Pull: 2 projects have new changes (1 needs you). Open Naveen Studio to decide. 1 could not be checked.');
-    for (const word of ['Secret', 'Hidden', 'Ravi', 'Locked', 'Away']) assert.ok(!text.includes(word));
-    assert.equal(messageText({ folders: [{ status: 'ok', behind: 0 }] }), '☀️ Morning Pull: nothing new on GitHub today.');
+test('the text says what changed and where in sentences, then branches and what could not be checked; no commits, nothing about pushing', async () => {
+    const u = (subject, author, ...files) => ({ subject, author, files });
+    const check = { day: '2026-12-18', folders: [
+        { status: 'ok', projectName: 'Seed planner', folder: 'seed', branch: 'main', upstream: 'origin/main', remoteUrl: 'github.com/acme/seed', behind: 9, ahead: 4, dirtyCount: 2, freshTotal: 5,
+            fresh: [u('FEAT: Order screen', 'Ravi', 'src/views/orders/List.tsx', 'src/views/orders/Edit.tsx'), u('FIX(orders): totals round to two places', 'Asha', 'src/views/orders/Total.tsx'),
+                u('feat: login remembers the user', 'Ravi', 'src/components/auth/Login.tsx'), u('docs: setup notes', 'Asha', 'docs/setup.md')],
+            branches: [{ name: 'feature/maps', author: 'Asha', kind: 'new', newCommits: 1, updates: [u('FEAT: Map of the farms', 'Asha', 'src/features/farmMaps/Map.tsx')] }, { name: 'qa', author: 'Ravi', kind: 'moved', newCommits: 0, updates: [] }] },
+        { status: 'ok', projectName: 'Seed planner', folder: 'seed-qa', branch: 'qa', upstream: 'origin/qa', remoteUrl: 'github.com/acme/seed', freshTotal: 0, fresh: [], branches: [{ name: 'feature/maps', author: 'Asha', kind: 'new', updates: [u('x', 'Asha')] }] },
+        { status: 'ok', projectName: 'Quiet', folder: 'quiet', branch: 'main', upstream: 'origin/main', ahead: 2, dirtyCount: 3, freshTotal: 0, fresh: [] },
+        { status: 'no-access', projectName: 'Locked', folder: 'locked' },
+        { status: 'offline', projectName: 'Away', folder: 'Away' },
+        { status: 'not-git', projectName: 'Notes', folder: 'notes' }] };
+    const day = new Date('2026-12-18T09:00:00');
+    // Without the model: plain sentences from the notes, one per part of the app.
+    assert.equal(messageText(check, day), [
+        '☀️ Morning Pull · Fri 18 Dec', 'What your team changed on GitHub since the last check.', '',
+        '▸ SEED PLANNER (seed)', 'On main:',
+        '• Orders: Order screen; totals round to two places. (Ravi, Asha)', '• Auth: Login remembers the user. (Ravi)', '• Documentation: Setup notes. (Asha)', '• And 1 more update like these.',
+        '', 'New branch feature/maps:', '• Farm maps: Map of the farms. (Asha)',
+        '', 'COULD NOT CHECK', '· Locked (locked): your GitHub account cannot read it', '· Away: GitHub could not be reached'].join('\n'));
+    // With the model: its sentence per part, asked once per part, with only that part's notes.
+    const asked = [];
+    const chat = async ({ user }) => { asked.push(user); return { text: user.includes('Orders') ? 'The orders list got a new screen, and totals now round to two places.' : '<think>x</think> "Login now remembers who signed in."' }; };
+    const told = await tellUpdates(structuredClone(check), { chat });
+    const text = messageText(told, day);
+    assert.ok(text.includes('• Orders: The orders list got a new screen, and totals now round to two places. (Ravi, Asha)'), text);
+    assert.ok(text.includes('• Auth: Login now remembers who signed in. (Ravi)'), text);
+    assert.match(asked[0], /^Part of the app: Orders\nChange notes:\n- Order screen\n- totals round to two places$/);
+    for (const word of ['push', 'to pull', 'or merge', 'Quiet', 'commit', 'FEAT', 'FIX']) assert.ok(!text.includes(word), word);
+    assert.equal(messageText({ folders: [{ status: 'ok', freshTotal: 0 }] }, day), '☀️ Morning Pull · Fri 18 Dec: no new updates on GitHub since the last check.');
     assert.match(messageText({ folders: [{ status: 'offline' }] }), /could not reach GitHub/);
+});
+
+test('parts of the app come from the folders; the model’s words are tidied or refused', async () => {
+    assert.deepEqual(partsOf('src/components/garden/plants/PlantCard.tsx'), ['garden', 'plants']);
+    assert.deepEqual(partsOf('src/app/(module)/seed-store/order/page.tsx'), ['seed-store', 'order']);
+    assert.deepEqual(partsOf('public/locales/en-IN/common.json'), []);
+    assert.equal(groupUpdates([{ subject: 'a', author: 'A', files: ['src/views/plantCare/List.tsx'] }])[0].name, 'Plant care');
+    assert.equal(cleanSentence('As an AI, I cannot'), null);
+    assert.equal(cleanSentence('One.  Two.  Three.'), 'One. Two.');
+    assert.equal(note('BUGFIX : resolve tickets'), 'resolve tickets');
+    const slow = await tellUpdates({ folders: [{ status: 'ok', upstream: 'origin/main', fresh: [{ subject: 'FIX: a thing', author: 'A', files: ['src/x/a.ts'] }] }] }, { chat: async () => { throw Error('busy'); } });
+    assert.deepEqual(slow.folders[0].story, [{ part: 'X', who: ['A'], count: 1, text: 'A thing.', model: false }], 'a model that fails leaves the plain sentence');
 });
 
 function studio(t, folders) {

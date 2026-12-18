@@ -3,6 +3,26 @@ import path from 'node:path';
 import { inspect, pull, merge } from './morning.js';
 import { cleanRecipient, sendText, launchAgent, whatsappInstalled } from './mac.js';
 import { dayKey, validTime } from './auto-update.js';
+import { groupUpdates, plainSentence, tellUpdates } from './morning-story.js';
+import { ollama, governor } from './intelligence.js';
+
+/** The local model for the morning sentences, when the Mac has room for it and Ollama is there; otherwise none. */
+export async function storyChat({ llm = ollama(), gate = governor(), waitMs = 10 * 60000, everyMs = 60000 } = {}) {
+    try {
+        if (!(await llm.health()).ok) return null;
+        // Background work waits for room in memory (server/intelligence.js); the morning text waits up to ten minutes.
+        for (let waited = 0; !(await gate('background')).ok; waited += everyMs) {
+            if (waited >= waitMs) return null;
+            await new Promise(r => setTimeout(r, everyMs));
+        }
+        return llm.chat;
+    } catch { return null; }
+}
+/** Writes the day's sentences into the check, so the text and the app say the same; the check stays as it was on any trouble. */
+export async function withStory(root, check, story = storyChat) {
+    try { const told = await tellUpdates(check, { chat: await story() }); writeJSON(morningPaths(root).check(check.day), told); return told; }
+    catch { return check; }
+}
 
 // Morning Pull's files, all under system/ and never committed:
 //   configurations/morning.json   on/off, time, the number to text
@@ -93,18 +113,50 @@ export async function runCheck({ root, folders, now = new Date(), concurrency = 
 }
 
 const changedFolders = check => (check?.folders || []).filter(f => f.status === 'ok' && f.behind > 0);
-/** The short text: counts only — project names and people stay inside Naveen Studio behind the PIN. */
-export function messageText(check) {
-    const changed = changedFolders(check);
-    const need = changed.filter(f => f.state !== 'safe').length;
-    const trouble = check.folders.filter(f => ['offline', 'slow', 'fetch-failed'].includes(f.status)).length;
-    const reached = check.folders.some(f => f.status === 'ok' || f.status === 'no-access');
-    if (!reached && trouble) return '☀️ Morning Pull could not reach GitHub this morning. Open Naveen Studio and press Check now.';
-    let text = changed.length
-        ? `☀️ Morning Pull: ${changed.length} project${changed.length === 1 ? ' has' : 's have'} new changes${need ? ` (${need} need${need === 1 ? 's' : ''} you)` : ''}. Open Naveen Studio to decide.`
-        : '☀️ Morning Pull: nothing new on GitHub today.';
-    if (trouble) text += ` ${trouble} could not be checked.`;
-    return text;
+const TROUBLE = { offline: 'GitHub could not be reached', slow: 'GitHub was too slow', 'fetch-failed': 'the check failed', 'no-access': 'your GitHub account cannot read it' };
+/** A block's sentences: the ones written at check time (server/morning-story.js), or plain ones put together now. */
+function storyLines(story, updates, total) {
+    const parts = story || groupUpdates(updates || []).map(g => ({ part: g.name, who: g.who, count: g.updates.length, text: plainSentence(g.updates) }));
+    const out = parts.map(x => `• ${x.part === 'Also' ? '' : `${x.part}: `}${x.text}${x.who?.length ? ` (${x.who.slice(0, 3).join(', ')}${x.who.length > 3 ? ' and others' : ''})` : ''}`);
+    const read = (updates || []).length;
+    if (total > read) out.push(`• And ${total - read} more update${total - read === 1 ? '' : 's'} like these.`);
+    return out;
+}
+
+/**
+ * The morning text: the updates themselves (owner, 18 Dec 2026: "I want the updates itself, I don't want commit and
+ * push from Studio"). For each repository, what teammates put on GitHub since the last check, in their own words,
+ * grouped New / Fixed / Other, then what moved on their other branches, then folders that could not be checked.
+ * No counts of what waits to be pulled, nothing about the owner's own unpushed work. Only to the owner's own number.
+ */
+export function messageText(check, now = new Date()) {
+    const folders = check?.folders || [];
+    const trouble = folders.filter(f => TROUBLE[f.status]);
+    const reached = folders.some(f => f.status === 'ok' || f.status === 'no-access');
+    if (!reached && trouble.length) return '☀️ Morning Pull could not reach GitHub this morning. Open Naveen Studio and press Check now.';
+    const day = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
+    // One block per repository and branch (several folders can share one); teammates' branches once per repository.
+    const blocks = [], seenBranch = new Set(), seenRepo = new Set();
+    for (const f of folders.filter(f => f.status === 'ok')) {
+        const repo = f.remoteUrl || f.path, name = f.projectName || f.folder;
+        const body = [];
+        if (f.freshTotal > 0 && f.upstream && !seenBranch.has(repo + '|' + f.upstream)) {
+            seenBranch.add(repo + '|' + f.upstream);
+            body.push(`On ${f.branch}:`, ...storyLines(f.story, f.fresh, f.freshTotal));
+        }
+        if (!seenRepo.has(repo) && f.branches?.some(b => b.updates?.length)) {
+            seenRepo.add(repo);
+            const moved = f.branches.filter(b => b.updates?.length);
+            for (const b of moved.slice(0, 4)) body.push('', `${b.kind === 'new' ? 'New branch' : 'Branch'} ${b.name}:`, ...storyLines(b.story, b.updates, b.newCommits || b.updates.length));
+            if (moved.length > 4) body.push('', `${moved.length - 4} more branch${moved.length - 4 === 1 ? '' : 'es'} moved.`);
+        }
+        const twin = folders.some(o => o !== f && o.status === 'ok' && (o.projectName || o.folder) === name);
+        if (body.length) blocks.push('', `▸ ${name.toUpperCase()}${twin && f.folder !== name ? ` (${f.folder})` : ''}`, ...(body[0] === '' ? body.slice(1) : body));
+    }
+    const out = [blocks.length ? `☀️ Morning Pull · ${day}\nWhat your team changed on GitHub since the last check.` : `☀️ Morning Pull · ${day}: no new updates on GitHub since the last check.`, ...blocks];
+    if (trouble.length) out.push('', 'COULD NOT CHECK', ...trouble.map(f => `· ${f.projectName || f.folder}${f.projectName && f.projectName !== f.folder ? ` (${f.folder})` : ''}: ${TROUBLE[f.status]}`));
+    return out.join('\n');
 }
 export const TEST_TEXT = '✅ Naveen Studio: this is a test. Morning Pull will text you here every morning.';
 const decided = (f, decisions) => { const d = decisions[f.id]; return !!d && d.upstreamHead === f.upstreamHead; };
@@ -146,7 +198,7 @@ export async function waitForInternet({ online = internetUp, everyMs = 60000, tr
  * first (so a second wake-up never sends a second text), wait for the internet (up to 3 hours), check with retries,
  * make sure the internet is still there, send the counts-only text, tidy up.
  */
-export async function morningJob({ root, db, now = new Date(), signal, send = sendText, online = internetUp, everyMs = 60000, tries = 180 }) {
+export async function morningJob({ root, db, now = new Date(), signal, send = sendText, online = internetUp, everyMs = 60000, tries = 180, story = storyChat }) {
     const p = morningPaths(root), s = readSettings(root);
     fs.mkdirSync(p.dir, { recursive: true });
     writeJSON(p.agent, { ...readJSON(p.agent, {}), lastScheduledDay: dayKey(now) });
@@ -167,6 +219,7 @@ export async function morningJob({ root, db, now = new Date(), signal, send = se
     }
     if (!check) { writeJSON(p.agent, { ...readJSON(p.agent, {}), lastScheduledDay: '' }); throw lastError || Error('The check did not finish'); }
     if (signal?.aborted) return { summary: `${check.folders.length} folders checked; no text (stopped)` };
+    check = await withStory(root, check, story);
     let sent = 'no number set, so no text';
     if (s.phone) {
         // Messages accepts a text even offline and then fails it quietly, so the internet must still be there now.

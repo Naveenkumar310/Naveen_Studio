@@ -1,5 +1,16 @@
 # Changelog
 
+## Morning Pull tells what your team changed, in sentences · 18 Dec 2026
+
+The morning text used to say only "1 project has new changes. 1 could not be checked." Now it tells the updates themselves.
+- **Only what is new:** updates that came to GitHub since the last check, pulled or not. Work waiting to be pulled no longer repeats every morning.
+- **Where and what:** updates are grouped by the part of the app they touched (from the folders of the changed files), and the local model on your Mac writes one or two plain sentences for each part, from your team's own notes. Nothing leaves the Mac. Without the model, or when the Mac has no room for it for ten minutes, a plain sentence is put together from the notes.
+- **Who:** the names from GitHub after each sentence.
+- **Teammates' branches:** what moved on them, told the same way.
+- **Could not check:** each folder by name, with the reason (including repositories your GitHub account cannot read).
+
+No commit lines, and nothing about pushing or pulling. The Morning Pull page shows the same text under "What the message says".
+
 ## A project's page, cleaned up · 18 Dec 2026
 
 A project's page follows the same layout as Home and Projects, with the site at the top.

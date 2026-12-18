@@ -212,7 +212,7 @@ function Done({ m, folders, handled, title, act, show }: { m: MorningStatus; fol
                 <span className="mp-row-main"><b>{title(f)}</b><small>{plural(f.behind || 0, 'change')} waiting</small></span>
                 <button className="button slim" onClick={() => act(f, 'undo')}>Undo</button></div>)}</div>}
             <div className="button-row"><a className="button dark" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> Send to WhatsApp</a></div>
-            <p className="fine muted">The WhatsApp message says only: “{summary}”</p>
+            <details className="fine muted"><summary>What the message says</summary><p style={{ whiteSpace: 'pre-wrap' }}>{summary}</p></details>
         </section>
         {!!branches.length && <section className="mp-section"><h3>Teammates’ branches</h3><p className="muted">New work on GitHub that isn’t on your branch. Nothing to decide.</p>
             <div className="mp-rows">{branches.map(({ b, f }) => <div className="mp-row" key={f.id + b.name}>

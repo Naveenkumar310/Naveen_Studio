@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { dayKey } from '../server/auto-update.js';
-import { morningPaths, readSettings, readJSON, writeJSON, watchedFolders, runCheck, messageText, pastTime, tidy, TEST_TEXT, waitForInternet } from '../server/morning-pull.js';
+import { morningPaths, readSettings, readJSON, writeJSON, watchedFolders, runCheck, messageText, withStory, pastTime, tidy, TEST_TEXT, waitForInternet } from '../server/morning-pull.js';
 import { sendText } from '../server/mac.js';
 
 const codeRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -38,7 +38,7 @@ if (mode === 'help') {
 fs.mkdirSync(p.dir, { recursive: true });
 
 if (mode === 'check') {
-    const check = await runCheck({ root, folders: folders() });
+    const check = await withStory(root, await runCheck({ root, folders: folders() }));
     for (const f of check.folders) console.log(`${f.status === 'ok' ? (f.behind ? `${f.behind} new`.padEnd(8) : 'ok'.padEnd(8)) : f.status.padEnd(8)} ${f.projectName} · ${f.folder}${f.branch ? ` (${f.branch})` : ''}${f.state && f.behind ? ` — ${f.state}` : ''}`);
     console.log('\n' + messageText(check));
     process.exit(0);
@@ -70,6 +70,8 @@ for (let attempt = 0; attempt < 3 && !check; attempt++) {
 }
 if (!check) { writeJSON(p.agent, { ...readJSON(p.agent, {}), lastScheduledDay: '' }); process.exit(1); }
 log(`Morning check finished: ${check.folders.length} folders.`);
+// The day's updates in sentences, by the local model when there is room for it (server/morning-story.js).
+check = await withStory(root, check);
 // Messages accepts a text even offline and then fails it quietly, so the internet must still be there.
 if (await waitForInternet({ tries: 30 })) await text('morning', messageText(check));
 else log('The internet went away before the text: no text today.');

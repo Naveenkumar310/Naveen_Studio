@@ -123,6 +123,18 @@ export function areasOf(changed) {
 }
 
 const SEP = '\x1f', REC = '\x1e';
+/** The updates in a range (newest first, merges left out, at most `max`), and how many there are in all. */
+async function updatesIn(dir, range, max = 30) {
+    const [log, count] = await Promise.all([
+        git(dir, ['log', '--no-merges', '-n', String(max), `--format=${REC}%H${SEP}%an${SEP}%ct${SEP}%s`, '--name-only', ...range]),
+        git(dir, ['rev-list', '--no-merges', '--count', ...range])]);
+    const list = log.ok ? log.stdout.split(REC).map(r => r.trim()).filter(Boolean).map(r => {
+        const [head, ...files] = r.split('\n');
+        const [sha, author, time, subject] = head.split(SEP);
+        return { sha, author, when: new Date(Number(time) * 1000).toISOString(), subject: subject || '', files: files.filter(Boolean).slice(0, 40) };
+    }) : [];
+    return { list, total: count.ok ? Number(count.stdout.trim()) || list.length : list.length };
+}
 function parseLog(text, selfEmail) {
     return text.split(REC).map(r => r.trim()).filter(Boolean).map(r => {
         const [head, ...rest] = r.split('\n');
@@ -169,8 +181,12 @@ export async function inspect(dir, { fetch = true, fetched = new Map(), previous
     if (!upstream) return { ...out, state: 'no-upstream', ahead: 0, behind: 0 };
 
     const upstreamHead = (await git(dir, ['rev-parse', '@{u}'])).stdout.trim();
+    // What is new on GitHub since the last check, pulled or not (the morning text reports these; owner, 18 Dec).
+    const seen = previous?.[upstream.slice(remote.length + 1)];
+    const fresh = seen === upstreamHead ? { list: [], total: 0 }
+        : await updatesIn(dir, seen && (await git(dir, ['rev-parse', '--verify', '--quiet', `${seen}^{commit}`])).ok ? [`${seen}..@{u}`] : ['@{u}', `--since=${Math.floor(nowMs / 1000) - 86400}`], 60);
     const [ahead, behind] = (await git(dir, ['rev-list', '--left-right', '--count', 'HEAD...@{u}'])).stdout.trim().split(/\s+/).map(Number);
-    const result = { ...out, upstreamHead, ahead: ahead || 0, behind: behind || 0, commits: [], authors: [], areas: [], hints: [], clash: [] };
+    const result = { ...out, upstreamHead, ahead: ahead || 0, behind: behind || 0, fresh: fresh.list, freshTotal: fresh.total, commits: [], authors: [], areas: [], hints: [], clash: [] };
     if (!result.behind) return { ...result, state: result.ahead ? 'ahead' : 'up-to-date' };
 
     const log = await git(dir, ['log', 'HEAD..@{u}', '-n', '100', `--format=${REC}%H${SEP}%an${SEP}%ae${SEP}%ct${SEP}%s`, '--name-only']);
@@ -204,10 +220,12 @@ async function remoteBranches(dir, remote, upstream, previous, nowMs) {
         if (`${remote}/${name}` === upstream) continue;
         const when = Number(time) * 1000;
         if (previous) {
-            if (!(name in previous)) list.push({ name, author, when: new Date(when).toISOString(), kind: 'new' });
-            else if (previous[name] !== sha) {
-                const n = await git(dir, ['rev-list', '--count', `${previous[name]}..${sha}`]);
-                list.push({ name, author, when: new Date(when).toISOString(), kind: 'moved', newCommits: n.ok ? Number(n.stdout.trim()) : null });
+            if (!(name in previous)) {
+                const u = await updatesIn(dir, upstream ? [`${upstream}..${sha}`] : [sha, `--since=${Math.floor(nowMs / 1000) - 86400}`], 6);
+                list.push({ name, author, when: new Date(when).toISOString(), kind: 'new', updates: u.list, newCommits: u.total });
+            } else if (previous[name] !== sha) {
+                const u = await updatesIn(dir, [`${previous[name]}..${sha}`], 6);
+                list.push({ name, author, when: new Date(when).toISOString(), kind: 'moved', newCommits: u.total, updates: u.list });
             }
         } else if (nowMs - when < 86400000) list.push({ name, author, when: new Date(when).toISOString(), kind: 'recent' });
     }
