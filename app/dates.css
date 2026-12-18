@@ -76,7 +76,4 @@
 .due-btn:hover { background: var(--fill); }
 .due-btn.empty { color: var(--faint); }
 .due-btn.empty:hover { color: var(--muted); }
-.g-date-in { display: grid; justify-items: center; line-height: 1; }
-.g-date-in b { font-size: 17px; line-height: 18px; font-weight: 600; letter-spacing: -.02em; }
-.g-date-in small { margin-top: 1px; font-size: 8.5px; line-height: 10px; font-weight: 700; letter-spacing: .12em; opacity: .7; }
 @media (prefers-reduced-motion: reduce) { .h-nd-go, .sd-quick button { transition: none; } }

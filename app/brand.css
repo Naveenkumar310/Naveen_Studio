@@ -21,7 +21,6 @@
 @media (max-width: 560px) { .g-top .g-wordmark .brand-word { display: none; } }
 /* over the light sky the tile turns white with a navy N and a blue dot; on pale pages it stays blue */
 [data-theme=light] .g-top.over .bite { --logo-tile: #fff; --logo-ink: #0b1a3a; --logo-dot: #2f6dff; }
-[data-theme=light] .studio:has(.g-phero, .g-mhero) .g-top.scrolled .bite { --logo-tile: #2f6dff; --logo-ink: #fff; --logo-dot: #fff; }
 /* while the entrance flies in, the real one waits underneath */
 .studio-entering .g-top .g-wordmark { visibility: hidden; }
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## A project's page, cleaned up · 18 Dec 2026
+
+A project's page follows the same layout as Home and Projects, with the site at the top.
+- **Top row:** back, the project's pill (tap it to edit the project) and its date.
+- **The site:** the newest screenshot in a browser frame. Drag the moon under it, or use the arrow keys, to go back through every report: the picture and the sentence change with it. On the Mac the words sit on the left and the site on the right.
+- **One sentence:** what matters now, like "Twelve commits live only on this Mac."
+- **Sections as chips, without numbers:** Overview, Tasks, Reports (was Timeline), Screens (was Visuals), Builds, Flowcharts, Docs and Notes. Screens, Flowcharts and Docs show only when they have something.
+- **Overview:** a few cards for what to do now (push or commit per folder copies the command, the next task, the live site), the newest report that has words, the linked folders and the builds, each said once.
+
+The name no longer shows three times, the screenshot and the git numbers no longer twice, and "No description yet." and "No summary was sent." are gone. The 30-day commit count moved to Reports.
+
 ## Projects, cleaned up · 15 Dec 2026
 
 Projects now follows the same layout as Home.

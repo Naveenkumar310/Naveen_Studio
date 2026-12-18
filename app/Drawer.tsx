@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowUpRight, Plus, Search, Inbox, X, FileText, Link as LinkIcon, GitBranch, Trash2, Copy, Maximize2, Columns2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Plus, Search, Inbox, X, FileText, Link as LinkIcon, GitBranch, GitCommitHorizontal, Trash2, Copy, Maximize2, Columns2, ChevronLeft, ChevronRight, Sparkles, ListChecks, BookOpen, Image as ImageIcon, Rocket, Workflow, StickyNote, Folder, type LucideIcon } from 'lucide-react';
 import SafeMarkdown from './SafeMarkdown';
-import { ProjectHero } from './ProjectHero';
+import { ProjectTop, plural } from './ProjectHero';
+import { AskBar, Cards, type Card, type Chip } from './Shell';
 import { FlowGrid, FlowViewer } from './Flowcharts';
 import { TaskBoard } from './Tasks';
 import { Sparkline, buckets } from './Charts';
@@ -102,14 +103,21 @@ export function DrawerHome({ workspace, projects, tasks, drawer, inbox, open, cr
     </>;
 }
 
-const tabs = ['Overview', 'Tasks', 'Timeline', 'Builds', 'Visuals', 'Flowcharts', 'Docs', 'Notes'] as const;
+const tabs = ['Overview', 'Tasks', 'Reports', 'Screens', 'Builds', 'Flowcharts', 'Docs', 'Notes'] as const;
 type Tab = typeof tabs[number];
+const TAB_ICONS: Record<Tab, LucideIcon> = { Overview: Sparkles, Tasks: ListChecks, Reports: BookOpen, Screens: ImageIcon, Builds: Rocket, Flowcharts: Workflow, Docs: FileText, Notes: StickyNote };
+const RANK: Record<string, number> = { 'In progress': 0, 'To do': 1, Backlog: 2 }, PRI: Record<string, number> = { Urgent: 0, High: 1, Medium: 2, Low: 3 };
+const localHost = (u: string) => /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(host(u));
 
-export function ProjectPage({ workspace, project: p, summary, data, reporter, back, edit, addTask, editTask, updateTask, setDue, setTaskDue, openDoc, linkDoc, notify, refresh }: {
-    workspace: string; project: Project; summary?: DrawerSummary; data: StudioState; reporter: string; back: () => void;
+// A project page on the page structure, direction B "The site at the top" (owner, 15 Dec; docs/concepts/project-page.html):
+// the top (app/ProjectHero.tsx), then on Overview: what to do now as cards (one blue), the newest report that has words,
+// the linked folders and the builds, each said once. The other sections keep their own views under the same top.
+export function ProjectPage({ workspace, workspaceName, project: p, summary, data, reporter, back, edit, addTask, editTask, updateTask, setDue, setTaskDue, openDoc, linkDoc, notify, refresh, ask }: {
+    workspace: string; workspaceName: string; project: Project; summary?: DrawerSummary; data: StudioState; reporter: string; back: () => void;
     edit: () => void; addTask: (status?: string) => void; editTask: (t: Task) => void; updateTask: (t: Task, s: string) => void;
     setDue: (due: string) => Promise<void>; setTaskDue: (t: Task, due: string) => Promise<void>;
     openDoc: (d: Doc) => void; linkDoc: (id: string, linked: boolean) => void; notify: (s: string) => void; refresh: () => Promise<void>;
+    ask: (talk?: boolean) => void;
 }) {
     const [tab, setTab] = useState<Tab>('Overview');
     // A project opened before (or fetched ahead from All Projects) shows at once and refreshes quietly (app/cache.ts).
@@ -126,98 +134,90 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ba
     // If the project's reports could not be loaded (for example while the service restarts), try again.
     useEffect(() => { if (!loadError) return; const t = setTimeout(load, 3000); return () => clearTimeout(t); }, [loadError]);
     const tasks = data.tasks.filter(t => t.project === p.id);
-    const done = tasks.filter(t => t.status === 'Done').length;
     const latest = drawer?.snapshots[0];
     const live = liveOf(p, summary), repo = repoOf(p, latest?.remote);
     const unlink = async (id: string, name: string) => {
         if (!window.confirm(`Unlink the folder “${name}”? Its past reports stay here; new reports from it will wait in the Inbox.`)) return;
         try { await api(`/w/${workspace}/repos/${id}/unlink`, {}); await refresh(); await load(); } catch (e) { notify(message(e)); }
     };
-    const details = () => document.getElementById('project-details')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    return <div className="project-page">
-        <ProjectHero workspace={workspace} project={p} summary={summary} drawer={drawer} live={live} repo={repo} edit={edit} details={details} setDue={setDue} />
-        <div className="g-wrap g-details" id="project-details">
-        <header className="project-head">
-            <AppIcon project={p} size="xl" />
-            <div className="project-title">
-                <h2>{p.name}</h2>
-                <p>{p.description || 'No description yet.'}</p>
-                <div className="chips">
-                    <span className={'chip status-' + slug(p.status)}>{p.status}</span>
-                    <span className="chip">{kindOf(p, summary)}</span>
-                    <span className="chip">{p.priority} priority</span>
-                    {p.owner && <span className="chip">{p.owner}</span>}
-                    <SetDate className={'chip chip-btn' + (overdue(p.due, p.status) ? ' overdue' : '') + (p.due ? '' : ' empty')} due={p.due} what={p.name} save={setDue}>{p.due ? `Due ${dateLabel(p.due)}` : 'Set a date'}</SetDate>
-                </div>
-            </div>
-            <div className="head-actions">
-                {live && <a className="button dark" href={live} {...external}>Live <ArrowUpRight size={15} /></a>}
-                {repo && <a className="button" href={repo} {...external}>Repo <ArrowUpRight size={15} /></a>}
-                <button className="button" onClick={edit}>Edit</button>
-            </div>
-        </header>
-        <nav className="text-tabs ruled" aria-label="Project sections">{tabs.map(t => <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}
-            {t === 'Tasks' && <span>{tasks.length}</span>}{t === 'Timeline' && !!drawer?.snapshots.length && <span>{drawer.snapshots.length}</span>}
-            {t === 'Flowcharts' && !!flows?.length && <span>{flows.length}</span>}{t === 'Docs' && !!drawer?.docs.length && <span>{drawer.docs.length}</span>}{t === 'Notes' && <span>{data.links.filter(l => l.project === p.id).length}</span>}</button>)}</nav>
+    // Sections with nothing in them stay out of the row (screens, flowcharts and docs come from reports and folders).
+    const shown = tabs.filter(t => (t !== 'Screens' || !!drawer?.snapshots.some(s => s.screenshot)) && (t !== 'Flowcharts' || !!flows?.length) && (t !== 'Docs' || !!drawer?.docs.length));
+    const chips: Chip[] = shown.map(t => ({ key: t, Icon: TAB_ICONS[t], label: t, on: tab === t, run: () => setTab(t) }));
 
-        {!drawer && !['Tasks', 'Notes'].includes(tab) && (loadError
+    // The newest report of each linked folder.
+    const folders = (drawer?.repos || []).map(r => ({ r, s: drawer!.snapshots.find(x => x.repo === r.path) }));
+    const copy = (command: string, done: string) => navigator.clipboard.writeText(command).then(() => notify(done), () => notify('Copy failed.'));
+    const cards: Card[] = [];
+    for (const { r, s } of [...folders].filter(f => (f.s?.unpushed ?? 0) > 0).sort((a, b) => b.s!.unpushed! - a.s!.unpushed!))
+        cards.push({ key: 'push' + r.id, Icon: GitBranch, title: `Push ${plural(s!.unpushed!, 'commit')}`, line: r.name, aria: `Push ${plural(s!.unpushed!, 'commit')} in ${r.name}: copy the command`,
+            run: () => copy(`cd "${r.path}" && git push`, `Copied: git push for ${r.name}. Paste it in Terminal.`) });
+    const changed = folders.filter(f => (f.s?.dirty ?? 0) > 0).sort((a, b) => b.s!.dirty - a.s!.dirty);
+    if (changed.length) {
+        const n = changed.reduce((t, f) => t + f.s!.dirty, 0), f = changed[0];
+        cards.push({ key: 'commit', Icon: GitCommitHorizontal, title: `Commit ${plural(n, 'file')}`, line: changed.length === 1 ? f.r.name : changed.length === 2 ? 'In both folders' : `In ${changed.length} folders`,
+            aria: `Commit ${plural(n, 'file')}: copy the command that shows them in ${f.r.name}`, run: () => copy(`cd "${f.r.path}" && git status`, `Copied: git status for ${f.r.name}. Paste it in Terminal.`) });
+    }
+    const next = tasks.filter(t => t.status !== 'Done').sort((a, b) => (RANK[a.status] ?? 3) - (RANK[b.status] ?? 3) || (PRI[a.priority] ?? 2) - (PRI[b.priority] ?? 2) || (a.due || '9').localeCompare(b.due || '9'))[0];
+    if (next) cards.push({ key: 'task', Icon: ListChecks, title: next.status === 'In progress' ? 'Doing now' : 'Next task', line: next.title, run: () => editTask(next) });
+    if (live || repo) cards.push({ key: 'live', Icon: ArrowUpRight, title: live ? 'Live site' : 'Repository', line: host(live || repo), href: live || repo });
+    const now = cards.slice(0, 4).map((c, k) => ({ ...c, hot: k === 0 && (c.key.startsWith('push') || c.key === 'commit') }));
+
+    const said = drawer?.snapshots.find(s => s.summary.trim());
+    const saidFolder = said && drawer!.repos.length > 1 ? drawer!.repos.find(r => r.path === said.repo)?.name : '';
+    const onLocal = localHost(location.href);
+    const order = (d: Deploy) => (localHost(d.url) ? 3 : 0) + ({ production: 0, preview: 1, link: 2 }[d.environment] ?? 2);
+    const builds = [...new Map((drawer?.deploys || []).filter(d => onLocal || !localHost(d.url)).map(d => [d.url.replace(/\/$/, ''), d])).values()].sort((a, b) => order(a) - order(b)).slice(0, 3);
+    const folderLine = (s?: Snapshot) => !s ? 'No report yet' : [s.branch || 'No git',
+        (s.unpushed ?? 0) > 0 ? `${s.unpushed} to push` : '', s.dirty ? `${s.dirty} changed` : '', s.head && !s.unpushed && !s.dirty ? 'Up to date' : ''].filter(Boolean).join(' · ');
+    const commits30 = drawer ? drawer.snapshots.flatMap(s => s.commits).filter(c => Date.now() - Date.parse(c.date) < 30 * 864e5) : [];
+
+    return <div className="ha page pp">
+        <ProjectTop workspace={workspace} workspaceName={workspaceName} project={p} summary={summary} drawer={drawer} back={back} edit={edit} setDue={setDue} chips={chips} view={setLightbox} />
+        <div className="ha-sheet" id="project-details">
+        {!drawer && !['Tasks', 'Notes', 'Overview'].includes(tab) && (loadError
             ? <div className="page-error" role="alert"><h2>Couldn’t load this project’s reports</h2><p className="muted">Retrying every few seconds. {loadError}</p><div className="button-row"><button className="button" onClick={load}>Retry now</button></div></div>
             : <Pending />)}
-        {tab === 'Overview' && drawer && <>
-            <div className="studio-grid">
-                <Viewer workspace={workspace} project={p} drawer={drawer} live={live} full={setLightbox} />
-                <aside className="card details">
-                    <header className="card-head"><div><h3>Details</h3><small>{latest ? `From the report ${ago(latest.created)}` : 'No reports yet'}</small></div></header>
-                    <dl className="facts">
-                        <div><dt>Version</dt><dd>{latest?.version ? version(latest.version) : '—'}</dd></div>
-                        <div><dt>Branch</dt><dd>{latest?.branch ? <><GitBranch size={13} /> {latest.branch}{latest.head && <> · {commitUrl(latest.remote, latest.head) ? <a href={commitUrl(latest.remote, latest.head)} {...external}><code>{shortHash(latest.head)}</code></a> : <code>{shortHash(latest.head)}</code>}</>}</> : '—'}</dd></div>
-                        <div><dt>Pushed</dt><dd>{!latest || !latest.head ? '—' : (summary?.unpushed ?? latest.unpushed) === null ? 'No upstream branch' : (summary?.unpushed ?? latest.unpushed) === 0 ? <span className="ok">Up to date</span> : <span className="warn">{summary?.unpushed ?? latest.unpushed} not pushed</span>}</dd></div>
-                        <div><dt>Uncommitted</dt><dd>{!latest ? '—' : (summary?.dirty ?? latest.dirty) ? <span className="warn">{summary?.dirty ?? latest.dirty} {(summary?.dirty ?? latest.dirty) === 1 ? 'file' : 'files'}</span> : latest.head ? <span className="ok">Clean</span> : '—'}</dd></div>
-                        <div><dt>Live</dt><dd>{live ? <a href={live} {...external}>{host(live)}</a> : '—'}</dd></div>
-                        <div><dt>Tasks</dt><dd>{tasks.length ? <span className="progress-inline"><span className="meter"><i style={{ width: `${(done / tasks.length) * 100}%` }} /></span>{done}/{tasks.length}</span> : 'None'}</dd></div>
-                        {!drawer.repos.length && <div><dt>Folder</dt><dd>Not linked</dd></div>}
-                    </dl>
-                    {drawer.repos.length > 0 && <div className="folder-list"><small>{drawer.repos.length === 1 ? 'Linked folder' : `${drawer.repos.length} linked folders`}</small>{drawer.repos.map(r => {
-                        const s = drawer.snapshots.find(x => x.repo === r.path);
-                        return <div className="folder-row" key={r.id} title={r.path}>
-                            <b>{r.name}</b>
-                            <span className="muted">{s?.branch ? <><GitBranch size={12} /> {s.branch}</> : s ? 'no git' : 'no report yet'}</span>
-                            {!!s?.dirty && <span className="chip warn-chip">{s.dirty} uncommitted</span>}
-                            {!!s?.unpushed && <span className="chip warn-chip">{s.unpushed} unpushed</span>}
-                            <button className="text-button" onClick={() => unlink(r.id, r.name)}>Unlink</button>
-                        </div>;
-                    })}</div>}
-                    <div className="spark-block">
-                        <div><small>Commits · last 30 days</small><b>{drawer.snapshots.flatMap(s => s.commits).filter(c => Date.now() - Date.parse(c.date) < 30 * 864e5).length}</b></div>
-                        <Sparkline data={buckets(drawer.snapshots.flatMap(s => s.commits.map(c => ({ at: c.date }))), 30)} label="Commits per day, last 30 days" />
-                    </div>
-                    {!!latest?.tech.length && <div className="chips">{latest.tech.map(t => <span className="chip" key={t}>{t}</span>)}</div>}
-                </aside>
-            </div>
-            <div className="studio-lower">
-                <section className="card">
-                    <header className="card-head"><div><h3>Latest update</h3><small>{latest ? `${ago(latest.created)} · ${latest.source}` : 'Waiting for the first report'}</small></div>{latest && <button className="text-button" onClick={() => setTab('Timeline')}>Timeline</button>}</header>
-                    {latest?.summary ? <SafeMarkdown>{latest.summary}</SafeMarkdown> : latest ? <p className="muted">No summary was sent.</p> : <ReporterHint reporter={reporter} notify={notify} />}
-                    {!!latest?.commits.length && <ul className="commit-list">{latest.commits.slice(0, 5).map(c => <li key={c.hash}><code>{shortHash(c.hash)}</code>{c.subject}</li>)}</ul>}
-                </section>
-                <section className="card">
-                    <header className="card-head"><div><h3>Builds</h3><small>{drawer.deploys.length ? `${drawer.deploys.length} links` : 'No deploy links yet'}</small></div><button className="text-button" onClick={() => setTab('Builds')}>All builds</button></header>
-                    <DeployLinks deploys={drawer.deploys.slice(0, 6)} />
-                    {!drawer.deploys.length && <p className="muted">Cloudflare deploy links appear here after a report.</p>}
-                </section>
-            </div>
+        {tab === 'Overview' && <>
+            {p.description && <p className="pp-desc">{p.description}</p>}
+            <Cards title="Now" cards={now} />
+            {loadError && !drawer && <div className="page-error" role="alert"><h2>Couldn’t load this project’s reports</h2><p className="muted">Retrying every few seconds. {loadError}</p><div className="button-row"><button className="button" onClick={load}>Retry now</button></div></div>}
+            {said && <section aria-label="Last words">
+                <div className="ha-sec"><h2>Last words</h2><button onClick={() => setTab('Reports')}>All reports <ArrowRight size={15} /></button></div>
+                <div className="pp-words"><small>{shortDate(said.created)}{saidFolder ? ` · ${saidFolder}` : ''}</small><SafeMarkdown>{said.summary}</SafeMarkdown></div>
+            </section>}
+            {drawer && !drawer.snapshots.length && <section aria-label="First report"><div className="ha-sec"><h2>First report</h2></div><div className="pp-words"><ReporterHint reporter={reporter} notify={notify} /></div></section>}
+            {folders.length > 0 && <section aria-label="Folders">
+                <div className="ha-sec"><h2>Folders</h2></div>
+                <div className="ha-list">{folders.map(({ r, s }) => <div className="ha-row pp-folder" key={r.id} title={r.path}>
+                    <span className="ha-tile"><Folder size={18} /></span><span className="ha-card-t"><b>{r.name}</b><small>{folderLine(s)}</small></span>
+                    <button className="pp-unlink" onClick={() => unlink(r.id, r.name)} aria-label={`Unlink ${r.name}`}>Unlink</button>
+                </div>)}</div>
+            </section>}
+            {builds.length > 0 && <section aria-label="Builds">
+                <div className="ha-sec"><h2>Builds</h2><button onClick={() => setTab('Builds')}>All builds <ArrowRight size={15} /></button></div>
+                <div className="ha-list">{builds.map(d => <a className="ha-row" key={d.id} href={d.url} {...external}>
+                    <span className="ha-tile"><Rocket size={18} /></span><span className="ha-card-t"><b>{d.label || (d.environment === 'production' ? 'Production' : host(d.url))}</b><small>{host(d.url)}</small></span><ChevronRight size={18} />
+                </a>)}</div>
+            </section>}
         </>}
 
         {tab === 'Tasks' && <TaskBoard tasks={tasks} addTask={addTask} editTask={editTask} updateTask={updateTask} setDue={setTaskDue} />}
 
-        {tab === 'Timeline' && (drawer?.snapshots.length ? <Timeline drawer={drawer} workspace={workspace} view={setLightbox} /> : drawer && <ReporterHint reporter={reporter} notify={notify} />)}
+        {tab === 'Reports' && drawer && (drawer.snapshots.length ? <>
+            <div className="card spark-block pp-spark">
+                <div><small>Commits in the last 30 days</small><b>{commits30.length}</b></div>
+                <Sparkline data={buckets(commits30.map(c => ({ at: c.date })), 30)} label="Commits per day, last 30 days" />
+                {!!latest?.tech.length && <div className="chips">{latest.tech.map(t => <span className="chip" key={t}>{t}</span>)}</div>}
+            </div>
+            <Timeline drawer={drawer} workspace={workspace} view={setLightbox} />
+        </> : <ReporterHint reporter={reporter} notify={notify} />)}
 
         {tab === 'Builds' && drawer && <Builds drawer={drawer} add={() => setAdding(true)} remove={async d => {
             if (!window.confirm(`Remove the link ${host(d.url)}?`)) return;
             try { await api(`/w/${workspace}/projects/${p.id}/links/${d.id}/remove`, {}); await load(); await refresh(); } catch (e) { notify(message(e)); }
         }} />}
 
-        {tab === 'Visuals' && drawer && <Visuals workspace={workspace} drawer={drawer} view={setLightbox} />}
+        {tab === 'Screens' && drawer && <Visuals workspace={workspace} drawer={drawer} view={setLightbox} />}
 
         {tab === 'Flowcharts' && (flows === null ? <Pending /> : flows.length
             ? <FlowGrid items={flows} open={setFlow} />
@@ -231,43 +231,10 @@ export function ProjectPage({ workspace, project: p, summary, data, reporter, ba
         {adding && <AddLink close={() => setAdding(false)} save={async v => { await api(`/w/${workspace}/projects/${p.id}/links`, v); setAdding(false); await load(); await refresh(); }} />}
         {lightbox && <Lightbox src={lightbox} close={() => setLightbox('')} />}
         </div>
+        <AskBar add={() => addTask()} addLabel="New task" ask={() => ask()} talk={() => ask(true)} placeholder={`Ask about ${p.name}…`} />
     </div>;
 }
 
-/** Central viewer: the screenshot inside a browser frame, scrollable, with a version scrubber and a thumbnail strip. */
-function Viewer({ workspace, project, drawer, live, full }: { workspace: string; project: Project; drawer: ProjectDrawer; live: string; full: (src: string) => void }) {
-    const shots = drawer.snapshots.filter(s => s.screenshot).slice().reverse(); // oldest → newest
-    const [index, setIndex] = useState(shots.length - 1);
-    useEffect(() => { setIndex(shots.length - 1); }, [shots.length]);
-    const shot: Snapshot | undefined = shots[Math.max(0, Math.min(index, shots.length - 1))];
-    if (!shot) return <section className="card viewer empty">
-        <div className="viewer-empty"><AppIcon project={project} size="xl" /><h3>No screenshot yet</h3><p className="muted">A report that includes a live link adds a full-page screenshot here. Each new report adds a version you can scrub through.</p></div>
-    </section>;
-    const src = asset(workspace, shot.screenshot);
-    return <section className="card viewer">
-        <div className="viewer-bar">
-            <div className="scrubber">
-                <button className="icon" aria-label="Previous version" disabled={index <= 0} onClick={() => setIndex(i => i - 1)}><ChevronLeft size={16} /></button>
-                <input type="range" min={0} max={shots.length - 1} value={index} onChange={e => setIndex(Number(e.target.value))} aria-label="Screenshot version" disabled={shots.length < 2} />
-                <button className="icon" aria-label="Next version" disabled={index >= shots.length - 1} onClick={() => setIndex(i => i + 1)}><ChevronRight size={16} /></button>
-                <span className="scrub-label"><b>{shot.version ? version(shot.version) : 'Snapshot'}</b> · {shortDate(shot.created)}{index === shots.length - 1 ? ' · latest' : ''}</span>
-            </div>
-            <div className="viewer-tools">
-                {live && <a className="tool" href={live} {...external}><ArrowUpRight size={15} /> Open live</a>}
-                <button className="tool" onClick={() => full(src)}><Maximize2 size={14} /> Full screen</button>
-            </div>
-        </div>
-        <div className="browser-frame">
-            <div className="browser-chrome"><i /><i /><i /><span>{shot.screenshot_url ? host(shot.screenshot_url) : project.name}</span></div>
-            <div className="browser-page"><img src={src} alt={`Screenshot of ${project.name}, ${shot.version || shortDate(shot.created)}`} /></div>
-        </div>
-        {shots.length > 1 && <div className="thumb-strip" role="listbox" aria-label="Versions">{shots.map((s, i) => <button key={s.id} role="option" aria-selected={i === index} className={i === index ? 'active' : ''} onClick={() => setIndex(i)}>
-            <img src={asset(workspace, s.screenshot)} alt="" loading="lazy" /><small>{s.version ? version(s.version) : shortDate(s.created)}</small>
-        </button>)}</div>}
-    </section>;
-}
-
-/** Before/after comparison of two screenshots with a draggable divider. */
 function Visuals({ workspace, drawer, view }: { workspace: string; drawer: ProjectDrawer; view: (src: string) => void }) {
     const shots = drawer.snapshots.filter(s => s.screenshot);
     const [mode, setMode] = useState<'Grid' | 'Compare'>('Grid');

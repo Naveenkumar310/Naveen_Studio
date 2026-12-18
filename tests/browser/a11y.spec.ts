@@ -43,7 +43,7 @@ test('every main page: controls have names, fields have labels, pictures have al
     }
     await go(page, 'Projects');
     await page.getByRole('button', { name: 'Open project Audit project' }).first().click({ timeout: 10000 });
-    await expect(page.getByRole('navigation', { name: 'Project sections' })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('tablist', { name: 'Project sections' })).toBeVisible({ timeout: 10000 });
     await page.waitForTimeout(400);
     found['A project'] = await audit(page);
     const problems = Object.entries(found).filter(([, v]) => v.length);

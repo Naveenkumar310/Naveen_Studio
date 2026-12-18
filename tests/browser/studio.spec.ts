@@ -2,13 +2,15 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// Pages open from the Spaces panel (the grid button in the top bar).
+// Pages open from the Spaces panel (the grid button in the top bar). A project page has Back there instead.
 const go = async (page: Page, name: string) => {
+    const back = page.getByRole('button', { name: 'Back to projects', exact: true });
+    if (await back.isVisible()) await back.click();
     await page.getByRole('button', { name: 'Spaces', exact: true }).click();
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name, exact: true }).click();
 };
 const greeting = /^(Good (morning|afternoon|evening)|Working late)\b/;
-const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Project sections' }).getByRole('button', { name: new RegExp('^' + name) });
+const tab = (page: Page, name: string) => page.getByRole('tablist', { name: 'Project sections' }).getByRole('tab', { name: new RegExp('^' + name) });
 
 test('project lifecycle, task board, notes, unsaved-edit guard and workspace isolation', async ({ page }, info) => {
     const errors: string[] = [];
@@ -31,8 +33,10 @@ test('project lifecycle, task board, notes, unsaved-edit guard and workspace iso
     await projectForm.getByLabel('Owner').fill('Naveen');
     await projectForm.getByLabel('Live link').fill('https://studio.example.com');
     await projectForm.getByRole('button', { name: 'Create project', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Studio experience', exact: true, level: 1 })).toBeVisible();
+    // The project page (direction B, 15 Dec): the name opens the heading for screen readers, the sentence says what matters.
+    await expect(page.getByRole('heading', { name: /^Studio experience\. No reports yet ?\. No folder is linked yet\.$/i, level: 1 })).toBeVisible();
     await expect(page.getByRole('link', { name: /^Live site/ })).toHaveAttribute('href', 'https://studio.example.com/');
+    await expect(page.getByRole('button', { name: 'Edit Studio experience' })).toBeVisible();
 
     await tab(page, 'Tasks').click();
     await page.getByRole('button', { name: 'Add task', exact: true }).first().click();
@@ -56,7 +60,8 @@ test('project lifecycle, task board, notes, unsaved-edit guard and workspace iso
     await page.getByRole('group', { name: 'Task view' }).getByRole('button', { name: 'List' }).click();
     await expect(page.getByRole('button', { name: 'Reopen Build the project board' })).toBeVisible();
     await tab(page, 'Overview').click();
-    await expect(page.locator('.facts')).toContainText('1/1');
+    await expect(page.locator('.ha-card').first()).toContainText('Live site'); // the only task is done: no task card
+    await expect(page.locator('.ha-card')).toHaveCount(1);
 
     await go(page, 'Tasks');
     await page.getByRole('navigation', { name: 'Task filters' }).getByRole('button', { name: /^Done/ }).click();
@@ -115,10 +120,12 @@ test('an end-of-day report waits in the Inbox, then fills the project drawer', a
     await page.getByRole('button', { name: 'Folders waiting in the Inbox' }).click();
     await page.getByRole('dialog', { name: 'Inbox' }).getByRole('textbox', { name: 'New project name for aurora' }).fill('Aurora');
     await page.getByRole('button', { name: 'Add to drawer' }).click();
-    await expect(page.getByRole('heading', { name: 'Aurora', exact: true, level: 1 })).toBeVisible();
-    await expect(page.locator('.facts')).toContainText('v0.4.2');
-    await expect(page.locator('.facts')).toContainText('1 not pushed');
-    await tab(page, 'Timeline').click();
+    await expect(page.getByRole('heading', { name: /^Aurora\. Last report today, .+ ?\. One commit lives only on this Mac\.$/i, level: 1 })).toBeVisible();
+    await expect(page.locator('.pt-when')).toHaveText('v0.4.2 · The first report');
+    await expect(page.locator('.ha-card.hot')).toContainText('Push 1 commit');
+    await expect(page.getByRole('region', { name: 'Last words' })).toContainText('Shipped the waitlist.');
+    await expect(page.getByRole('region', { name: 'Folders' })).toContainText('main · 1 to push · 2 changed');
+    await tab(page, 'Reports').click();
     await expect(page.locator('.timeline-entry')).toContainText('Waitlist form');
     await tab(page, 'Docs').click();
     await expect(page.locator('.doc-view')).toContainText('Sunrise alarm.');
@@ -300,7 +307,7 @@ test('Next date: Set a date on a task in Tasks, then Home counts down to it, mov
     await expect(card.getByRole('img', { name: 'Today' })).toBeVisible();
     await expect(card).toContainText('Due today · not started yet');
     await card.getByRole('button', { name: 'Start' }).click();
-    await expect(page.getByRole('heading', { name: 'Countdown', exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Countdown\./, level: 1 })).toBeVisible();
     const state = await (await page.request.get('/api/w/personal/state')).json();
     expect(state.tasks.find((t: { title: string }) => t.title === 'Ship the countdown')).toMatchObject({ status: 'In progress' });
     expect(errors).toEqual([]);

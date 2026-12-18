@@ -94,3 +94,41 @@
 .ha-inbox { padding:12px 14px; border-radius:22px; background:var(--ha-card); color:var(--ha-ink); border:0; font:inherit; cursor:pointer }
 .ha-inbox .ha-tile { background:var(--ha-blue); color:#fff }
 [data-theme=light] .ha-inbox { box-shadow:0 6px 18px #0b1a3a10 }
+/* A project page (app/ProjectHero.tsx + ProjectPage in app/Drawer.tsx, direction B "The site at the top", owner 15 Dec):
+   the site in a browser frame over the dots, a moon to drag back through reports, then cards, last words, folders, builds. */
+.ha a.ha-row,.ha a.ha-card { color:inherit; text-decoration:none }
+.pt-mark { width:38px; height:38px; border-radius:50%; flex:none; display:grid; place-items:center; background:#fff; color:#0b1a3a; font-size:17px; font-weight:700 }
+.ha-pill .pt-mark + span small::before { display:none }
+.pt-date span { display:grid; justify-items:center; line-height:.95 } .pt-date b { font-size:17px; font-weight:700 } .pt-date small { font-size:9px; font-weight:650; letter-spacing:1px; opacity:.75 }
+.pt-art { position:relative; margin:18px 0 8px }
+.pt-dots { position:absolute; inset:-30px -40px 0; pointer-events:none; background-image:radial-gradient(#ffffff2e 1.2px,transparent 1.4px); background-size:12px 12px; -webkit-mask:radial-gradient(closest-side,#000,transparent); mask:radial-gradient(closest-side,#000,transparent) }
+.pt-site { position:relative; display:block; width:100%; padding:0; border:0; border-radius:18px; overflow:hidden; background:#111; color:inherit; font:inherit; cursor:zoom-in; box-shadow:0 20px 40px #0006 }
+.pt-bar { display:flex; align-items:center; gap:5px; padding:8px 10px; background:#1d1d20; font-size:11px; color:#9a9aa2 }
+.pt-bar i { flex:none; width:7px; height:7px; border-radius:50%; background:#ffffff30 } .pt-bar span { margin-left:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.pt-site img { display:block; width:100%; aspect-ratio:16/8.5; object-fit:cover; object-position:top }
+.pt-sphere { position:relative; width:min(240px,62vw); aspect-ratio:1; margin:0 auto }
+.pt-sphere .g-sphere { position:absolute; inset:0; width:100%; height:100% }
+.pt-version { position:relative; display:grid; place-items:center; min-height:150px }
+.pt-scrub { position:relative; height:36px; margin:12px 0 2px; touch-action:none; cursor:grab }
+.pt-rail,.pt-fill { position:absolute; left:14px; top:17px; height:2px; border-radius:2px } .pt-rail { right:14px; background:#ffffff26 } .pt-fill { width:0; background:#fff }
+.pt-tick { position:absolute; top:14px; width:4px; height:8px; margin-left:-2px; border-radius:2px; background:#ffffff70 }
+.pt-moon { position:absolute; left:0; top:4px; width:28px; height:28px; padding:0; border:0; border-radius:50%; background:#fff; box-shadow:0 0 0 6px #2f6dff55; cursor:grab }
+[data-theme=light] .pt-moon { box-shadow:0 0 0 6px #ffffff55 }
+.pt-when { position:relative; margin:0; text-align:center; font-size:13px; color:#ffffffa6 }
+.pp-desc { margin:0; font-size:16px; line-height:1.5; color:var(--ha-sub) }
+.pp-words { padding:16px; border-radius:22px; background:var(--ha-card); font-size:15px; line-height:1.5; overflow-wrap:anywhere }
+.pp-words small { display:block; margin-bottom:6px; font-size:13px; color:var(--ha-sub) }
+.pp-words p { margin:0 0 8px } .pp-words p:last-child { margin:0 }
+[data-theme=light] .pp-words { box-shadow:0 6px 18px #0b1a3a10 }
+.ha-row.pp-folder { grid-template-columns:40px minmax(0,1fr) auto; cursor:default }
+.pp-unlink { border:0; background:none; padding:8px 0 8px 8px; font:inherit; font-size:14px; color:var(--ha-sub); cursor:pointer }
+.pp-spark { margin-bottom:16px }
+/* The Mac: the words on the left, the site on the right, so the cards start on the first screen. */
+@media(min-width:1000px){
+    .ha.pp .ha-hero { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:0 48px; align-items:center; padding-inline:max(36px,calc((100% - 1180px) / 2)) }
+    .ha.pp .ha-hero > * { max-width:none; margin-inline:0 }
+    .ha.pp .ha-top { grid-column:1 / -1 }
+    .ha.pp .pt-art { grid-column:2; grid-row:2; margin:22px 0 4px }
+    .ha.pp .ha-words { grid-column:1; grid-row:2; min-width:0 }
+    .ha.pp .ha-chips { flex-wrap:wrap; overflow:visible; margin:0; padding:0 }
+}

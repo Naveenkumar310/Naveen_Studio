@@ -267,7 +267,7 @@ function App() {
 
     return <div className="studio">
         <div className="main">
-            {page !== 'Today' && !(page === 'Projects' && !project) && <TopBar title={glow ? undefined : selectedDoc && page === 'Library' ? selectedDoc.title : label(page)} back={back} home={() => go('Today')} search={() => setPalette(true)}
+            {page !== 'Today' && page !== 'Projects' && <TopBar title={glow ? undefined : selectedDoc && page === 'Library' ? selectedDoc.title : label(page)} back={back} home={() => go('Today')} search={() => setPalette(true)}
                 spaces={() => setSpacesOpen(true)} lock={lockable ? lockNow : undefined} badge={morning.pending + data.inbox.length} overGlow={glow} />}
             <main key={page} className={'canvas' + (glow ? ' bleed' : '')}>
                 {notice && <div className="notice" role="status"><span>{notice}</span><button className="icon" onClick={() => setNotice('')} aria-label="Dismiss notice"><X size={16} /></button></div>}
@@ -285,7 +285,7 @@ function App() {
                         <ReplayDay workspace={workspace} data={data} start={replayStart} />
                         <Overview embedded workspace={workspace} workspaceName={workspaceName} data={data} openProject={id => go('Projects', id)} openInbox={() => setInboxOpen(true)} openTasks={() => go('Tasks')} notify={setNotice} /></>}
                     {page === 'Projects' && (project
-                        ? <ProjectPage key={project.id} workspace={workspace} project={project} summary={summary.get(project.id)} data={data} reporter={sync.reporter} back={() => go('Projects')}
+                        ? <ProjectPage key={project.id} workspace={workspace} workspaceName={workspaceName} ask={talk => openKairo('', talk)} project={project} summary={summary.get(project.id)} data={data} reporter={sync.reporter} back={() => go('Projects')}
                             edit={() => setForm({ kind: 'project', item: project })}
                             addTask={s => setForm({ kind: 'task', project: project.id, status: s })} editTask={t => setForm({ kind: 'task', project: project.id, item: t })}
                             updateTask={(t, s) => run(() => updateTask(t, s))} setDue={setProjectDue(project.id)} setTaskDue={setTaskDue} openDoc={openDoc} linkDoc={linkDoc(project.id)} notify={setNotice} refresh={refresh} />

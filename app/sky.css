@@ -24,9 +24,9 @@
     color-scheme: light;
 }
 /* white type on the sky… */
-[data-theme=light] :is(.g-all, .g-phero, .g-mhero, .g-lock, .g-top.over) { --g-muted: rgba(255, 255, 255, .82); --g-faint: rgba(255, 255, 255, .64); }
+[data-theme=light] :is(.g-all,.g-mhero,.g-lock,.g-top.over) { --g-muted: rgba(255, 255, 255, .82); --g-faint: rgba(255, 255, 255, .64); }
 /* …navy ink on frosted glass */
-[data-theme=light] :is(.g-spaces, .g-upd, .g-doc-row, .g-fc-card, .g-viewer, .g-sheet, .g-track, .g-mcard, .g-keypad, .g-when) { --g-muted: var(--s-ink-2); --g-faint: var(--s-ink-3); }
+[data-theme=light] :is(.g-spaces,.g-upd,.g-doc-row,.g-fc-card,.g-viewer,.g-track,.g-mcard,.g-keypad,.g-when) { --g-muted: var(--s-ink-2); --g-faint: var(--s-ink-3); }
 [data-theme=light] body, [data-theme=light] .studio { background: var(--s-page); }
 
 /* ---------- top bar ---------- */
@@ -39,10 +39,6 @@
 [data-theme=light] .g-top.over .g-wordmark i { color: #cfe0ff; }
 [data-theme=light] .g-top.scrolled { background: linear-gradient(180deg, rgba(24, 70, 194, .92), rgba(24, 70, 194, .6) 70%, rgba(24, 70, 194, 0)); }
 /* a project and Morning Pull scroll from the sky into a pale page: there the bar turns frosted, like iOS */
-[data-theme=light] .studio:has(.g-phero, .g-mhero) .g-top.scrolled { --g-muted: var(--s-ink-2); background: linear-gradient(180deg, rgba(238, 243, 251, .94), rgba(238, 243, 251, .72) 70%, rgba(238, 243, 251, 0)); }
-[data-theme=light] .studio:has(.g-phero, .g-mhero) .g-top.scrolled .g-wordmark { color: var(--s-ink); }
-[data-theme=light] .studio:has(.g-phero, .g-mhero) .g-top.scrolled .g-wordmark i { color: #2f6dff; }
-[data-theme=light] .studio:has(.g-phero, .g-mhero) .g-top.scrolled .g-circle { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08); }
 @media (max-width: 699px) { .g-theme-top { display: none !important; } }
 
 /* ---------- shared pieces on the sky ---------- */
@@ -74,7 +70,7 @@
 [data-theme=light] .g-glow[data-scene="1"]::before { transform: translateX(-3%); }
 [data-theme=light] .g-glow[data-scene="2"]::before { transform: translateX(2%) translateY(1.5%) scale(.98); }
 [data-theme=light] .g-glow[data-scene="3"]::before { transform: translateX(3.5%) scale(1.03); }
-[data-theme=light] :is(.g-all, .g-phero, .g-mhero)::after {
+[data-theme=light] :is(.g-all,.g-mhero)::after {
     /* as tall as the picture at full width (never clipped at the top); on a phone it keeps 260px and crops the sides */
     content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 0; aspect-ratio: 1600 / 520; min-height: 260px; max-height: 70%; pointer-events: none;
     background: linear-gradient(180deg, rgba(238, 243, 251, 0) 62%, var(--s-page) 100%), url(./sky/cloud-floor.svg) center bottom / cover no-repeat;
@@ -146,34 +142,8 @@
 [data-theme=light] .g-doc :is(th, td) { border-color: rgba(11, 26, 58, .14); }
 
 /* ---------- a project's top: dot sphere on the sky, frosted sheet ---------- */
-[data-theme=light] :is(.g-phero, .g-mhero, .g-lock) { background: var(--s-sky); }
+[data-theme=light] :is(.g-mhero,.g-lock) { background: var(--s-sky); }
 [data-theme=light] .g-when { z-index: 2; width: max-content; max-width: calc(100% - 40px); margin: 0 auto; padding: 5px 13px; border-radius: 999px; color: var(--s-ink); background: rgba(255, 255, 255, .62); box-shadow: var(--s-frost-edge); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-[data-theme=light] .g-sheet { color: var(--s-ink); background: rgba(247, 250, 255, .8); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 .5px rgba(255, 255, 255, .9), 0 -20px 60px -10px rgba(10, 40, 140, .35); }
-[data-theme=light] :is(.g-sheet)::after { opacity: .1; }
-[data-theme=light] .g-handle { background: rgba(11, 26, 58, .22); }
-[data-theme=light] .g-stat span { color: var(--s-ink-2); }
-[data-theme=light] .g-mid svg { fill: var(--s-ink); }
-[data-theme=light] .g-rail { background-image: radial-gradient(circle, rgba(11, 26, 58, .35) 1px, transparent 1.3px); }
-[data-theme=light] .g-fill { background: linear-gradient(90deg, rgba(47, 109, 255, .12), #2f6dff); box-shadow: 0 0 10px rgba(47, 109, 255, .5); }
-[data-theme=light] .g-ticks i { background: rgba(11, 26, 58, .22); }
-[data-theme=light] .g-ticks i.past { background: #2f6dff; }
-[data-theme=light] .g-moon { background: radial-gradient(circle at 34% 30%, #a9c6ff 0%, #4a80ff 42%, #1a44e0 100%); box-shadow: 0 6px 16px rgba(31, 80, 230, .45), inset -3px -4px 8px rgba(8, 20, 90, .35); }
-[data-theme=light] .g-moon::before { border-color: rgba(47, 109, 255, .55); }
-[data-theme=light] .g-goal { border-color: rgba(11, 26, 58, .22); }
-[data-theme=light] .g-acts .g-circle { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08); }
-[data-theme=light] .g-pill-act { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08); }
-[data-theme=light] .g-pill-act small { color: var(--s-ink-2); }
-[data-theme=light] .g-wc { color: #fff; background: #2f6dff; }
-[data-theme=light] .g-summary { color: rgba(11, 26, 58, .9); }
-[data-theme=light] .g-commits { background: rgba(11, 26, 58, .04); }
-[data-theme=light] .g-commits li + li { border-top-color: rgba(11, 26, 58, .08); }
-[data-theme=light] .g-commits code { color: var(--s-ink-2); }
-[data-theme=light] .g-details-btn { color: var(--s-ink); background: rgba(11, 26, 58, .07); }
-[data-theme=light] .g-scroll-hint { color: var(--s-ink); background: rgba(255, 255, 255, .62); box-shadow: var(--s-frost-edge); }
-[data-theme=light] .g-shot { box-shadow: 0 0 0 .5px rgba(255, 255, 255, .6), 0 34px 70px -24px rgba(8, 30, 110, .6); }
-[data-theme=light] .g-shot-bar { background: #f3f6fc; }
-[data-theme=light] .g-shot-bar i { background: rgba(11, 26, 58, .18); }
-[data-theme=light] .g-shot-bar span { color: var(--s-ink-2); }
 
 /* ---------- Morning Pull ---------- */
 [data-theme=light] .g-mhero { padding-bottom: 64px; }
@@ -209,8 +179,8 @@
 [data-theme=light] :is(.feature-card, .note-card):is(:hover, :focus-visible) { background: #fff; box-shadow: 0 1px 2px rgba(16, 48, 140, .06), 0 16px 36px -20px rgba(16, 48, 140, .35); }
 [data-theme=light] .feature-card .app-icon.xl { box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08), 0 10px 24px -12px rgba(16, 48, 140, .35); }
 [data-theme=light] .skill-card:hover { background: #fff; box-shadow: 0 1px 2px rgba(16, 48, 140, .06), 0 16px 36px -20px rgba(16, 48, 140, .35); }
-[data-theme=light] :is(.canvas:not(.bleed), .g-details, .mp, .dialog) :is(.g-circle, .g-chip, .g-tag) { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08); }
-[data-theme=light] :is(.canvas:not(.bleed), .g-details, .mp, .dialog) .g-circle:hover { background: rgba(11, 26, 58, .1); }
+[data-theme=light] :is(.canvas:not(.bleed),.mp,.dialog) :is(.g-circle, .g-chip, .g-tag) { color: var(--s-ink); background: rgba(11, 26, 58, .06); box-shadow: inset 0 0 0 .5px rgba(11, 26, 58, .08); }
+[data-theme=light] :is(.canvas:not(.bleed),.mp,.dialog) .g-circle:hover { background: rgba(11, 26, 58, .1); }
 /* Skills: light glass icons and folders */
 [data-theme=light] .skill-icon { color: var(--s-blue) !important; background: linear-gradient(160deg, #ffffff 0%, #e2eafb 100%) !important; box-shadow: inset 0 1px 0 #fff, inset 0 0 0 .5px rgba(11, 26, 58, .08), 0 2px 6px rgba(16, 48, 140, .1) !important; }
 [data-theme=light] .skill-icon svg { filter: drop-shadow(0 0 4px rgba(47, 109, 255, .3)) !important; }
@@ -224,6 +194,6 @@
 
 @media (prefers-reduced-transparency: reduce) {
     [data-theme=light] :is(.g-circle, .g-tag, .g-chip, .g-fchip) { background: #2f62d8; }
-    [data-theme=light] :is(.g-track, .g-key, .g-spaces, .g-sheet, .g-when, .g-top:not(.over) .g-circle, .g-spaces .g-circle) { background: #f4f7fd; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    [data-theme=light] :is(.g-track,.g-key,.g-spaces,.g-when,.g-top:not(.over) .g-circle,.g-spaces .g-circle) { background: #f4f7fd; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) { [data-theme=light] .g-glow::before { transition: none; } }
