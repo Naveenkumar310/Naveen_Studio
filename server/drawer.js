@@ -181,7 +181,7 @@ export function drawerManagement(store, pm, { inboxDir }) {
             throw e;
         }
         try { syncNotes(); } catch { }   // the report is saved either way; the next start repairs the index
-        log(w, `End-of-day report received for ${project.name}`);
+        if (db.prepare('SELECT 1 FROM report_snapshots WHERE id=?').get(id)) log(w, `End-of-day report received for ${project.name}`);
         return { id, created, screenshot: file, project };
     }
 
@@ -283,8 +283,9 @@ export function drawerManagement(store, pm, { inboxDir }) {
         for (const r of db.prepare('SELECT project, commits FROM snapshots WHERE workspace=?').all(w)) {
             for (const c of JSON.parse(r.commits)) if (c.date > (lastCommit.get(r.project) || '')) lastCommit.set(r.project, c.date);
         }
+        const reported = new Map(db.prepare('SELECT project, max(created) AS at FROM report_snapshots WHERE workspace=? GROUP BY project').all(w).map(r=>[r.project,r.at]));
         return latest.map(s => ({
-            project: s.project, reported: s.created, source: s.source, version: s.version, branch: s.branch, head: s.head,
+            project: s.project, checked: s.created, reported: reported.get(s.project) || '', source: s.source, version: s.version, branch: s.branch, head: s.head,
             kind: s.kind, tech: JSON.parse(s.tech), screenshot: shots.get(s.project) || '', live: live.get(s.project) || '',
             unpushed: health.get(s.project)?.unpushed ?? s.unpushed, dirty: health.get(s.project)?.dirty ?? s.dirty,
             lastCommit: lastCommit.get(s.project) || ''
@@ -297,7 +298,7 @@ export function drawerManagement(store, pm, { inboxDir }) {
     function days(w, n = 10) {
         workspace(w);
         const max = Math.min(Math.max(Number(n) || 10, 1), 30), out = new Map();
-        const rows = db.prepare(`SELECT date(created, 'localtime') AS day, created, summary, screenshot FROM snapshots
+        const rows = db.prepare(`SELECT date(created, 'localtime') AS day, created, summary, screenshot FROM report_snapshots
             WHERE workspace=? AND created>=? ORDER BY created DESC`).all(w, new Date(Date.now() - 90 * 86400000).toISOString());
         for (const r of rows) {
             if (!out.has(r.day)) { if (out.size >= max) break; out.set(r.day, { day: r.day, first: r.created, last: r.created, reports: 0, best: '', shots: [] }); }
@@ -315,7 +316,7 @@ export function drawerManagement(store, pm, { inboxDir }) {
         workspace(w);
         if (!localDay.test(String(date))) throw Object.assign(Error('Expected a day as YYYY-MM-DD'), { status: 400 });
         const seen = new Set();
-        return db.prepare(`SELECT created, project, summary, screenshot FROM snapshots WHERE workspace=? AND date(created, 'localtime')=? ORDER BY created`).all(w, date)
+        return db.prepare(`SELECT created, project, summary, screenshot FROM report_snapshots WHERE workspace=? AND date(created, 'localtime')=? ORDER BY created`).all(w, date)
             .filter(r => { const k = r.summary.trim(); if (!k || seen.has(k)) return false; seen.add(k); return true; });
     }
 
@@ -329,12 +330,12 @@ export function drawerManagement(store, pm, { inboxDir }) {
         }
         return {
             since,
-            reports: db.prepare('SELECT created AS at, project FROM snapshots WHERE workspace=? AND created>=?').all(w, since),
+            reports: db.prepare('SELECT created AS at, project FROM report_snapshots WHERE workspace=? AND created>=?').all(w, since),
             commits: [...commits.values()],
             deploys: db.prepare("SELECT created AS at, project FROM deploys WHERE workspace=? AND created>=? AND provider!='manual'").all(w, since),
             tasks: db.prepare('SELECT created AS at, project FROM tasks WHERE workspace=? AND created>=?').all(w, since),
             recent: db.prepare(`SELECT id, project, created, source, version, branch, substr(summary, 1, 280) AS summary, screenshot
-                FROM snapshots WHERE workspace=? ORDER BY created DESC LIMIT 8`).all(w)
+                FROM report_snapshots WHERE workspace=? ORDER BY created DESC LIMIT 8`).all(w)
         };
     }
 
@@ -383,7 +384,7 @@ export function drawerManagement(store, pm, { inboxDir }) {
     function projectDrawer(w, p) {
         pm.project(w, p);
         const snapshots = db.prepare(`SELECT id, repo, created, source, summary, branch, head, remote, version, kind, dirty, unpushed, commits, tech, screenshot, screenshot_url
-            FROM snapshots WHERE workspace=? AND project=? ORDER BY created DESC LIMIT 200`).all(w, p).map(parse);
+            FROM report_snapshots WHERE workspace=? AND project=? ORDER BY created DESC, snapshot_order DESC LIMIT 200`).all(w, p).map(parse);
         const deploys = db.prepare('SELECT * FROM deploys WHERE workspace=? AND project=? ORDER BY created DESC LIMIT 300').all(w, p);
         const docs = new Map();
         // One entry per note per folder, so two folders' README.md both show; folder is the linked folder's name.
@@ -394,7 +395,10 @@ export function drawerManagement(store, pm, { inboxDir }) {
             else { const { repo, ...rest } = d; docs.set(key, { ...rest, folder: repo ? path.basename(repo) : '', versions: 1 }); }
         }
         const repos = db.prepare('SELECT * FROM repo_links WHERE workspace=? AND project=?').all(w, p);
-        return { snapshots, deploys, docs: [...docs.values()].sort((a, b) => a.folder.localeCompare(b.folder) || a.name.localeCompare(b.name)), repos };
+        // Folder metadata and screenshots remain available independently of reports.
+        const resources = db.prepare(`SELECT id, repo, created, source, '' AS summary, branch, head, remote, version, kind, dirty, unpushed, '[]' AS commits, tech, screenshot, screenshot_url
+            FROM snapshots WHERE workspace=? AND project=? ORDER BY created DESC, rowid DESC LIMIT 200`).all(w,p).map(parse);
+        return { snapshots, resources, deploys, docs: [...docs.values()].sort((a, b) => a.folder.localeCompare(b.folder) || a.name.localeCompare(b.name)), repos };
     }
 
     function repoDoc(w, id) {

@@ -12,13 +12,22 @@ const skills = [
     ['Git changes', /^(git changes|check git|what( is|s) uncommitted|unpushed commits)$/],
 ] as const;
 
+const groups = [
+    ['Plan your day', ['Morning brief','Due today','Overdue tasks','In progress','Project deadlines']],
+    ['Review work', ['ATLAS','Git changes','Design review','Decision tracker','Quality agent','Blocker check']],
+    ['Look back', ['Day recap','Weekly priorities','Saved briefs']]
+] as const;
+
 export function KairoSkills({ open }: { open: (name: string) => void }) {
-    return <section className="card wide"><h3>KAIRO · Local skills</h3>
-        <p className="muted">Choose a skill to ask about this workspace, or say its name after tapping Talk to KAIRO.</p>
-        <div className="button-row" style={{ flexWrap: 'wrap' }}>
-            {skills.map(([name]) => <button className="button sm" key={name} onClick={() => open(name)}>{name}</button>)}
-            <button className="button dark sm" onClick={() => open('')}>Ask KAIRO</button>
-        </div></section>;
+    return <section className="card wide studio-skills">
+        <div className="studio-skill-title"><h3>KAIRO · Local skills</h3>
+            <button className="button dark sm" onClick={() => open('')}>Ask KAIRO</button></div>
+        <p className="muted">Choose a shortcut or say its name. ATLAS summarizes recent project changes.</p>
+        <div className="studio-skill-grid">{groups.map(([label, names]) =>
+            <section key={label} aria-label={label}><h4>{label}</h4>
+                {names.map(name => <button type="button" key={name} onClick={() => open(name)}>{name}<span aria-hidden="true">→</span></button>)}
+            </section>)}</div>
+    </section>;
 }
 
 function summary(index: number, state: StudioState) {
@@ -70,7 +79,7 @@ async function hearOnMac(workspace: string, pcm: Float32Array): Promise<string> 
     return String(out.text || '');
 }
 
-export function KairoAsk({ workspace, initial, talk: listenNow = false, show }: { workspace: string; initial: string; talk?: boolean; show: (answer: any) => void }) {
+export function KairoAsk({ hasAnswer, projectId, projectName, workspace, initial, talk: listenNow = false, show }: { hasAnswer?: boolean; projectId?: string; projectName?: string; workspace: string; initial: string; talk?: boolean; show: (answer: any) => void }) {
     const [question, setQuestion] = useState(initial);
     const [busy, setBusy] = useState(false);
     const [listening, setListening] = useState(false);
@@ -89,11 +98,20 @@ export function KairoAsk({ workspace, initial, talk: listenNow = false, show }: 
     const macEars = status?.hearing?.model.state === 'ready' && micAllowed && canRecord();
     const canTalk = macEars || !!local;
     const cancel = () => { const r = mic.current; mic.current = null; r?.abort(); const m = rec.current; rec.current = null; m?.cancel(); setListening(false); setLevel(0); };
+    const previous = useRef({ workspace, q: '' });
     async function ask(text: string, spoken = false) {
-        const q = text.trim().replace(/^(?:hey\s+)?(?:kairo|cairo|kyro)\b[,!:.\s-]*/i, '');
+        if (/^(?:hey|hi|hello)\s+(?:keto|kairo|kiro|cairo|kyro)[.!?, ]*$/i.test(text.trim())) {
+            setHint('Tap Talk again and say your question, for example “What changed yesterday?”');
+            show(null); setQuestion(''); return;
+        }
+        let q = text.trim().replace(/^(?:hey\s+)?(?:kairo|kiro|cairo|kyro)\b[,!:.\s-]*/i, '');
+        const aloud = spoken || q !== text.trim();
+        if (previous.current.workspace === workspace && previous.current.q && /^(and |what about )?(yesterday|today|this week)[?.!]*$/i.test(q)) {
+            q = previous.current.q.replace(/[?.!]+$/, '').replace(/\b(yesterday|today|this week)\b/ig,'') + ' ' + q.replace(/^(and |what about )/i,'');
+        }
+        previous.current = { workspace, q };
         if (!q) { setHint('Say a question after KAIRO.'); return; }
         setBusy(true); setHint(''); show(null);
-        const aloud = spoken || q !== text.trim();
         try {
             if (aloud && (ready || !status)) prepareVoice();
             const canSpeak = aloud && (ready || (!status && voiceReady(await refreshVoice())));
@@ -101,13 +119,30 @@ export function KairoAsk({ workspace, initial, talk: listenNow = false, show }: 
             const words = q.toLowerCase().replace(/^please /, '').replace(/^(run|activate|start) (the )?/, '').replace(/ skill[.!?]?$/, '').replace(/[’'?.!,]/g, '');
             const index = skills.findIndex(([,pattern]) => pattern.test(words));
             const path = '/w/' + workspace;
-            const result = index < 0 ? await api(path + '/ask', { question: q }) : {
-                answer: summary(index, await api(path + '/state')),
-                sources: [{ kind:'studio', id:'today', title: skills[index][0], excerpt:'Current workspace · Open Today' }]
-            };
+            let result;
+            if (projectId && /what changed/i.test(q) && /\b(today|yesterday)\b/i.test(q)) {
+                const d=new Date();
+                if (/yesterday/i.test(q)) d.setDate(d.getDate()-1);
+                const date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+                const reports=await api(path+'/days/'+date);
+                const lines=reports.filter((r:any)=>r.project===projectId).map((r:any)=>r.summary.replace(/^Local history · /,'').replace(/\s+-\s+/g,'\n• '));
+                result={localBrief:true,who:'atlas',answer:lines.join('\n\n')||'No changes recorded for this project on '+date+'.',sources:[{kind:'report',project:projectId,id:projectId,title:projectName,excerpt:'Project reports · '+date}]};
+            } else if(index>0) {
+                const state=await api(path+'/state');
+                if(projectId){
+                    state.tasks=state.tasks.filter((t:any)=>t.project===projectId);
+                    state.projects=state.projects.filter((p:any)=>p.id===projectId);
+                    state.drawer=state.drawer.filter((s:any)=>s.project===projectId);
+                }
+                result={answer:summary(index,state),sources:[{kind:'studio',id:'today',title:skills[index][0],excerpt:projectName||'Current workspace'}]};
+            } else {
+                const query=index===0?'Morning brief':q;
+                result=await api(path+'/ask',{question:query+(projectName&&!/saved briefs?/i.test(q)&&!q.toLowerCase().includes(projectName.toLowerCase())?' for '+projectName:'')});
+            }
             if (!active.current) return;
             show(result);
-            if (canSpeak) void speak(key, workspace, { who:'kairo', text:result.answer });
+            setQuestion('');
+            if (canSpeak) void speak(key, workspace, { who:result.who || 'kairo', text:result.answer.slice(0,3900) });
             else if (aloud) setHint('Enable voices and finish setup in Settings to hear replies.');
         } catch (e) { if (active.current) setHint(message(e)); }
         finally { if (active.current) setBusy(false); }
@@ -136,7 +171,8 @@ export function KairoAsk({ workspace, initial, talk: listenNow = false, show }: 
         stopVoice(); setHint('');
         if (ready) prepareVoice();
         levels.current = Array(24).fill(0);
-        const r = record({ onLevel: v => { if (rec.current === r) { levels.current = [...levels.current.slice(1), v]; setLevel(v); } } });
+        setHint('Starting microphone… Allow access if prompted.');
+        const r = record({ onReady:()=>setHint('Listening… Speak now, then pause.'), onLevel: v => { if (rec.current === r) { levels.current = [...levels.current.slice(1), v]; setLevel(v); } } });
         rec.current = r; setListening(true);
         let pcm: Float32Array;
         try { pcm = await r.done; }
@@ -144,12 +180,12 @@ export function KairoAsk({ workspace, initial, talk: listenNow = false, show }: 
         if (rec.current !== r || !active.current) return;
         rec.current = null; setListening(false); setLevel(0);
         if (!pcm.length) { setHint('KAIRO didn’t hear anything. Tap Talk and speak after it starts listening.'); return; }
-        setWriting(true);
+        setHint(''); setWriting(true);
         try {
             const text = await hearOnMac(workspace, pcm);
             if (!active.current) return;
             if (!text) { setHint('KAIRO couldn’t make out the words. Try again a little closer to the microphone.'); return; }
-            const said = text.replace(/^(hey\s+)?(?:kairo|cairo|kyro)\b/i, (_, hey) => (hey || '') + 'KAIRO');
+            const said = text.replace(/^(hey\s+)?(?:kairo|kiro|cairo|kyro)\b/i, (_, hey) => (hey || '') + 'KAIRO');
             setQuestion(said); void ask(said, true);
         } catch (e) { if (active.current) setHint(message(e)); }
         finally { if (active.current) setWriting(false); }
@@ -163,21 +199,27 @@ export function KairoAsk({ workspace, initial, talk: listenNow = false, show }: 
         return () => { active.current = false; cancel(); stopVoice(); };
     }, []);
     return <form className="ask-form" onSubmit={e => { e.preventDefault(); void ask(question); }}>
+        {!busy && !listening && !writing && !question && <div className="k-quick" aria-label="Quick questions">
+            {(hasAnswer ? ['What changed today?', 'What changed yesterday?'] :
+              ['Morning brief','What changed yesterday?','Pending decisions',projectId ? 'Design feedback' : 'Saved briefs']).map(q =>
+                <button key={q} type="button" onClick={()=>{stopVoice(); void ask(q)}}>{q}</button>)}
+        </div>}
         {canTalk ? <div className="k-talk">
                 <button type="button" className={'button' + (listening ? ' on' : '')} disabled={busy || writing} onClick={listening ? () => (rec.current ? rec.current.stop() : cancel()) : talk}
                     aria-label={writing ? 'Writing it down' : listening ? 'Listening, tap when done' : 'Talk to KAIRO'}>
                     {(listening || writing) && <span className={'k-wave' + (writing ? ' still' : '')} aria-hidden="true">
                         {levels.current.map((v, i) => <i key={i} style={{ transform: `scaleY(${(0.14 + Math.min(1, Math.sqrt(v)) * 0.86).toFixed(3)})` }} />)}</span>}
                     {writing ? 'Writing it down…' : listening ? 'Done' : 'Talk to KAIRO'}</button>
-                {listening && <button type="button" className="button" onClick={cancel}>Cancel</button>}
+                {listening && <button type="button" className="button" onClick={()=>{cancel();setHint('')}}>Cancel</button>}
             </div>
             : <small>{status?.hearing && status.hearing.model.state !== 'ready' && micAllowed && canRecord()
-                ? 'To talk to KAIRO, download Listening in Settings → Voices (one time, on the Mac). Or type “KAIRO, morning brief” for a spoken reply.'
-                : 'The microphone is not available here. Type “KAIRO, morning brief” for a spoken reply.'}</small>}
+                ? 'Enable Listening in Settings → Voices to use the microphone.'
+                : 'Microphone unavailable. Type a question or choose a shortcut.'}</small>}
         {play?.key === key && (play.phase === 'error' ? <small role="alert">{play.error}</small> :
             <button type="button" className="button" onClick={stopVoice}>Stop KAIRO</button>)}
         <small role="status">{hint}</small>
-        <textarea aria-label="Ask Studio Agent" disabled={listening || writing} value={question} onChange={e => setQuestion(e.target.value)} placeholder="KAIRO, what’s due today?" />
-        <button className="button dark" disabled={busy || listening || writing || !question.trim()}>{busy ? 'Thinking…' : 'Ask'}</button>
+        <div className="k-compose">
+        <textarea rows={2} aria-label="Ask Studio Agent" disabled={busy || listening || writing} value={question} onChange={e => setQuestion(e.target.value)} placeholder={projectName ? 'Ask about this project…' : 'KAIRO, what’s due today?'} />
+        <button className="button dark" disabled={busy || listening || writing || !question.trim()}>{busy ? 'Thinking…' : 'Ask'}</button></div>
     </form>;
 }

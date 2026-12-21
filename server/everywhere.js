@@ -9,7 +9,7 @@ export function everywhere({ db, drawer }) {
         const workspaces = db.prepare('SELECT * FROM workspaces').all().filter(w => !w.archived).map(w => ({ id: w.id, name: w.name }));
         const counts = (sql) => Object.fromEntries(db.prepare(sql).all().map(r => [r.project, r.n]));
         const updates = db.prepare(`SELECT id, workspace, project, repo, created, source, version, branch, dirty, unpushed, substr(summary, 1, 1200) AS summary, commits, screenshot
-            FROM snapshots WHERE created >= ? AND (summary != '' OR commits != '[]') ORDER BY created DESC LIMIT 500`).all(since)
+            FROM report_snapshots WHERE created >= ? AND (summary != '' OR commits != '[]') ORDER BY created DESC LIMIT 500`).all(since)
             .map(({ commits, repo, ...s }) => {
                 const list = JSON.parse(commits);
                 return { ...s, folder: repo ? path.basename(repo) : '', commitCount: list.length, commits: list.slice(0, 5).map(c => ({ hash: c.hash, subject: String(c.subject || '').slice(0, 200), date: c.date })) };
@@ -21,7 +21,7 @@ export function everywhere({ db, drawer }) {
             docs: counts('SELECT project, count(DISTINCT name) AS n FROM repo_docs GROUP BY project'),
             tasks: counts("SELECT project, count(*) AS n FROM tasks WHERE status != 'Done' GROUP BY project"),
             folders: counts('SELECT project, count(*) AS n FROM repo_links GROUP BY project'),
-            reports: counts('SELECT project, count(*) AS n FROM snapshots GROUP BY project'),
+            reports: counts('SELECT project, count(*) AS n FROM report_snapshots GROUP BY project'),
             updates,
         };
     }

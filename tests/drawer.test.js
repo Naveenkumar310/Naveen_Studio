@@ -19,7 +19,7 @@ function fixture(t) {
 const report = (extra = {}) => ({
     repo: { path: '/Users/someone/Projects/aurora', name: 'aurora' }, source: 'close-session', summary: 'Shipped the hero',
     version: '1.0.0', kind: 'Web', tech: ['React', 'Cloudflare'],
-    git: { branch: 'main', head: 'a'.repeat(40), remote: 'https://github.com/acme/aurora', dirty: 0, unpushed: 2, commits: [{ hash: 'a'.repeat(40), date: '2026-11-26T10:00:00Z', subject: 'Hero' }] },
+    git: { branch: 'main', head: 'a'.repeat(40), remote: 'https://github.com/acme/aurora', dirty: 0, unpushed: 2, commits: [{ hash: 'a'.repeat(40), date: new Date().toISOString(), subject: 'Hero' }] },
     deploys: [{ provider: 'cloudflare', environment: 'production', label: 'aurora', url: 'https://aurora.pages.dev', ref: 'abc', created: '2026-11-26T10:00:00Z', key: 'cf:1' }],
     docs: [{ name: 'README.md', content: '# Aurora' }],
     ...extra
@@ -141,13 +141,15 @@ test('a screenshot keeps the address it was taken from, through the inbox', t =>
 test('Home day folders: reports grouped by local day, a short headline, up to three screenshots; the reader gets each summary once', t => {
     const { drawer, store } = fixture(t);
     const filed = drawer.assign(drawer.ingest(report()).id, 'personal', { name: 'Aurora' });
-    const add = (created, summary, screenshot = '') => store.db.prepare(`INSERT INTO snapshots(id, workspace, project, created, source, summary, screenshot) VALUES(?,?,?,?,?,?,?)`)
-        .run(created + summary.length, 'personal', filed.project, created, 'close-session', summary, screenshot);
+    const add = (created, summary, screenshot = '', commits = [{hash:'abcdef12',date:created,subject:summary}]) => store.db.prepare(`INSERT INTO snapshots(id, workspace, project, created, source, summary, screenshot, commits) VALUES(?,?,?,?,?,?,?,?)`)
+        .run(created + summary.length, 'personal', filed.project, created, 'close-session', summary, screenshot, JSON.stringify(commits));
     store.db.prepare('DELETE FROM snapshots').run();
     add('2026-12-07T12:00:00.000Z', 'Voices work on the live app: the model is in place.', 'a.jpg');
     add('2026-12-08T09:00:00.000Z', 'Small fix.', 'b.jpg');
     add('2026-12-08T10:00:00.000Z', 'Intelligence first: audited the Studio against the new brief and fixed the foundation.', 'c.jpg');
     add('2026-12-08T11:00:00.000Z', 'Small fix.', 'c.jpg');
+    add('2026-12-09T10:00:00.000Z', '', '', []);   // local edits only: no words, no commits
+    assert.deepEqual(drawer.day('personal','2026-12-09'), []);
     const days = drawer.days('personal');
     const local = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     assert.deepEqual(days.map(d => d.day), [local('2026-12-08T10:00:00.000Z'), local('2026-12-07T12:00:00.000Z')]);
@@ -160,4 +162,21 @@ test('Home day folders: reports grouped by local day, a short headline, up to th
     assert.equal(headline('Redesigned the Spaces panel as direction B (four big tiles). More.'), 'Redesigned the Spaces panel as direction B');
     assert.equal(headline(''), '');
     assert.ok(headline('word '.repeat(40)).length <= 52);
+});
+
+test('snapshots with no words and no commits keep their files but are not reports; written reports always count', t => {
+    const {store,drawer} = fixture(t);
+    const queued = drawer.ingest(report({git:{branch:'main',dirty:2,commits:[]}, summary:''}));
+    assert.equal(drawer.inbox().length, 1, 'a new folder can always be filed');
+    const {project} = drawer.assign(queued.id,'personal',{name:'Local only'});
+    const page=drawer.projectDrawer('personal',project);
+    assert.deepEqual(page.snapshots,[]);
+    assert.equal(page.resources[0].dirty,2);
+    assert.equal(drawer.summaries('personal')[0].reported,'');
+    assert.deepEqual(drawer.activity('personal').reports,[]);
+    assert.deepEqual(drawer.days('personal'),[]);
+    // A second report the same day has no new commits (they were counted already), but its words still count.
+    drawer.ingest(report({git:{branch:'main',dirty:0,commits:[]}, summary:'Wrote the evening notes'}));
+    assert.deepEqual(drawer.projectDrawer('personal',project).snapshots.map(s => s.summary), ['Wrote the evening notes']);
+    assert.equal(store.db.prepare('SELECT count(*) AS n FROM snapshots').get().n, 2);
 });

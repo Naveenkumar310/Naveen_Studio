@@ -68,7 +68,9 @@ export function eventLog({ db, now = () => new Date() }) {
     function list(workspace, { limit = 50, project = '', since = '', until = '' } = {}) {
         const n = Math.max(1, Math.min(1000, Number(limit) || 50));
         const iso = v => { const t = Date.parse(v); return Number.isFinite(t) ? new Date(t).toISOString() : ''; };
-        const where = ['workspace=?'], args = [workspace];
+        const where = ['workspace=?', `(kind != 'report.received' OR EXISTS (
+            SELECT 1 FROM report_snapshots r WHERE r.id=substr(events.dedupe_key,8)
+            AND events.dedupe_key='report:' || r.id AND r.workspace=events.workspace AND r.project=events.project))`], args = [workspace];
         if (project) { where.push('project=?'); args.push(project); }
         if (iso(since)) { where.push('at>=?'); args.push(iso(since)); }
         if (iso(until)) { where.push('at<?'); args.push(iso(until)); }

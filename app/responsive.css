@@ -1,0 +1,76 @@
+/* Phone fixes (ChatGPT, kept 21 Dec): Tasks list and filters, the KAIRO sheet, and long words that would spill off the screen. */
+@media(max-width:900px){
+.ha .task-controls .toolbar-end{display:grid;grid-template-columns:1fr auto;width:100%;gap:10px}
+.ha .task-controls .search-field{grid-column:1/-1;max-width:none;width:100%;min-height:44px}
+.ha .task-controls .search-field input,.ha .ha-frow input{font-size:16px;min-width:0}
+.ha .task-controls .pill-select{max-width:100%;width:100%}
+}
+@media(max-width:900px){
+.studio .task-list{grid-template-columns:minmax(0,1fr);width:100%}
+.studio .task-list-heading{display:none}
+.studio .task-list .task-row{grid-template-columns:minmax(0,1fr) auto auto;min-width:0;gap:8px 10px;align-items:center;padding:14px 2px}
+.task-list .task-name{grid-column:1/-1;min-width:0}
+.task-list .task-name>div,.task-list .task-title-button,.task-list .task-project-link{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.task-list .task-row select{grid-column:1/3;width:100%;min-width:0;height:44px;font-size:16px}
+.task-list .task-row .task-due{grid-column:1/3}
+.task-list .task-row .complete-task{min-width:42px;min-height:44px}
+.task-list .empty-state{min-width:0;padding:26px 8px;text-align:center}
+.task-list .empty-state h2{font-size:19px}
+.ha:not(.page) .ha-card-t small{white-space:normal;overflow-wrap:anywhere}
+.ha .ha-bar .ha-ask{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;text-align:left}
+.ha.pp .commit-list li,.ha.pp .entry-body,.ha.pp .entry-body>div{overflow-wrap:anywhere;min-width:0}
+.ha.page .pp-spark{min-width:0;flex-wrap:wrap}
+.ha .ha-sheet>*{min-width:0}
+}
+@media(max-width:380px){
+.ha .ha-top .ha-circ{width:44px;height:44px}
+}
+@media(max-width:600px){
+.studio .text-tabs:is([aria-label="Task filters"],[aria-label="Collections"]){display:flex;flex-wrap:wrap;overflow:visible;gap:4px 14px;max-width:100%}
+.studio .text-tabs:is([aria-label="Task filters"],[aria-label="Collections"]) button{font-size:14px;min-height:44px;gap:4px;white-space:normal;overflow-wrap:anywhere}
+.studio .text-tabs[aria-label="Task filters"]{justify-content:space-between;width:100%;gap:4px}
+.studio .text-tabs[aria-label="Task filters"] button{font-size:clamp(12px,3.65vw,15px)}
+}
+.assistant-sheet .answer,.assistant-sheet .ask-form,.assistant-sheet .answer>* {min-width:0;max-width:100%;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+.assistant-sheet .answer>button {min-width:0;grid-template-columns:minmax(0,1fr)}
+@media(max-width:600px){
+.assistant-backdrop .assistant-sheet{box-sizing:border-box;inset:calc(6px + var(--safe-top)) 6px calc(6px + var(--safe-bottom));width:auto;padding:16px;gap:10px;overflow-x:hidden}
+.assistant-sheet .ask-form textarea{box-sizing:border-box;width:100%;min-width:0;font-size:16px}
+.assistant-title .icon{flex-shrink:0;min-width:44px;min-height:44px}
+}
+
+.assistant-backdrop .assistant-sheet{gap:12px;display:flex;flex-direction:column;overscroll-behavior:contain}
+.assistant-sheet .assistant-title h2{font-size:22px;margin:0;letter-spacing:-.03em}
+.k-context{display:grid;gap:6px;flex:none}
+.k-context label{display:flex;align-items:center;justify-content:space-between;background:var(--field);border-radius:14px;padding:0 12px;gap:10px;color:var(--muted);font-size:13px}
+.k-context select{min-height:44px;min-width:0;max-width:70%;color:var(--text);font-size:16px;font-weight:500;border:none;background:transparent;text-align:right}
+.k-context strong{font-size:14px;overflow-wrap:anywhere}
+.k-result{overflow:auto;flex:1 1 auto;min-height:100px;overscroll-behavior:contain;scroll-padding:8px}
+.k-result:empty{min-height:0}
+.k-result .cited{overflow-wrap:anywhere;padding:4px 2px 10px}
+.assistant-sheet .ask-form{flex:none;margin:0;gap:10px}
+.k-quick{display:flex;gap:6px;flex-wrap:wrap}
+.k-quick button{background:var(--field);color:var(--text);border:0;font:inherit;font-size:13px;min-height:44px;padding:8px 12px;border-radius:14px;text-align:left;cursor:pointer}
+.k-quick button:active{opacity:.7}
+.k-compose{display:flex;gap:8px;align-items:center}
+.assistant-sheet .k-compose textarea{min-height:52px;min-width:0;flex:1;resize:vertical;width:100%;font-size:16px}
+.k-compose button{min-height:46px}
+.ask-form small:empty{display:none}
+@media(max-height:570px){.assistant-sheet .k-quick{display:none}.k-result{overflow:visible;flex:none;min-height:0}.assistant-backdrop .assistant-sheet{overflow-y:auto}}
+@media(max-width:900px){
+.studio .ha{padding-bottom:var(--safe-bottom)}
+}
+
+/* Keep intrinsic widths of workspace names and native filters inside the panel. */
+.assistant-sheet .k-context{min-width:0;grid-template-columns:minmax(0,1fr)}
+.assistant-sheet .k-context label,.assistant-sheet .k-context select{min-width:0;box-sizing:border-box}
+.pp-words summary{cursor:pointer;padding:12px 0;line-height:1.4}
+@media(max-width:900px){
+.studio .toolbar-end,.studio .toolbar-end .pill-select,.studio .empty-state>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+
+}
+@media(max-width:400px){
+.assistant-sheet .k-context label{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding-top:7px}
+.assistant-sheet .k-context select{width:100%;max-width:100%;text-align:left}
+}
+

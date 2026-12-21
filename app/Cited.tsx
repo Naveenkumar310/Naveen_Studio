@@ -6,7 +6,7 @@ import { ChevronRight } from 'lucide-react';
 // the sentence's words marked, and Open. Built from the sources the server sent; nothing is fetched again.
 
 export type Source = { n?: number; kind: string; id: string; title: string; excerpt: string; project?: string };
-export type Answer = { answer: string; sources: Source[]; cited?: number[] };
+export type Answer = { localBrief?: boolean; answer: string; sources: Source[]; cited?: number[] };
 
 export const KIND: Record<string, string> = { document: 'Your document', memory: 'Kept memory', note: 'Project note', file: 'File in a linked folder', report: 'Report', studio: 'Live from your studio' };
 // The same citation shapes the server accepts (server/intelligence.js CITE): [2], [source 2], [1, 3], [1 and 3].
@@ -32,9 +32,9 @@ export function sentencesOf(answer: string) {
 export function CitedAnswer({ answer, open, children }: { answer: Answer; open: (s: Source) => void; children?: ReactNode }) {
     const [shown, setShown] = useState<{ at: number; n: number } | null>(null);
     const byN = new Map(answer.sources.filter(s => s.n).map(s => [s.n!, s]));
-    const parts = sentencesOf(answer.answer);
+    const parts = answer.localBrief ? answer.answer.split('\n').map(text => ({ text, cites: [] as number[] })) : sentencesOf(answer.answer);
     return <div className="answer">
-        <p className="cited">{parts.map((p, i) => <Fragment key={i}>{i > 0 && ' '}<span className={shown?.at === i ? 'on' : undefined}>{p.text}{p.cites.filter(n => byN.has(n)).map(n => {
+        <p className="cited">{parts.map((p, i) => <Fragment key={i}>{i > 0 && (answer.localBrief ? <br /> : ' ')}<span className={shown?.at === i ? 'on' : undefined}>{p.text}{p.cites.filter(n => byN.has(n)).map(n => {
             const on = shown?.at === i && shown.n === n;
             return <button key={n} type="button" className={'cite' + (on ? ' on' : '')} aria-expanded={on}
                 aria-label={`Source ${n}: ${byN.get(n)!.title}`} onClick={() => setShown(on ? null : { at: i, n })}>{n}</button>;

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, Plus, Search, Inbox, X, FileText, Link as LinkIcon, GitBranch, GitCommitHorizontal, Trash2, Copy, Maximize2, Columns2, ChevronLeft, ChevronRight, Sparkles, ListChecks, BookOpen, Image as ImageIcon, Rocket, Workflow, StickyNote, Folder, type LucideIcon } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Plus, Search, Inbox, X, FileText, Link as LinkIcon, GitBranch, Trash2, Copy, Maximize2, Columns2, ChevronLeft, ChevronRight, Sparkles, ListChecks, BookOpen, Image as ImageIcon, Rocket, Workflow, StickyNote, Folder, type LucideIcon } from 'lucide-react';
 import SafeMarkdown from './SafeMarkdown';
 import { ProjectTop, plural } from './ProjectHero';
 import { AskBar, Cards, type Card, type Chip } from './Shell';
@@ -86,7 +86,7 @@ export function DrawerHome({ workspace, projects, tasks, drawer, inbox, open, cr
         <div className={'feature-grid size-' + size}>{shown.map(p => {
             const s = summary.get(p.id);
             const list = tasks.filter(t => t.project === p.id), done = list.filter(t => t.status === 'Done').length;
-            const meta = [s?.version ? version(s.version) : '', s?.lastCommit ? `Last commit ${ago(s.lastCommit)}` : s ? `Report ${ago(s.reported)}` : list.length ? `${done}/${list.length} tasks` : 'No reports yet'].filter(Boolean).join(' · ');
+            const meta = [s?.version ? version(s.version) : '', s?.lastCommit ? `Last commit ${ago(s.lastCommit)}` : s?.reported ? `Report ${ago(s.reported)}` : list.length ? `${done}/${list.length} tasks` : 'No reports yet'].filter(Boolean).join(' · ');
             return <FeatureCard key={p.id} title={p.name} meta={meta} label={`Open project ${p.name}`} onClick={() => open(p.id)}
                 image={s?.screenshot ? asset(workspace, s.screenshot) : ''} icon={<AppIcon project={p} size="xl" />}>
                 <div className="chips">
@@ -134,29 +134,21 @@ export function ProjectPage({ workspace, workspaceName, project: p, summary, dat
     // If the project's reports could not be loaded (for example while the service restarts), try again.
     useEffect(() => { if (!loadError) return; const t = setTimeout(load, 3000); return () => clearTimeout(t); }, [loadError]);
     const tasks = data.tasks.filter(t => t.project === p.id);
-    const latest = drawer?.snapshots[0];
+    // Reports are snapshots with words or commits; resources are every snapshot, also local-only ones (screenshots, folder state).
+    const resources = drawer?.resources ?? drawer?.snapshots ?? [];
+    const latest = resources[0];
     const live = liveOf(p, summary), repo = repoOf(p, latest?.remote);
     const unlink = async (id: string, name: string) => {
         if (!window.confirm(`Unlink the folder “${name}”? Its past reports stay here; new reports from it will wait in the Inbox.`)) return;
         try { await api(`/w/${workspace}/repos/${id}/unlink`, {}); await refresh(); await load(); } catch (e) { notify(message(e)); }
     };
     // Sections with nothing in them stay out of the row (screens, flowcharts and docs come from reports and folders).
-    const shown = tabs.filter(t => (t !== 'Screens' || !!drawer?.snapshots.some(s => s.screenshot)) && (t !== 'Flowcharts' || !!flows?.length) && (t !== 'Docs' || !!drawer?.docs.length));
+    const shown = tabs.filter(t => (t !== 'Screens' || resources.some(s => s.screenshot)) && (t !== 'Flowcharts' || !!flows?.length) && (t !== 'Docs' || !!drawer?.docs.length));
     const chips: Chip[] = shown.map(t => ({ key: t, Icon: TAB_ICONS[t], label: t, on: tab === t, run: () => setTab(t) }));
 
     // The newest report of each linked folder.
-    const folders = (drawer?.repos || []).map(r => ({ r, s: drawer!.snapshots.find(x => x.repo === r.path) }));
-    const copy = (command: string, done: string) => navigator.clipboard.writeText(command).then(() => notify(done), () => notify('Copy failed.'));
+    const folders = (drawer?.repos || []).map(r => ({ r, s: resources.find(x => x.repo === r.path) }));
     const cards: Card[] = [];
-    for (const { r, s } of [...folders].filter(f => (f.s?.unpushed ?? 0) > 0).sort((a, b) => b.s!.unpushed! - a.s!.unpushed!))
-        cards.push({ key: 'push' + r.id, Icon: GitBranch, title: `Push ${plural(s!.unpushed!, 'commit')}`, line: r.name, aria: `Push ${plural(s!.unpushed!, 'commit')} in ${r.name}: copy the command`,
-            run: () => copy(`cd "${r.path}" && git push`, `Copied: git push for ${r.name}. Paste it in Terminal.`) });
-    const changed = folders.filter(f => (f.s?.dirty ?? 0) > 0).sort((a, b) => b.s!.dirty - a.s!.dirty);
-    if (changed.length) {
-        const n = changed.reduce((t, f) => t + f.s!.dirty, 0), f = changed[0];
-        cards.push({ key: 'commit', Icon: GitCommitHorizontal, title: `Commit ${plural(n, 'file')}`, line: changed.length === 1 ? f.r.name : changed.length === 2 ? 'In both folders' : `In ${changed.length} folders`,
-            aria: `Commit ${plural(n, 'file')}: copy the command that shows them in ${f.r.name}`, run: () => copy(`cd "${f.r.path}" && git status`, `Copied: git status for ${f.r.name}. Paste it in Terminal.`) });
-    }
     const next = tasks.filter(t => t.status !== 'Done').sort((a, b) => (RANK[a.status] ?? 3) - (RANK[b.status] ?? 3) || (PRI[a.priority] ?? 2) - (PRI[b.priority] ?? 2) || (a.due || '9').localeCompare(b.due || '9'))[0];
     if (next) cards.push({ key: 'task', Icon: ListChecks, title: next.status === 'In progress' ? 'Doing now' : 'Next task', line: next.title, run: () => editTask(next) });
     if (live || repo) cards.push({ key: 'live', Icon: ArrowUpRight, title: live ? 'Live site' : 'Repository', line: host(live || repo), href: live || repo });
@@ -236,7 +228,7 @@ export function ProjectPage({ workspace, workspaceName, project: p, summary, dat
 }
 
 function Visuals({ workspace, drawer, view }: { workspace: string; drawer: ProjectDrawer; view: (src: string) => void }) {
-    const shots = drawer.snapshots.filter(s => s.screenshot);
+    const shots = (drawer.resources ?? drawer.snapshots).filter(s => s.screenshot);
     const [mode, setMode] = useState<'Grid' | 'Compare'>('Grid');
     const [a, setA] = useState(shots[1]?.id || shots[0]?.id || '');
     const [b, setB] = useState(shots[0]?.id || '');
@@ -298,7 +290,7 @@ function Timeline({ drawer, workspace, view }: { drawer: ProjectDrawer; workspac
             </div>
             <div className="entry-body">
                 <div>
-                    {s.summary ? <SafeMarkdown>{s.summary}</SafeMarkdown> : <p className="muted">No summary was sent.</p>}
+                    {s.summary ? <SafeMarkdown>{s.summary}</SafeMarkdown> : !s.commits.length && <p className="muted">No summary was sent.</p>}
                     {!!s.commits.length && <ul className="commit-list">{s.commits.slice(0, 8).map(c => <li key={c.hash}><code>{shortHash(c.hash)}</code>{c.subject}</li>)}</ul>}
                     {s.commits.length > 8 && <details className="more-commits"><summary>Show {s.commits.length - 8} more {s.commits.length - 8 === 1 ? 'commit' : 'commits'}</summary><ul className="commit-list">{s.commits.slice(8).map(c => <li key={c.hash}><code>{shortHash(c.hash)}</code>{c.subject}</li>)}</ul></details>}
                     <DeployLinks deploys={drawer.deploys.filter(d => d.snapshot === s.id)} />
@@ -310,7 +302,7 @@ function Timeline({ drawer, workspace, view }: { drawer: ProjectDrawer; workspac
 }
 
 function Builds({ drawer, add, remove }: { drawer: ProjectDrawer; add: () => void; remove: (d: Deploy) => void }) {
-    const versionOf = (d: Deploy) => drawer.snapshots.find(s => s.id === d.snapshot)?.version || '';
+    const versionOf = (d: Deploy) => (drawer.resources ?? drawer.snapshots).find(s => s.id === d.snapshot)?.version || '';
     return <>
         <div className="toolbar"><p className="muted">Links from Cloudflare deploy output, close-session, and links you add yourself.</p><div className="toolbar-end"><button className="button" onClick={add}><Plus size={15} /> Add link</button></div></div>
         {drawer.deploys.length ? <div className="card table-card"><div className="data-table builds">
@@ -334,7 +326,7 @@ function RepoDocs({ workspace, drawer, notify }: { workspace: string; drawer: Pr
     const fetchDoc = () => { if (selected) api(`/w/${workspace}/repo-docs/${selected}`).then(d => { setDoc(d); setDocError(''); }).catch(e => setDocError(message(e))); };
     useEffect(fetchDoc, [selected]);
     if (!drawer.docs.length) return <div className="empty-state"><h2>No docs yet</h2><p>Reports copy every note (Markdown) from the project folder. The originals are never changed.</p></div>;
-    const head = doc ? drawer.snapshots.find(s => s.id === doc.snapshot)?.head : '';
+    const head = doc ? (drawer.resources ?? drawer.snapshots).find(s => s.id === doc.snapshot)?.head : '';
     return <div className="docs-layout">
         <nav className="card docs-list" aria-label="Project documents">{drawer.docs.map(d => <button key={d.id} className={selected === d.id ? 'active' : ''} onClick={() => setSelected(d.id)}><FileText size={15} /><span>{d.name}<small>{drawer.repos.length > 1 && d.folder ? `${d.folder} · ` : ''}{ago(d.created)}{d.versions > 1 ? ` · ${d.versions} versions` : ''}</small></span></button>)}</nav>
         <article className="card doc-view">{docError && <div className="page-error" role="alert"><p>Couldn’t open this document. {docError}</p><button className="button" onClick={fetchDoc}>Retry</button></div>}{!doc && !docError && <Pending small />}{doc && <>

@@ -185,6 +185,8 @@ test('the weekly summary is a Library draft with the numbers, and a short openin
     db.prepare("INSERT INTO projects(id,workspace,name,description,status,created) VALUES('p','personal','Naveen Studio','','Planned',?)").run(at);
     db.prepare("INSERT INTO repo_links(id,workspace,project,path,name,created) VALUES('l','personal','p','/tmp/p','p',?)").run(at);
     db.prepare("INSERT INTO events(uid,workspace,project,source,kind,at,subject,payload) VALUES('e1','personal','p','reporter','report.received',?,'Built the Sky look.','{}')").run(at);
+    db.prepare("INSERT INTO snapshots(id,workspace,project,created,source,summary,commits) VALUES('weekly','personal','p',?,'report','Built the Sky look.',?)").run(at, JSON.stringify([{hash:'a'.repeat(40),date:at,subject:'Built the Sky look.'}]));
+    db.prepare("UPDATE events SET dedupe_key='report:weekly' WHERE uid='e1'").run();
     await request('POST', '/api/automations/weekly-summary/run');
     await studio.engine.wait('weekly-summary');
     const runs = (await request('GET', '/api/automations/weekly-summary/runs')).body;

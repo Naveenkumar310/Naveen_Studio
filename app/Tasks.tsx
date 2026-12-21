@@ -17,10 +17,10 @@ const slug = (s: string) => s.toLowerCase().replaceAll(' ', '-');
 export function TaskBoard({ tasks, addTask, editTask, updateTask, setDue }: { tasks: Task[]; addTask: (status?: string) => void; editTask: (t: Task) => void; updateTask: (t: Task, s: string) => void; setDue?: (t: Task, due: string) => Promise<void> }) {
     const [priority, setPriority] = useState('All priorities');
     const [query, setQuery] = useState('');
-    const [view, setView] = useState<'Board' | 'List'>('Board');
+    const [view, setView] = useState<'Board' | 'List'>(()=>window.matchMedia('(max-width: 760px)').matches?'List':'Board');
     const filtered = tasks.filter(t => (priority === 'All priorities' || t.priority === priority) && `${t.title} ${t.owner}`.toLowerCase().includes(query.toLowerCase()));
     return <>
-        <div className="toolbar">
+        <div className="toolbar task-controls">
             <div className="segmented" role="group" aria-label="Task view">{(['Board', 'List'] as const).map(v => <button key={v} className={view === v ? 'active' : ''} onClick={() => setView(v)}>{v}</button>)}</div>
             <div className="toolbar-end">
                 <label className="search-field"><Search size={15} /><input aria-label="Filter tasks" placeholder="Find a task" value={query} onChange={e => setQuery(e.target.value)} /></label>

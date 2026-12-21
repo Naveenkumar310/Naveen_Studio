@@ -1,5 +1,13 @@
 # Changelog
 
+## Phone fixes, KAIRO shortcuts and local reviews · 21 Dec 2026
+
+- **Reports:** a report counts when it has written words or at least one commit. A snapshot with neither (local edits only) keeps its screenshot and folder state but no longer shows as a report, in Replay or in KAIRO's answers.
+- **Wording:** Home says "Review" instead of "Push" and "Commit"; the project page no longer offers to copy git push or git status.
+- **KAIRO:** pick the workspace inside KAIRO, quick questions, questions about the open project, and the answer read by the right voice. Studio remembers the workspace you were in.
+- **Local reviews:** Morning focus (07:30), Design review (10:30), Blocker check (14:00) and Day recap (18:30) on weekdays, Weekly priorities on Friday (18:00). They are rule-based, read only the linked folders' git history, tasks and reports, and are kept per workspace. Ask KAIRO for "Saved briefs". Only KAIRO's shortcut names (ATLAS, Design review, Decision tracker, Quality agent, Saved briefs, "What changed" with a project name) get these answers; every other question gets the normal answer.
+- **Phone:** the microphone starts reliably on the iPhone, with clear messages when it cannot; the Tasks list, task filters and the KAIRO sheet fit narrow screens.
+
 ## Morning Pull tells what your team changed, in sentences · 18 Dec 2026
 
 The morning text used to say only "1 project has new changes. 1 could not be checked." Now it tells the updates themselves.

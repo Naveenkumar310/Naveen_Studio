@@ -51,7 +51,7 @@ export function Overview({ workspace, workspaceName, data, openProject, openInbo
     const attention = [
         ...data.inbox.map(i => ({ key: 'inbox-' + i.id, icon: <Inbox size={16} />, level: 'info', title: `${i.name} is waiting for a project`, detail: 'New report in the Inbox', act: openInbox })),
         ...data.drawer.filter(s => (s.unpushed ?? 0) > 0).map(s => ({ key: 'push-' + s.project, icon: <AlertTriangle size={16} />, level: 'warning', title: `${project(s.project)?.name}: ${s.unpushed} ${s.unpushed === 1 ? 'commit' : 'commits'} not pushed`, detail: 'Another device cannot pull these yet', act: () => openProject(s.project) })),
-        ...data.drawer.filter(s => s.dirty > 0).map(s => ({ key: 'dirty-' + s.project, icon: <AlertTriangle size={16} />, level: 'warning', title: `${project(s.project)?.name}: ${s.dirty} uncommitted ${s.dirty === 1 ? 'file' : 'files'}`, detail: `At the last report, ${ago(s.reported)}`, act: () => openProject(s.project) })),
+        ...data.drawer.filter(s => s.dirty > 0).map(s => ({ key: 'dirty-' + s.project, icon: <AlertTriangle size={16} />, level: 'warning', title: `${project(s.project)?.name}: ${s.dirty} uncommitted ${s.dirty === 1 ? 'file' : 'files'}`, detail: `Folder checked ${ago(s.checked || s.reported)}`, act: () => openProject(s.project) })),
         ...data.tasks.filter(t => overdue(t.due, t.status)).slice(0, 5).map(t => ({ key: 'task-' + t.id, icon: <CircleAlert size={16} />, level: 'critical', title: `Overdue: ${t.title}`, detail: project(t.project)?.name || '', act: openTasks }))
     ];
     const screens = data.drawer.filter(s => s.screenshot).sort((a, b) => b.reported.localeCompare(a.reported));
@@ -90,7 +90,7 @@ export function Overview({ workspace, workspaceName, data, openProject, openInbo
                 const p = project(s.project);
                 return p && <button key={s.project} className="screen-card" onClick={() => openProject(s.project)} aria-label={`Open project ${p.name}`}>
                     <span className="screen-frame"><img src={asset(workspace, s.screenshot)} alt="" loading="lazy" /></span>
-                    <span className="screen-meta"><span className={`app-icon cover-${p.color}`}>{initials(p.name)}</span><b>{p.name}</b><small>{ago(s.reported)}</small></span>
+                    <span className="screen-meta"><span className={`app-icon cover-${p.color}`}>{initials(p.name)}</span><b>{p.name}</b><small>{ago(s.checked || s.reported)}</small></span>
                 </button>;
             })}</div> : <div className="strip-empty" />}
         </section>

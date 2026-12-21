@@ -13,3 +13,14 @@
 @keyframes cite-in { from { opacity:0; transform:translateY(-4px) } }
 @media(prefers-reduced-motion:reduce){ .answer .cite-proof { animation:none } }
 
+
+/* KAIRO's shortcuts (Kairo.tsx KairoSkills): flat rows, no lines (flat.css: no outlines) */
+.studio-skill-title {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.studio-skill-title h3 {margin:0}
+.studio-skills {margin-bottom:16px}
+.studio-skill-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.studio-skill-grid h4 {font-size:15px;margin:0 0 6px;font-weight:600}
+.studio-skill-grid button {display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;color:inherit;border:0;padding:10px 6px;min-height:44px;text-align:left;font-size:14px;cursor:pointer;border-radius:8px}
+.studio-skill-grid button span {opacity:.65}
+.studio-skill-grid button:is(:hover,:focus-visible) {background:color-mix(in srgb,currentColor 8%,transparent)}
+@media(max-width:730px){.studio-skill-grid {grid-template-columns:1fr;gap:16px}}

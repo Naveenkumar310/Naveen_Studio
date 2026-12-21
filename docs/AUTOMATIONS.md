@@ -91,3 +91,7 @@ Times are defaults you can change. Each workflow runs separately for Personal an
 ## 3. What automations never do
 
 Commit, push, merge on a remote, delete branches or files in project folders, link a folder to a project, approve a memory or a skill, install a skill, edit agent instructions, or send anything to anyone but you. These are either your own actions or approvals waiting in Needs you.
+
+## 4. Local reviews (21 Dec 2026)
+
+Morning focus (weekdays 07:30), Design review (10:30), Blocker check (14:00), Day recap (18:30) and Weekly priorities (Friday 18:00). Each runs separately for every workspace that is not hidden, reads the linked folders' git history (read-only), open tasks and reports, and saves a short rule-based summary in `local_briefs`. Ask KAIRO for "Saved briefs". Pause each one in Automations like any other job.

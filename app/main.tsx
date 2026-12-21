@@ -36,6 +36,7 @@ import './flat.css';
 import './living.css';
 import './shell.css';
 import './motion.css';
+import './responsive.css';
 
 type Page = 'Today' | 'Replay' | 'Automations' | 'Projects' | 'Morning' | 'Tasks' | 'Library' | 'Skills' | 'Memory' | 'Workspaces' | 'AI Agents' | 'Settings' | 'Developer Tools' | 'Guide';
 type Form = { kind: 'project'; item?: Project } | { kind: 'task'; project: string; item?: Task; status?: string } | { kind: 'workspace' };
@@ -75,7 +76,7 @@ class PageBoundary extends Component<{ resetKey: string; children: ReactNode }, 
 function App() {
     const [workspaces, setWorkspaces] = useState<{ id: string; name: string; archived?: boolean }[]>([]);
     const visible = workspaces.filter(w => !w.archived), hidden = workspaces.filter(w => w.archived);
-    const [workspace, setWorkspace] = useState('personal');
+    const [workspace, setWorkspace] = useState(()=>{try{return sessionStorage.getItem('studio:active-space')||'personal'}catch{return 'personal'}});
     const [data, setData] = useState<StudioState>(emptyState);
     const [page, setPage] = useState<Page>('Today');
     const [memoryStart, setMemoryStart] = useState<MemoryTab>('kept');
@@ -176,7 +177,7 @@ function App() {
 
     // A hidden workspace is never left open: move to the first visible one.
     useEffect(() => {
-        if (workspaces.find(w => w.id === workspace)?.archived && visible.length) changeWorkspace(visible[0].id);
+        if (visible.length && !visible.some(w=>w.id===workspace)) changeWorkspace(visible[0].id);
     }, [workspaces]);
     async function setHidden(id: string, value: boolean) {
         try { setWorkspaces(await api(`/workspaces/${id}/hidden`, { hidden: value })); setNotice(value ? 'Workspace hidden. Everything in it is kept.' : 'Workspace shown again.'); }
@@ -187,6 +188,8 @@ function App() {
         active.current = id; generation.current++;
         // Show the workspace's last known data at once (fetched ahead after login) while it refreshes.
         const known = cached<StudioState>(`/w/${id}/state`);
+        try {sessionStorage.setItem('studio:active-space',id)} catch { /* storage disabled */ }
+        setTalkNow(false);
         setWorkspace(id); setData(known ? { ...emptyState, ...known } : emptyState); setSelectedId(null); setSelectedDoc(null); setForm(null); setInboxOpen(false);
         setQuestion(''); setAnswer(null); setFound([]); setQuery(''); setLoading(!known);
         return true;
@@ -334,15 +337,22 @@ function App() {
             <div className="command-footer">Searching {workspaceName} only<span>esc to close</span></div>
         </section></div>}
         {assistant && <div className="assistant-backdrop" onClick={() => setAssistant(false)}><section className="assistant-sheet" role="dialog" aria-modal="true" aria-label="Studio Agent" onClick={e => e.stopPropagation()}>
-            <div className="assistant-title"><h2>Studio Agent</h2><button className="icon" aria-label="Close Studio Agent" onClick={() => setAssistant(false)}><X size={19} /></button></div>
-            <p className="muted">Answers from {workspaceName} only. Local skills read Studio records directly. Other questions use the local model.</p>
+            <div className="assistant-title"><h2>KAIRO</h2><button className="icon" aria-label="Close Studio Agent" onClick={() => setAssistant(false)}><X size={19} /></button></div>
+            <div className="k-context">
+                <label>Workspace<select aria-label="KAIRO workspace" value={workspace} onChange={e=>{if(changeWorkspace(e.target.value))setPage('Today')}}>
+                    {visible.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
+                </select></label>
+                {page==='Projects' && project && <strong>{project.name}</strong>}
+            </div>
+            <div className="k-result" key={`answer-${workspace}`} aria-live="polite">
             {answer && <CitedAnswer answer={answer} open={(s: Source) => {
                 if (s.kind === 'document') { const d = data.documents.find(x => x.id === s.id); if (d) { openDoc(d); setAssistant(false); } }
                 else if (s.kind === 'memory') { setAssistant(false); go('Memory'); }
                 else if (s.kind === 'studio') { setAssistant(false); go('Today'); }
                 else if (s.project) { setAssistant(false); go('Projects', s.project); }
-            }}><Listen workspace={workspace} who="kairo" sources={answer.sources} getText={() => answer.answer} onSetup={() => { setAssistant(false); openVoices(); }} /></CitedAnswer>}
-            <KairoAsk key={workspace} workspace={workspace} initial={question} talk={talkNow} show={setAnswer} />
+            }}><Listen workspace={workspace} who={answer.who || 'kairo'} sources={answer.sources} getText={() => answer.answer} onSetup={() => { setAssistant(false); openVoices(); }} /></CitedAnswer>}
+            </div>
+            <KairoAsk hasAnswer={!!answer} projectId={page==='Projects'?project?.id:undefined} projectName={page==='Projects'?project?.name:undefined} key={workspace} workspace={workspace} initial={question} talk={talkNow} show={value=>{if(active.current===workspace)setAnswer(value)}} />
         </section></div>}
     </div>;
 }

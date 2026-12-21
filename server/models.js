@@ -73,7 +73,7 @@ export function idleWorker({ script, env = {}, idleMs = 120000, what = 'The mode
     let child = null, idle = null, seq = 0;
     const waiting = new Map();
     function start() {
-        child = fork(script, [], { serialization: 'advanced', stdio: ['ignore', 'ignore', 'pipe', 'ipc'], env: { ...process.env, ...env } });
+        child = fork(script, [], { execArgv: [], serialization: 'advanced', stdio: ['ignore', 'ignore', 'pipe', 'ipc'], env: { ...process.env, ...env } });
         let err = '';
         child.stderr.on('data', d => { err = (err + d).slice(-2000); });
         child.on('message', m => { const w = waiting.get(m.id); if (!w) return; waiting.delete(m.id); m.type === 'done' ? w.res(m) : w.rej(fail(m.message || `${what} did not answer`, 500)); });

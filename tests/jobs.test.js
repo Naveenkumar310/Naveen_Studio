@@ -249,8 +249,22 @@ test('Automations over HTTP: every job, pause and resume, run the backup now, Qu
         req.on('error', reject); if (data) req.write(data); req.end();
     });
     const list = (await request('GET', '/api/automations')).body;
-    assert.deepEqual(list.jobs.map(j => j.id), ['morning', 'evening-update', 'backup', 'day-summary', 'session-report', 'memory-suggestions', 'weekly-summary', 'skill-proposals', 'knowledge-index']);
+    assert.deepEqual(list.jobs.map(j => j.id), ['morning', 'evening-update', 'backup', 'day-summary', 'session-report', 'memory-suggestions', 'weekly-summary', 'skill-proposals', 'knowledge-index', 'brief-focus', 'brief-design', 'brief-blockers', 'brief-wrap', 'brief-week']);
     assert.equal(list.quiet, false);
+    for (const id of ['brief-focus','brief-design','brief-blockers','brief-wrap','brief-week']) {
+        await request('POST','/api/automations/'+id+'/run');
+        await studio.engine.wait(id);
+        const run=(await request('GET','/api/automations/'+id+'/runs')).body[0];
+        assert.equal(run.status,'ok',run.error);
+    }
+    const ask=async (w,question)=>(await request('POST','/api/w/'+w+'/ask',{question})).body.answer;
+    studio.store.db.prepare("UPDATE local_briefs SET body='Team-only note' WHERE workspace='professional'").run();
+    assert.match(await ask('professional','Saved briefs'),/Team-only note/);
+    assert.match(await ask('professional','Saved briefs today'),/Morning focus/);
+    assert.match(await ask('professional','Saved briefs yesterday'),/No saved briefs for/);
+    assert.match(await ask('professional','Pending decisions yesterday'),/current tasks only/);
+    assert.doesNotMatch(await ask('personal','Saved briefs'),/Team-only note/);
+    for(const question of ['ATLAS','Quality agent','Design review','Decision tracker']) assert.ok(await ask('personal',question));
     assert.equal((await request('POST', '/api/automations/session-report/run')).status, 400, 'event-only jobs have no Run now');
     await request('POST', '/api/automations/backup/run');
     await studio.engine.wait('backup');
@@ -264,6 +278,6 @@ test('Automations over HTTP: every job, pause and resume, run the backup now, Qu
     assert.equal((await request('POST', '/api/automations/backup/run')).status, 409);
     await request('POST', '/api/automations/quiet', { quiet: false });
     const audit = studio.store.db.prepare('SELECT action FROM audit_log ORDER BY id').all().map(a => a.action);
-    assert.deepEqual(audit, ['ran a job now', 'paused a job', 'resumed a job', 'turned Quiet mode on', 'turned Quiet mode off']);
+    assert.deepEqual(audit, [...Array(6).fill('ran a job now'), 'paused a job', 'resumed a job', 'turned Quiet mode on', 'turned Quiet mode off']);
     assert.deepEqual((await request('GET', '/api/approvals')).body, []);
 });

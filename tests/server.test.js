@@ -73,7 +73,7 @@ test('saving over an outside change returns 409 instead of overwriting', async t
 test('outbox reports are imported when the service starts', async t => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-outbox-test-'));
     fs.mkdirSync(path.join(root, 'system/outbox'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'system/outbox/a.json'), JSON.stringify(report));
+    fs.writeFileSync(path.join(root, 'system/outbox/a.json'), JSON.stringify({...report, git:{branch:'main',commits:[{hash:'a'.repeat(40),date:new Date().toISOString(),subject:'Day one'}]}}));
     fs.writeFileSync(path.join(root, 'system/outbox/b.json'), '{not json');
     const studio = createStudio({ root, port: 41999, watch: false });
     t.after(() => { studio.stop(); fs.rmSync(root, { recursive: true, force: true }); });

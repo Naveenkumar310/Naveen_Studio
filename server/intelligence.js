@@ -179,7 +179,7 @@ export function intelligence({ db, store, memories, events, llm, allow, settings
             const state = !h ? 'no folder reported yet' : (h.unpushed ?? 0) > 0 ? `${say(h.unpushed, 'commit')} not pushed${h.dirty ? `, ${say(h.dirty, 'file')} not committed` : ''}` : h.dirty > 0 ? `${say(h.dirty, 'file')} not committed` : 'all committed and pushed';
             lines.push(`- Project ${p.name} (status: ${p.status}): ${state}${h ? `; last report ${short(h.reported)}${h.branch ? `, branch ${h.branch}` : ''}` : ''}.`);
         }
-        const reports = db.prepare("SELECT project, summary, created FROM snapshots WHERE workspace=? AND summary!='' AND created>=? ORDER BY created DESC").all(w, new Date(d.getTime() - 3 * 864e5).toISOString());
+        const reports = db.prepare("SELECT project, summary, created FROM report_snapshots WHERE workspace=? AND summary!='' AND created>=? ORDER BY created DESC").all(w, new Date(d.getTime() - 3 * 864e5).toISOString());
         if (want('done')) for (const [label, when] of [['today', today], ['yesterday', yesterday]]) {
             const list = reports.filter(r => dayOf(new Date(r.created)) === when).slice(0, 4);
             lines.push(list.length ? `Work done ${label} (${short(when + 'T12:00:00')}), from end-of-day reports: ` + list.map(r => `${projectName(r.project)}: ${flat(r.summary).split(/(?<=[.!?])\s/)[0].slice(0, 160)}`).join(' | ') : `Work done ${label} (${short(when + 'T12:00:00')}): no end-of-day report.`);
@@ -213,7 +213,7 @@ export function intelligence({ db, store, memories, events, llm, allow, settings
         // The linked folders' own files (server/foldertext.js): only shared workspaces, each part with its file and line.
         for (const f of folders(w, tokens)) found.push({ kind: 'file', id: `${f.ref}:${f.line}`, project: f.project, title: `${projectName(f.project)} · ${f.ref}:${f.line}`, text: excerpt(f.text, tokens) });
         const likeS = tokens.slice(0, 2).map(() => 'lower(summary) LIKE ?').join(' AND ');
-        for (const s of db.prepare(`SELECT id, project, summary, created FROM snapshots WHERE workspace=? AND summary!='' AND ${likeS} ORDER BY created DESC LIMIT 2`).all(w, ...tokens.slice(0, 2).map(t => `%${t}%`)))
+        for (const s of db.prepare(`SELECT id, project, summary, created FROM report_snapshots WHERE workspace=? AND summary!='' AND ${likeS} ORDER BY created DESC LIMIT 2`).all(w, ...tokens.slice(0, 2).map(t => `%${t}%`)))
             found.push({ kind: 'report', id: s.id, project: s.project, title: `${projectName(s.project)} · report ${s.created.slice(0, 10)}`, text: excerpt(s.summary, tokens) });
         // Found text is cleaned of orders; kept memory is not: you approved it yourself.
         return found.slice(0, 8).map(s => { if (s.kind === 'memory' || s.kind === 'studio') return { ...s, removed: 0 }; const c = cleanSource(s.text); return { ...s, text: c.text, removed: c.removed }; }).filter(s => s.text).map((s, i) => ({ ...s, n: i + 1 }));
@@ -276,7 +276,7 @@ Rules:
         const d = now(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         const late = db.prepare("SELECT COUNT(*) n FROM tasks WHERE workspace=? AND status NOT IN ('Done','Complete') AND due!='' AND due<?").get(w, today).n;
         if (late) out.push(`${late === 1 ? 'One task is' : late + ' tasks are'} overdue.`);
-        const latest = db.prepare("SELECT project, summary, created FROM snapshots WHERE workspace=? AND summary!='' ORDER BY created DESC LIMIT 1").get(w);
+        const latest = db.prepare("SELECT project, summary, created FROM report_snapshots WHERE workspace=? AND summary!='' ORDER BY created DESC LIMIT 1").get(w);
         if (latest && now() - Date.parse(latest.created) < 2 * 864e5) context.push(`Latest report: ${projectName(latest.project)}, “${flat(latest.summary).split(/(?<=[.!?])\s/)[0].slice(0, 140)}”`);
         const since = new Date(now().getTime() - 864e5).toISOString();
         const sessions = db.prepare("SELECT COUNT(DISTINCT actor || json_extract(payload, '$.session')) n FROM events WHERE workspace=? AND at>=? AND actor IN ('claude-code','codex')").get(w, since).n;

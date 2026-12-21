@@ -304,10 +304,17 @@ test('settings files that are not plain JSON, or a Codex that already notifies, 
 test('reports that reach a project and Naveen Studio’s own activity are events too (Morning decisions: tests/morning.test.js)', async t => {
     const { studio, request } = await server(t);
     await request('POST', '/api/w/personal/projects', { body: { name: 'Fresh' } });
-    const report = { repo: { path: '/tmp/site', name: 'site' }, summary: 'Built the hero', git: { branch: 'main' }, deploys: [], docs: [] };
+    const report = { repo: { path: '/tmp/site', name: 'site' }, summary: 'Built the hero', git: { branch: 'main', commits: [{hash:'a'.repeat(40), date:new Date().toISOString(), subject:'Hero'}] }, deploys: [], docs: [] };
     const ok = await request('POST', '/api/ingest', { body: report, headers: { Authorization: 'Bearer ' + studio.key } });
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
     const list = (await request('GET', '/api/w/personal/events?limit=100')).body;
+    await request('POST', '/api/ingest', { body: {...report, summary:'',git:{branch:'main',commits:[]}}, headers:{Authorization:'Bearer '+studio.key} });
+    const db = studio.store.db;
+    const empty = db.prepare("SELECT id FROM snapshots WHERE summary='' AND commits='[]'").get();
+    assert.ok(empty);
+    db.prepare("INSERT INTO events(uid,workspace,project,source,kind,at,subject,payload,dedupe_key) VALUES('legacy','personal','site','reporter','report.received',?,'Local edits','{}',?)").run(new Date().toISOString(),'report:'+empty.id);
+    const replay = (await request('GET','/api/w/personal/events?limit=100')).body;
+    assert.deepEqual(replay.filter(e=>e.kind==='report.received').map(e=>e.subject),['Built the hero']);
     const filed = list.find(e => e.kind === 'report.received');
     assert.equal(filed.project, 'site');
     assert.equal(filed.subject, 'Built the hero');

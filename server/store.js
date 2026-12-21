@@ -7,6 +7,12 @@ export function createStore(root, workspaceRoot=path.join(root,'workspaces')) {
  const db=new Database(path.join(root,'studio.sqlite'));
  db.pragma('journal_mode = WAL');
  db.exec(`CREATE TABLE IF NOT EXISTS workspaces(id TEXT PRIMARY KEY,name TEXT); CREATE TABLE IF NOT EXISTS projects(id TEXT PRIMARY KEY,workspace TEXT,name TEXT,description TEXT,status TEXT,created TEXT); CREATE TABLE IF NOT EXISTS documents(id TEXT PRIMARY KEY,workspace TEXT,title TEXT,category TEXT,content TEXT,tags TEXT,favorite INTEGER DEFAULT 0,updated TEXT,version INTEGER DEFAULT 1); CREATE TABLE IF NOT EXISTS files(id TEXT PRIMARY KEY,workspace TEXT,filename TEXT,UNIQUE(workspace,filename)); CREATE TABLE IF NOT EXISTS versions(document TEXT,version INTEGER,content TEXT,created TEXT); CREATE TABLE IF NOT EXISTS activity(id INTEGER PRIMARY KEY,workspace TEXT,message TEXT,created TEXT); CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(id UNINDEXED,workspace UNINDEXED,title,content,tags);`);
+ // A snapshot is a report when it has written words or at least one commit. Snapshots that only carry
+ // local edits (no words, no commits) keep their files and screenshots but are not shown as reports.
+ // This view is connection-local and never alters the stored history.
+ db.exec(`CREATE TEMP VIEW report_snapshots AS
+   SELECT s.rowid AS snapshot_order, s.* FROM snapshots s
+   WHERE trim(s.summary) != '' OR EXISTS (SELECT 1 FROM json_each(s.commits) c WHERE length(json_extract(c.value,'$.hash')) > 0)`);
  const now=()=>new Date().toISOString();
  let onLog=null;
  const log=(w,m)=>{db.prepare('INSERT INTO activity(workspace,message,created) VALUES(?,?,?)').run(w,m,now());try{onLog?.(w,m);}catch{}};

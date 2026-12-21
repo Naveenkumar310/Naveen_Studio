@@ -1,3 +1,4 @@
+import { brief, intent, registerBriefs, savedBriefs, shortcut } from './briefing.js';
 import express from 'express';
 import chokidar from 'chokidar';
 import path from 'node:path';
@@ -115,7 +116,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     };
     /** A report is stored by drawer.js; a report that reached a project is also an event. */
     const fileReport = (result, workspace = undefined) => {
-        const s = result?.snapshot && db.prepare('SELECT workspace, project, summary, branch FROM snapshots WHERE id=?').get(result.snapshot);
+        const s = result?.snapshot && db.prepare('SELECT workspace, project, summary, branch FROM report_snapshots WHERE id=?').get(result.snapshot);
         if (s) events.record({ source: 'reporter', kind: 'report.received', workspace: s.workspace, project: s.project, subject: s.summary || '', payload: { branch: s.branch }, dedupe: 'report:' + result.snapshot });
         return result;
     };
@@ -195,7 +196,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     }];
     const staleMap = (workspace, project) => {
         const last = db.prepare("SELECT MAX(updated) t FROM entities WHERE workspace=? AND project=? AND origin='code'").get(workspace, project).t || '';
-        const report = db.prepare('SELECT MAX(created) t FROM snapshots WHERE workspace=? AND project=?').get(workspace, project).t || '';
+        const report = db.prepare('SELECT MAX(created) t FROM report_snapshots WHERE workspace=? AND project=?').get(workspace, project).t || '';
         return !last || report > last || Date.now() - Date.parse(last) > 6 * 3600e3;
     };
     const granted = (source, folder, capability) => {
@@ -425,6 +426,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     });
     engine.recover();
     const stopEvents = events.onAny(e => engine.onEvent(e));
+    registerBriefs(db,engine,dailyDue);
     const engineTimer = watch ? setInterval(() => engine.check(), 15000) : null;
     // The background copy took over the morning check: the separate timer is no longer needed.
     if (watch && byEngine()) morning.dropTimer().then(done => done && audit('studio', 'removed the separate Morning Pull timer', 'local.mystudio.morning-pull', 'the morning check now runs inside Naveen Studio')).catch(() => { });
@@ -510,7 +512,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
             tasks: db.prepare('SELECT * FROM tasks WHERE workspace=? ORDER BY created DESC').all(w),
             links: db.prepare('SELECT * FROM project_documents WHERE workspace=?').all(w),
             documents: db.prepare('SELECT * FROM documents WHERE workspace=? ORDER BY updated DESC').all(w),
-            activity: db.prepare('SELECT * FROM activity WHERE workspace=? ORDER BY id DESC LIMIT 80').all(w),
+            activity: db.prepare("SELECT * FROM activity WHERE workspace=? AND message NOT LIKE 'End-of-day report received%' ORDER BY id DESC LIMIT 80").all(w),
             drawer: drawer.summaries(w),
             repos: drawer.repos(w),
             inbox: drawer.inbox()
@@ -582,6 +584,19 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.get('/api/w/:w/documents/:id/versions', (req, res) => res.json(db.prepare('SELECT versions.* FROM versions JOIN documents ON documents.id=versions.document WHERE documents.workspace=? AND documents.id=? ORDER BY version DESC').all(req.params.w, req.params.id)));
     app.post('/api/w/:w/documents/:id/favorite', (req, res) => { db.prepare('UPDATE documents SET favorite=1-favorite WHERE id=? AND workspace=?').run(req.params.id, req.params.w); res.json({ ok: true }); });
     // Questions (Studio Agent): an answer from this workspace's sources only, or "I don't know from your studio".
+    app.post('/api/w/:w/ask', async (req,res,next)=>{
+        try {
+            const w=req.params.w, q=String(req.body?.question||'').slice(0,500);
+            // Only KAIRO's named shortcuts get the local review; every other question goes to the normal answer below.
+            const names=db.prepare('SELECT name FROM projects WHERE workspace=?').all(w).map(p=>p.name);
+            if(!shortcut(q,names)) return next();
+            const mode=intent(q), saved=/^(?:(?:today|yesterday)(?:['’]s)? )?saved briefs?(?: (?:for )?(?:today|yesterday))?[?.!]*$/i.test(q);
+            if(!db.prepare("SELECT 1 FROM workspaces WHERE id=? AND archived=''").get(w)) return res.sendStatus(404);
+            const answer=saved ? savedBriefs(db,w,q) : await brief(db,w,mode,q);
+            const who=mode==='design'?'lyra':mode==='quality'||mode==='blockers'||/^atlas\b/i.test(q)?'atlas':'kairo';
+            res.json({answer,who,localBrief:true,sources:[{kind:'studio',id:'today',title:'Local workspace · '+(mode||'Saved briefs'),excerpt:'Project history, reports and tasks'}]});
+        }catch(e){next(e);}
+    });
     app.post('/api/w/:w/ask', async (req, res, next) => { try { res.json(await ai.answer(req.params.w, String(req.body?.question || '').slice(0, 1000))); } catch (e) { next(e); } });
     app.get('/api/w/:w/briefing', (req, res) => res.json(ai.briefing(req.params.w)));
     app.post('/api/w/:w/replay/story', async (req, res, next) => { try { res.json(await ai.dayStory(req.params.w, String(req.body?.day || new Date().toISOString()))); } catch (e) { next(e); } });

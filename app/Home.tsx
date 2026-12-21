@@ -172,8 +172,8 @@ export function Home({ ask, openSpaces, newTask, workspaceName, workspace, data,
         if (morning && pendingFolders > 0) rows.push({ key: 'morning', ini: '↓', title: `Decide on ${count(pendingFolders, 'folder')}`, line: 'GitHub has new work · nothing changes until you choose', say: pendingFolders === 1 ? 'one GitHub folder has new work to decide on in Morning Pull' : `${words(pendingFolders)} GitHub folders have new work to decide on in Morning Pull`, action: 'Decide', run: openMorning });
         for (const s of [...data.drawer].sort((a, b) => (b.unpushed ?? 0) - (a.unpushed ?? 0) || b.dirty - a.dirty)) {
             const n = name(s.project); if (!n) continue;
-            if ((s.unpushed ?? 0) > 0) rows.push({ key: 'push' + s.project, ini: n[0], title: `Push ${count(s.unpushed!, 'commit')}`, line: `${n} · not on GitHub yet${s.dirty ? ` · ${count(s.dirty, 'file')} not committed` : ''}`, say: `${n} has ${words(s.unpushed!)} commit${s.unpushed === 1 ? '' : 's'} not on GitHub`, action: 'Open', run: () => openProject(s.project), unsaved: true });
-            else if (s.dirty > 0) rows.push({ key: 'dirty' + s.project, ini: n[0], title: `Commit ${count(s.dirty, 'file')}`, line: `${n} · changed but not committed`, say: `${n} has ${words(s.dirty)} file${s.dirty === 1 ? '' : 's'} not committed`, action: 'Open', run: () => openProject(s.project), unsaved: true });
+            if ((s.unpushed ?? 0) > 0) rows.push({ key: 'push' + s.project, ini: n[0], title: `Review ${count(s.unpushed!, 'commit')}`, line: `${n} · not on GitHub yet${s.dirty ? ` · ${count(s.dirty, 'file')} not committed` : ''}`, say: `${n} has ${words(s.unpushed!)} commit${s.unpushed === 1 ? '' : 's'} not on GitHub`, action: 'Open', run: () => openProject(s.project), unsaved: true });
+            else if (s.dirty > 0) rows.push({ key: 'dirty' + s.project, ini: n[0], title: `Review ${count(s.dirty, 'file')}`, line: `${n} · changed but not committed`, say: `${n} has ${words(s.dirty)} file${s.dirty === 1 ? '' : 's'} not committed`, action: 'Open', run: () => openProject(s.project), unsaved: true });
         }
         if (data.inbox.length) rows.push({ key: 'inbox', ini: data.inbox.length > 9 ? '9+' : String(data.inbox.length), title: data.inbox.length === 1 ? 'File a new folder' : `File ${data.inbox.length} new folders`, line: data.inbox.slice(0, 3).map(i => i.name).join(', ') + ' · waiting in the Inbox', say: data.inbox.length === 1 ? 'one new folder waits in the Inbox' : `${words(data.inbox.length)} new folders wait in the Inbox`, action: 'Inbox', run: openInbox });
         if (waiting > 0) rows.push({ key: 'memory', ini: waiting > 9 ? '9+' : String(waiting), title: `Review ${count(waiting, 'memory suggestion')}`, line: 'From Claude’s notes and handoff notes · nothing is kept without your yes', say: waiting === 1 ? 'one memory suggestion waits for your yes or no' : `${words(waiting)} memory suggestions wait for your yes or no`, action: 'Review', run: openMemory });
@@ -218,10 +218,10 @@ export function Home({ ask, openSpaces, newTask, workspaceName, workspace, data,
         return () => { alive = false; };
     }, [workspace, stamp, readDay]);
     const workReports = edition?.day === readDay ? edition.reports : null;
-    const [reader, setReader] = useState<{ day: string; reports: DayReport[] | null } | null>(null);
+    const [reader, setReader] = useState<{ day: string; reports: DayReport[] | null; failed?: boolean } | null>(null);
     const openReader = (day: string) => {
         setReader({ day, reports: null });
-        api(`/w/${workspace}/days/${day}`).then((r: DayReport[]) => setReader(x => x && x.day === day ? { day, reports: r } : x)).catch(() => setReader(x => x && x.day === day ? { day, reports: [] } : x));
+        api(`/w/${workspace}/days/${day}`).then((r: DayReport[]) => setReader(x => x && x.day === day ? { day, reports: r } : x)).catch(() => setReader(x => x && x.day === day ? { day, reports: [], failed: true } : x));
     };
     // Live now: a Claude or Codex session running in this workspace, or one that ended a moment ago.
     const live = useMemo(() => liveSession(events, now.getTime()), [events, now]);
@@ -283,7 +283,7 @@ export function Home({ ask, openSpaces, newTask, workspaceName, workspace, data,
     const oldest = old.map(t => t.updated || t.created).sort()[0];
     const dayMonth = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
     const sayNeed = (k: string) => {
-        if (k.startsWith('push') && pushes[0]) { const u = pushes[0].unpushed!; return `${Words(u)} commit${u === 1 ? '' : 's'} live${u === 1 ? 's' : ''} only on this Mac.`; }
+        if (k.startsWith('push') && pushes[0]) return `Review local changes in ${name(pushes[0].project)}.`;
         if (k.startsWith('dirty') && dirties[0]) return `${name(dirties[0].project)} isn’t saved yet.`;
         if (k.startsWith('ask')) return `${clean(asks[0]?.subject || 'An automation').replace(/[.!?]+$/, '')} is waiting for you.`;
         if (k === 'morning') return 'GitHub has new work to decide on.';
@@ -306,9 +306,9 @@ export function Home({ ask, openSpaces, newTask, workspaceName, workspace, data,
     if (!first) {
         if (part === 'morning' && yDay?.reports) chips.push({ key: 'y', Icon: ICONS.book, label: 'Yesterday’s report', run: () => openReader(yKey) });
         if (part !== 'morning' && tDay?.reports) chips.push({ key: 't', Icon: ICONS.book, label: part === 'evening' ? 'Read the day' : 'What changed today', run: () => openReader(wdKey) });
-        if (part === 'evening' && (dirties[0] || pushes[0])) chips.push({ key: 's', Icon: ICONS.git, label: 'Commit and push', run: () => openProject((dirties[0] || pushes[0]).project) });
+        if (part === 'evening' && (dirties[0] || pushes[0])) chips.push({ key: 's', Icon: ICONS.git, label: 'Review local changes', run: () => openProject((dirties[0] || pushes[0]).project) });
         if (part === 'evening') chips.push({ key: 'p', Icon: ICONS.cal, label: 'Pick tomorrow', run: () => goTo('ha-close') });
-        if (part !== 'evening' && pushes[0]) chips.push({ key: 'push', Icon: ICONS.git, label: `Push ${short(name(pushes[0].project), 18)}`, run: () => openProject(pushes[0].project) });
+        if (part !== 'evening' && pushes[0]) chips.push({ key: 'push', Icon: ICONS.git, label: `Review ${short(name(pushes[0].project), 18)}`, run: () => openProject(pushes[0].project) });
         if (data.inbox.length) chips.push({ key: 'in', Icon: ICONS.inbox, label: 'File the folder', run: openInbox });
         if (pendingFolders) chips.push({ key: 'mp', Icon: ICONS.pull, label: 'Morning Pull', run: openMorning });
         if (late.length) chips.push({ key: 'late', Icon: ICONS.list, label: 'Overdue', run: () => ask('Overdue tasks') });
@@ -321,8 +321,8 @@ export function Home({ ask, openSpaces, newTask, workspaceName, workspace, data,
     const add = (c: Card) => { if (!cards.some(x => x.key === c.key)) cards.push(c); };
     const needCard = (r: typeof needs[number], hot: boolean): Card => {
         const project = r.key.replace(/^(push|dirty)/, '');
-        if (r.key.startsWith('push')) { const s = data.drawer.find(x => x.project === project)!; return { key: r.key, Icon: ICONS.git, title: `Push ${count(s.unpushed!, 'commit')}`, line: name(project), run: r.run, hot, tag: hot ? 'First' : undefined }; }
-        if (r.key.startsWith('dirty')) return { key: r.key, Icon: ICONS.git, title: `Commit ${name(project)}`, line: `${count(data.drawer.find(x => x.project === project)!.dirty, 'file')} changed`, run: r.run, hot, tag: hot ? 'First' : undefined };
+        if (r.key.startsWith('push')) { const s = data.drawer.find(x => x.project === project)!; return { key: r.key, Icon: ICONS.git, title: `Review ${count(s.unpushed!, 'commit')}`, line: name(project), run: r.run, hot, tag: hot ? 'First' : undefined }; }
+        if (r.key.startsWith('dirty')) return { key: r.key, Icon: ICONS.git, title: `Review ${name(project)}`, line: `${count(data.drawer.find(x => x.project === project)!.dirty, 'file')} changed`, run: r.run, hot, tag: hot ? 'First' : undefined };
         if (r.key === 'inbox') return { key: r.key, Icon: ICONS.inbox, title: data.inbox.length === 1 ? 'New folder' : 'New folders', line: 'Waiting in the Inbox', run: r.run, hot };
         if (r.key === 'morning') return { key: r.key, Icon: ICONS.pull, title: 'Morning Pull', line: 'New work on GitHub', run: r.run, hot };
         if (r.key === 'late') return { key: r.key, Icon: ICONS.list, title: late.length === 1 ? 'Overdue' : `${late.length} overdue`, line: short(clean(late[0].title), 30), run: r.run, hot };
@@ -334,7 +334,7 @@ export function Home({ ask, openSpaces, newTask, workspaceName, workspace, data,
         if (part === 'day' && liveNow) add({ key: 'live', Icon: ICONS.spark, title: yourTurn ? 'Your turn' : `${who} is working`, line: yourTurn ? `${who} replied in ${short(where, 16)}` : short(where, 26), run: () => liveNow.project && openProject(liveNow.project), hot: true, tag: 'Now' });
         // In the evening the sentence is about saving, so the blue card is the commit it names.
         const lead = part === 'evening' && dirties[0] ? needs.find(r => r.key === 'dirty' + dirties[0].project || r.key === 'push' + dirties[0].project) : top;
-        if (lead && part === 'evening' && dirties[0]) add({ key: lead.key, Icon: ICONS.git, title: `Commit ${name(dirties[0].project)}`, line: `${count(dirties[0].dirty, 'file')} changed`, run: lead.run, hot: !cards.length, tag: !cards.length ? 'First' : undefined });
+        if (lead && part === 'evening' && dirties[0]) add({ key: lead.key, Icon: ICONS.git, title: `Review ${name(dirties[0].project)}`, line: `${count(dirties[0].dirty, 'file')} changed`, run: lead.run, hot: !cards.length, tag: !cards.length ? 'First' : undefined });
         else if (lead) add(needCard(lead, !cards.length));
         if (part !== 'evening' && todays && pickTask?.status !== 'Done') add({ key: 'start', Icon: ICONS.done, title: 'Start with', line: short(todays.text, 30), run: () => goTo('ha-start') });
         if (part === 'evening') add({ key: 'close', Icon: ICONS.cal, title: 'Tomorrow', line: tonight ? short(tonight.text, 30) : 'Pick the first thing', run: () => goTo('ha-close') });
@@ -384,7 +384,8 @@ export function Home({ ask, openSpaces, newTask, workspaceName, workspace, data,
             {!first && <DayShelf workspace={workspace} days={days} now={now} open={day => openReplay(day)} openAll={() => openReplay()} />}
         </div>
         <AskBar add={newTask} ask={() => ask()} talk={() => ask('', true)} />
-        {reader && <Reader workspace={workspace} day={reader.day} reports={reader.reports} name={name} onClose={() => setReader(null)} openVoices={openVoices} />}
+        {reader?.failed && <div role="alert" className="card">Couldn’t load the report. <button className="button" onClick={() => openReader(reader.day)}>Retry</button> <button className="button" onClick={() => setReader(null)}>Dismiss</button></div>}
+        {reader && !reader.failed && <Reader workspace={workspace} day={reader.day} reports={reader.reports} name={name} onClose={() => setReader(null)} openVoices={openVoices} />}
     </div>;
 }
 
