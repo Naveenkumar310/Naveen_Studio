@@ -1,6 +1,15 @@
 # Handoff — Naveen Studio
 
-Last session: 18 Dec 2026. Branch `studio-os`; `main` = `studio-os` = 2ea850a on GitHub (run `git status -sb` to see whether this Mac is ahead). **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
+Last session: 21 Dec 2026. Branch `studio-os`; `main` = `studio-os` = 7961622 on GitHub (run `git status -sb` to see whether this Mac is ahead). **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
+
+## Status (21 Dec 2026) — ChatGPT's changes reviewed; good parts kept
+
+- **On GitHub (`main` = `studio-os` = 7961622), live on this Mac.** ChatGPT had changed the app without a commit. Kept: iPhone microphone fixes, phone CSS for Tasks/filters/KAIRO sheet (`app/responsive.css`), the KAIRO sheet (workspace picker, quick questions, project questions), "Review" instead of Push/Commit, five scheduled local reviews (`server/briefing.js`, kept by the owner). Undone: phone dock, its project page, Home and Projects changes, Spaces reshuffle, outlines. Fixed: a report = written words or any commit (`report_snapshots`); the Inbox lists every folder; only KAIRO's shortcut names get the local review.
+- **Owner can check:** open a project with an evening report written after an earlier one the same day: both show under Reports (if only one shows, the server was not restarted). Ask KAIRO "What changed in the login flow?": you get a normal answer, not a list of commits (if you get "Open task ·" lines, the old route is live). On the iPhone, tap Talk to KAIRO: "Listening… Speak now" appears (if it stays on "Starting microphone…", allow the microphone). Phones show the ask bar at the bottom, no five-button dock.
+- **Checks:** 183/183 unit tests; screens not looked at (no Chrome); Cloudflare Workers build for main 7961622 not checked. The end-of-day report was not filed: `bin/studio-report.mjs` takes a screenshot with Chrome, which the guard blocks.
+- **Pending (for the owner to pick; do not start unasked):** look at Home, a project page and KAIRO on the phone; Cloudflare build result; `local_briefs` is created outside the migrations (move into a migration?); the report script needs a no-screenshot mode to work without Chrome; the next pages on the structure (Tasks, Morning Pull, Settings); the unexplained Memory browser test.
+
+Next session: PRESENT the pending items to the owner and WAIT for their command.
 
 ## Status (18 Dec 2026) — Home, Projects and a project's page on one structure; Morning Pull in sentences
 
