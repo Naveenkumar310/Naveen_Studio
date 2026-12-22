@@ -12,6 +12,7 @@ import { projectManagement } from './projects.js';
 import { drawerManagement } from './drawer.js';
 import { autoUpdater, validTime, runReporter, dayKey } from './auto-update.js';
 import { skillsManagement } from './skills.js';
+import { globalSkills } from './globalskills.js';
 import { pinLock } from './lock.js';
 import { morningPull, morningJob, readSettings as morningSettings, readJSON, writeJSON, morningPaths } from './morning-pull.js';
 import { memoryNotes } from './memory.js';
@@ -56,11 +57,15 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const store = createStore(path.join(root, 'system'), path.join(root, 'workspaces'));
     const { db } = store;
     const pm = projectManagement(store);
-    const drawer = drawerManagement(store, pm, { inboxDir: path.join(root, 'system/inbox') });
+    // Global skills (server/globalskills.js) follow folders as they are linked to projects and unlinked.
+    let globals = null;
+    const drawer = drawerManagement(store, pm, { inboxDir: path.join(root, 'system/inbox'),
+        onLinked: () => { try { globals?.sync(); } catch (e) { console.error('Global skills:', e.message); } },
+        onUnlinked: folder => { try { globals?.folderRemoved(folder); } catch (e) { console.error('Global skills:', e.message); } } });
     // Claude folders whose skills and memory are read: the default one plus every profile the owner connected.
     let sources = null;
     const claudeDirs = () => sources ? sources.claudeDirs(claudeDir) : [claudeDir];
-    const skills = skillsManagement(store, { claudeDirs, home });
+    const skills = skillsManagement(store, { claudeDirs, home, globalDir: path.join(root, 'system/skills/library') });
     const flows = flowchartFiles({ db });
     const all = everywhere({ db, drawer });
     // Numbered schema steps (server/migrate.js); a checked copy is taken first when the database holds data.
@@ -75,6 +80,9 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const quit = exit || (() => { stop(); process.exit(0); });
     // Phase 3: every action outside Naveen Studio's own data is written down; things waiting for the owner go to Needs you.
     const audit = auditLog(db);
+    globals = globalSkills({ db, root, audit });
+    // Skills added to or removed from the library by hand reach the folders at the next start (only once switched on).
+    if (watch) setImmediate(() => { try { globals.sync(); } catch (e) { console.error('Global skills:', e.message); } });
     const asks = approvals(db);
     const engine = jobEngine({ db, audit, asks, settingsFile: path.join(root, 'system/configurations/automations.json') });
     // The engine runs the morning check only in the background copy (Start at login); otherwise the separate timer does.
@@ -575,6 +583,12 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     app.post('/api/w/:w/projects/:id/documents/:document', (req, res) => { pm.linkDocument(req.params.w, req.params.id, req.params.document, req.body.linked === true); res.json({ ok: true }); });
     // Read live, read-only: skill folders of this workspace's linked folders, plus the user's ~/.claude.
     app.get('/api/w/:w/skills', (req, res) => res.json(skills.list(req.params.w)));
+    // Global skills: Studio's library linked into every linked folder (server/globalskills.js). Changes folders: Mac only.
+    app.get('/api/skills/global', (req, res) => res.json(globals.status()));
+    app.post('/api/skills/global/sync', localOnly, (req, res) => { const o = globals.sync({ enable: true }); audit('you', 'linked global skills', `${o.skills.length} skills`, `${o.folders.linked} of ${o.folders.total} folders`); res.json(o); });
+    app.post('/api/skills/global/unlink', localOnly, (req, res) => res.json(globals.unlinkAll()));
+    app.post('/api/w/:w/skills/:id/global', localOnly, (req, res) => { const f = skills.folderOf(req.params.w, req.params.id); if (f.scope === 'global') return res.status(409).json({ error: 'That skill is already global' }); res.json(globals.add(f.real, f.name)); });
+    app.post('/api/skills/global/:name/remove', localOnly, (req, res) => res.json(globals.remove(req.params.name)));
     app.get('/api/w/:w/skills/:id/file', (req, res) => res.json(skills.file(req.params.w, req.params.id, String(req.query.path || ''))));
     app.get('/api/w/:w/repo-docs/:id', (req, res) => res.json(drawer.repoDoc(req.params.w, req.params.id)));
     app.post('/api/w/:w/repos/:id/unlink', (req, res) => { drawer.unlink(req.params.w, req.params.id); res.json({ ok: true }); });

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { SkillProposals } from './Proposals';
-import { ArrowLeft, ChevronDown, ChevronRight, Copy, File, FileCode, FileImage, FileText, Folder, FolderOpen, Library, RefreshCw, Search } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, Copy, File, FileCode, FileImage, FileText, Folder, FolderOpen, Globe, Library, RefreshCw, Search } from 'lucide-react';
 import SafeMarkdown from './SafeMarkdown';
 import { api, message, ago } from './model';
 import { SkillIcon, FolderArt, skillArt, kinds } from './skillArt';
 
 export type Skill = {
-    id: string; name: string; description: string; scope: 'project' | 'personal' | 'claude.ai' | 'plugin'; group: string; where: string;
+    id: string; name: string; description: string; scope: 'global' | 'project' | 'personal' | 'claude.ai' | 'plugin'; group: string; where: string;
     project: string; folder: string; path: string; rel: string; target: string; agent: 'claude' | 'agents';
     hash: string; files: number; tree: { path: string; size: number }[]; updated: string; copies: number; size: number;
 };
@@ -15,7 +15,14 @@ type SkillsData = { skills: Skill[]; folders: { linked: number; withSkills: numb
 type Group = { key: string; name: string; description: string; items: Skill[]; versions: string[] };
 type Node = { id: string; label: string; groups: Group[]; children: Node[]; hint?: string };
 
-const scopeOrder = ['project', 'personal', 'claude.ai', 'plugin'];
+const scopeOrder = ['global', 'project', 'personal', 'claude.ai', 'plugin'];
+/** Studio's own skill library, linked into every linked folder (server/globalskills.js). */
+type GlobalData = {
+    enabled: boolean; last: string | null; skills: { name: string }[];
+    folders: { total: number; linked: number; missing: number };
+    own: { folder: string; project: string; skills: string[] }[]; notLinked: { folder: string; project: string; skills: string[] }[];
+};
+const folderWord = (n: number) => `${n} ${n === 1 ? 'folder' : 'folders'}`;
 const FRONT = /^﻿?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 const TEXT = /\.(md|markdown|mdx|txt|json|jsonc|ya?ml|toml|ini|cfg|csv|tsv|xml|svg|html?|css|scss|js|mjs|cjs|jsx|ts|tsx|py|rb|go|rs|swift|kt|java|sh|bash|zsh|sql|lua|php)$|(^|\/)(LICENSE|NOTICE|README|Makefile|Dockerfile)$/i;
 const fileCount = (n: number) => `${n >= 500 ? '500+' : n} ${n === 1 ? 'file' : 'files'}`;
@@ -41,6 +48,7 @@ function buildTree(groups: Group[], mode: 'Sources' | 'Kinds'): Node {
     const projects = [...new Set(groups.flatMap(g => g.items.filter(s => s.scope === 'project').map(s => s.where)))].sort();
     const plugins = [...new Set(groups.flatMap(g => g.items.filter(s => s.scope === 'plugin').map(s => s.group)))].sort();
     return node('all', 'All skills', () => true, [
+        node('global', 'Global', s => s.scope === 'global', [], 'In Naveen Studio’s library, linked into every project folder'),
         node('projects', 'Projects', s => s.scope === 'project', projects.map(p => node('p:' + p, p, s => s.scope === 'project' && s.where === p, [], 'In this project’s folder')), 'In this workspace’s linked folders'),
         node('mac', 'On this Mac', s => s.scope !== 'project', [
             node('personal', 'Personal', s => s.scope === 'personal', [], 'Your own skills in ~/.claude/skills'),
@@ -88,12 +96,13 @@ export function SkillsPage({ workspace, workspaceName, openProject, notify }: {
     const node = path[path.length - 1];
     const current = open ? groups.find(g => g.key === open) : undefined;
     const pick = (id: string) => { setSelected(id); setQuery(''); };
-    if (current) return <SkillPage key={current.key} workspace={workspace} group={current} crumb={node.id === 'all' ? 'Skills' : node.label} back={() => setOpen(null)} openProject={openProject} notify={notify} />;
+    if (current) return <SkillPage key={current.key} workspace={workspace} group={current} crumb={node.id === 'all' ? 'Skills' : node.label} back={() => setOpen(null)} openProject={openProject} notify={notify} changed={load} />;
 
     const q = query.trim().toLowerCase();
     const shown = node.groups.filter(g => !q || `${g.name} ${g.description} ${g.items.map(s => s.where).join(' ')}`.toLowerCase().includes(q));
     const folders = q ? [] : folderCards(node, mode);
     const inProjects = data?.skills.filter(s => s.scope === 'project').length || 0;
+    const global = data?.skills.filter(s => s.scope === 'global').length || 0;
     const quick = folderCards(tree, mode); // every folder one click away, once inside one
     return <>
         <section className="kb-head">
@@ -105,6 +114,7 @@ export function SkillsPage({ workspace, workspaceName, openProject, notify }: {
             </div>
         </section>
         <SkillProposals workspace={workspace} notify={notify} />
+        {(node.id === 'all' || node.id === 'global') && !q && <GlobalSkills notify={notify} changed={load} />}
         {path.length > 1 && <nav className="path-bar" aria-label="Skill folders">{path.map((n, i) => <span key={n.id} className="path-step">
             {i > 0 && <ChevronRight size={16} className="path-sep" />}
             <button className={i === path.length - 1 ? 'current' : ''} aria-current={i === path.length - 1 ? 'location' : undefined} onClick={() => pick(n.id)}>
@@ -121,7 +131,7 @@ export function SkillsPage({ workspace, workspaceName, openProject, notify }: {
         {!data && !error && <p className="muted">Reading skill folders…</p>}
         {data && <div className="kb-stage" key={`${mode}|${node.id}|${q ? 'q' : ''}`}>
             <p className="skills-note muted">
-                {node.id === 'all' ? <>{data.skills.length} {data.skills.length === 1 ? 'skill' : 'skills'}: {inProjects} in your projects, {data.skills.length - inProjects} installed on this Mac. Checked {ago(data.checked)}; nothing is changed.</> : <>{node.hint || `${node.label} skills`} · read {ago(data.checked)}</>}
+                {node.id === 'all' ? <>{data.skills.length} {data.skills.length === 1 ? 'skill' : 'skills'}: {global} global, {inProjects} in your projects, {data.skills.length - inProjects - global} installed on this Mac. Checked {ago(data.checked)}; nothing is changed.</> : <>{node.hint || `${node.label} skills`} · read {ago(data.checked)}</>}
                 {data.folders.missing > 0 && <span className="warn"> {data.folders.missing} linked {data.folders.missing === 1 ? 'folder was' : 'folders were'} not found on this Mac.</span>}
             </p>
             {folders.length > 0 && <>
@@ -145,6 +155,40 @@ export function SkillsPage({ workspace, workspaceName, openProject, notify }: {
             })}</div> : <div className="empty-state"><h2>{q ? 'No skill matches' : 'No skills here'}</h2><p>{q ? `Nothing in ${node.label} matches “${query.trim()}”.` : 'Skills are folders with a SKILL.md in a project’s .claude/skills or .agents/skills, or in ~/.claude/skills.'}</p></div>}
         </div>}
     </>;
+}
+
+/** The global library: how far its links reach, and the two switches. Changes folders on the Mac only. */
+function GlobalSkills({ notify, changed }: { notify: (s: string) => void; changed: () => void }) {
+    const [g, setG] = useState<GlobalData | null>(null);
+    const [working, setWorking] = useState(false);
+    const load = () => { api('/skills/global').then(setG).catch(() => { }); };
+    useEffect(load, []);
+    if (!g) return null;
+    const act = (url: string, done: (o: GlobalData & { removed?: number }) => string) => {
+        setWorking(true);
+        api(url, {}).then(o => { setG(o); notify(done(o)); changed(); }, e => notify(message(e))).finally(() => setWorking(false));
+    };
+    const link = () => act('/skills/global/sync', o => `Linked ${count(o.skills.length)} into ${o.folders.linked} of ${folderWord(o.folders.total)}.`);
+    const unlink = () => {
+        if (!window.confirm('Unlink the global skills from every project folder? The library stays in Naveen Studio; you can link it again.')) return;
+        act('/skills/global/unlink', o => `Removed ${o.removed || 0} links. Global skills are off.`);
+    };
+    const n = g.skills.length, present = g.folders.total - g.folders.missing;
+    return <section className="proposals" aria-label="Global skills">
+        <div className="section-head"><h2>Global skills</h2><small>{count(n)} in Naveen Studio’s library · nothing goes into your Claude profiles</small></div>
+        <article className="card proposal"><div className="proposal-body">
+            {g.enabled
+                ? <p>{n ? <>Linked into <b>{g.folders.linked} of {folderWord(present)}</b>, so Claude (every profile) and Codex find them in each project.</> : 'The library is empty. Open a skill and press Make global.'}
+                    {g.folders.missing > 0 && <> {folderWord(g.folders.missing)} not found on this Mac.</>}</p>
+                : <p>{count(n)} ready. Link them into all {folderWord(present)} linked to your projects, so Claude (every profile) and Codex find them everywhere. Each project gets a link, not a copy, hidden from git on this Mac only.</p>}
+            {g.enabled && g.own.length > 0 && <p className="muted fine">Kept as they are (the folder has its own skill with that name): {g.own.map(o => `${o.skills.join(', ')} in ${o.project || o.folder}`).join('; ')}.</p>}
+            {g.enabled && g.notLinked.length > 0 && <p className="muted fine">Not linked yet: {g.notLinked.map(o => o.project || o.folder).join(', ')}. Press Link again.</p>}
+            <div className="button-row proposal-actions">
+                <button className="button dark" disabled={working} onClick={link}><Globe size={16} /> {g.enabled ? 'Link again' : 'Link to all projects'}</button>
+                {g.enabled && <button className="button ghost" disabled={working} onClick={unlink}>Unlink everywhere</button>}
+            </div>
+        </div></article>
+    </section>;
 }
 
 type FileNode = { name: string; path: string; dir: boolean; size: number; files: number; children: FileNode[] };
@@ -179,9 +223,17 @@ function anatomy(files: { path: string }[], total: number) {
     return Object.entries(parts).filter(([, n]) => n > 0);
 }
 
-function SkillPage({ workspace, group, crumb, back, openProject, notify }: {
-    workspace: string; group: Group; crumb: string; back: () => void; openProject: (id: string) => void; notify: (s: string) => void;
+function SkillPage({ workspace, group, crumb, back, openProject, notify, changed }: {
+    workspace: string; group: Group; crumb: string; back: () => void; openProject: (id: string) => void; notify: (s: string) => void; changed: () => void;
 }) {
+    const [working, setWorking] = useState(false);
+    const globalCopy = group.items.find(s => s.scope === 'global');
+    const act = (run: () => Promise<unknown>, done: string) => { setWorking(true); run().then(() => { notify(done); changed(); }, e => notify(message(e))).finally(() => setWorking(false)); };
+    const makeGlobal = () => act(() => api(`/w/${workspace}/skills/${item.id}/global`, {}), `${group.name} is global now: linked into every project folder.`);
+    const removeGlobal = () => {
+        if (!globalCopy || !window.confirm(`Take ${group.name} out of the global library? Its links leave every project folder. The library copy is moved aside, not deleted.`)) return;
+        act(() => api(`/skills/global/${encodeURIComponent(globalCopy.rel)}/remove`, {}), `${group.name} is no longer global.`);
+    };
     const [pick, setPick] = useState(() => (group.items.find(s => s.hash === group.versions[0]) || group.items[0]).id);
     const item = group.items.find(s => s.id === pick) || group.items[0];
     const [file, setFile] = useState('SKILL.md');
@@ -216,6 +268,11 @@ function SkillPage({ workspace, group, crumb, back, openProject, notify }: {
                 <h1>{group.name}</h1>
                 <p>{item.description || 'No description in its SKILL.md.'}</p>
                 <div className="chips"><span className="chip kind-chip">{art.kind}</span>{places.map(w => <span className="chip" key={w}>{w}</span>)}{group.versions.length > 1 && <span className="chip warn-chip">{group.versions.length} versions</span>}</div>
+                <div className="button-row">
+                    {globalCopy
+                        ? <button className="button ghost" disabled={working} onClick={removeGlobal}>Remove from global</button>
+                        : <button className="button dark" disabled={working} onClick={makeGlobal} title={`Copies the selected copy (${item.where}) into Naveen Studio’s library and links it into every project folder`}><Globe size={16} /> Make global</button>}
+                </div>
             </div>
         </section>
         {group.versions.length > 1 && <p className="warn skill-warning">These copies are not the same: there are {group.versions.length} different versions. Version 1 is the most recently changed.</p>}

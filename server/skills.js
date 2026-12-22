@@ -176,7 +176,7 @@ const id = (...parts) => hash(parts.join('\0')).slice(0, 16);
 
 const fail = (message, status) => Object.assign(Error(message), { status });
 
-export function skillsManagement(store, { claudeDir, claudeDirs = () => [claudeDir], home = os.homedir() }) {
+export function skillsManagement(store, { claudeDir, claudeDirs = () => [claudeDir], home = os.homedir(), globalDir = '' }) {
     const { db, workspace } = store;
     /** Every skill for one workspace: its linked folders' skills plus the user's own (shown in every workspace). */
     function scan(w) {
@@ -193,6 +193,17 @@ export function skillsManagement(store, { claudeDir, claudeDirs = () => [claudeD
             if (found.length) withSkills++;
             const where = perProject.get(l.project) > 1 ? `${l.projectName} · ${l.name}` : l.projectName;
             for (const s of found) skills.push({ ...s, id: id('project', l.id, s.rel), scope: 'project', group: '', where, project: l.project, folder: l.name, path: shown(path.join(l.path, s.rel)), copies: 1 });
+        }
+        // Studio's own library (server/globalskills.js), listed once: its links in the linked folders point outside them,
+        // so projectSkills() never lists them again per folder.
+        if (globalDir) {
+            let lib = '';
+            try { lib = fs.realpathSync(globalDir); } catch { }
+            if (lib) for (const e of entries(lib)) {
+                if (!e.isDirectory() || e.name.startsWith('.')) continue;
+                const s = readSkill(lib, e.name);
+                if (s) skills.push({ ...s, rel: e.name, id: id('global', e.name), scope: 'global', group: '', where: 'Global', project: '', folder: '', target: '', agent: 'claude', path: shown(path.join(lib, e.name)), copies: 1 });
+            }
         }
         const labels = { personal: 'Personal', 'claude.ai': 'Claude.ai', plugin: 'Plugin' };
         // The default Claude folder first (its skill ids stay as before), then every connected profile.
@@ -225,5 +236,11 @@ export function skillsManagement(store, { claudeDir, claudeDirs = () => [claudeD
         // Read from the file that was checked, never from whatever the path points at a moment later.
         return { path: rel, size: stat.size, updated: stat.mtime.toISOString(), content: readChecked(real, stat, SKILL_LIMIT).text };
     }
-    return { list, file };
+    /** The real folder of one skill this workspace can see (to copy it into the global library). */
+    function folderOf(w, skillId) {
+        const skill = scan(w).skills.find(s => s.id === skillId);
+        if (!skill) throw fail('Skill not found in this workspace', 404);
+        return { real: skill.real, name: skill.folder, scope: skill.scope };
+    }
+    return { list, file, folderOf };
 }

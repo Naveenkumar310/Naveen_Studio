@@ -107,7 +107,7 @@ export function headline(summary, max = 52) {
     return first;
 }
 
-export function drawerManagement(store, pm, { inboxDir }) {
+export function drawerManagement(store, pm, { inboxDir, onLinked = () => { }, onUnlinked = () => { } }) {
     const { db, workspace, directory, log } = store;
     fs.mkdirSync(inboxDir, { recursive: true });
     db.exec(`
@@ -239,6 +239,7 @@ export function drawerManagement(store, pm, { inboxDir }) {
         const snapshot = attach(w, target.id, report, screenshot);
         dismiss(id);
         log(w, `Linked folder ${item.name} to ${target.name}`);
+        onLinked(item.repo);
         return { project: target.id, snapshot: snapshot.id };
     }
 
@@ -253,6 +254,7 @@ export function drawerManagement(store, pm, { inboxDir }) {
         if (!row) throw Object.assign(Error('Linked folder not found'), { status: 404 });
         db.prepare('DELETE FROM repo_links WHERE id=?').run(id);
         log(w, `Unlinked folder ${row.name}`);
+        onUnlinked(row.path);
     }
 
     /** One row per project with its latest report, latest screenshot and live link. */
