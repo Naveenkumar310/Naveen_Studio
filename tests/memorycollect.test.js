@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { collectMemory, memoryRoots, projectLabel } from '../server/memorycollect.js';
-import { memoryNotes } from '../server/memory.js';
+import { memoryNotes, decodeMoved } from '../server/memory.js';
 
 function tmp(t, prefix) {
     const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
@@ -78,4 +78,19 @@ test('the Memory page shows other profiles too, but only connected ones feed mem
     assert.ok(m.allNotes().every(n => !n.key.split('/')[0].includes('.')), 'suggestions read only the connected profile');
     assert.ok(m.allNotes().some(n => n.file === 'a.md'));
     assert.ok(m.list().folders.some(f => f.id === slug(diet)), 'the connected profile keeps its plain ids');
+});
+
+test('a folder that moved with its parent is still found: no "moved or deleted" copies, the same project name', t => {
+    const home = tmp(t, 'studio-memmove-');
+    const slug = p => p.replace(/[^A-Za-z0-9]/g, '-');
+    const oldDiet = path.join(home, 'Projects/Work/Diet'), newDiet = path.join(home, 'Studio/Projects/Work/Diet');
+    fs.mkdirSync(newDiet, { recursive: true });
+    note(path.join(home, '.claude/projects', slug(oldDiet), 'memory'), 'a.md', 'fact A\n');
+    const moves = [{ from: path.join(home, 'Projects'), to: path.join(home, 'Studio/Projects') }];
+    assert.equal(decodeMoved(slug(oldDiet), moves), newDiet);
+    assert.equal(decodeMoved(slug(oldDiet), []), null);
+    collectMemory({ home, studioHome: path.join(home, 'Studio'), decode: n => decodeMoved(n, moves) }).run();
+    assert.deepEqual(fs.readdirSync(path.join(home, 'Studio/memory')).sort(), ['README.md', 'Work - Diet']);
+    const m = memoryNotes({ claudeDirs: () => [path.join(home, '.claude')], home, moves });
+    assert.equal(m.allNotes()[0].realPath, newDiet);
 });

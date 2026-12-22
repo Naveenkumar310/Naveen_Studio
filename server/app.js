@@ -16,7 +16,7 @@ import { globalSkills } from './globalskills.js';
 import { collectMemory, memoryRoots } from './memorycollect.js';
 import { pinLock } from './lock.js';
 import { morningPull, morningJob, readSettings as morningSettings, readJSON, writeJSON, morningPaths } from './morning-pull.js';
-import { memoryNotes } from './memory.js';
+import { memoryNotes, decodeMoved } from './memory.js';
 import { flowcharts as flowchartFiles } from './flowcharts.js';
 import { everywhere } from './everywhere.js';
 import { migrate } from './migrate.js';
@@ -68,8 +68,14 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const claudeDirs = () => sources ? sources.claudeDirs(claudeDir) : [claudeDir];
     // Studio's own home folder (owner, 22 Dec 2026), e.g. ~/Studio: the skill library and a copy of every profile's memory
     // live there. Set in system/configurations/studio-home.json ({"home": "<absolute path>/Studio"}); without it, as before.
-    let studioHome = '';
-    try { const h = JSON.parse(fs.readFileSync(path.join(root, 'system/configurations/studio-home.json'), 'utf8')).home; if (typeof h === 'string' && path.isAbsolute(h)) studioHome = h; } catch { }
+    // "moved": [{ "from", "to" }] says a parent folder moved (22 Dec 2026: ~/Projects into the Studio home), so Claude's
+    // memory folders, still named after the old place, are matched to the folders at their new place.
+    let studioHome = '', moves = [];
+    try {
+        const c = JSON.parse(fs.readFileSync(path.join(root, 'system/configurations/studio-home.json'), 'utf8'));
+        if (typeof c.home === 'string' && path.isAbsolute(c.home)) studioHome = c.home;
+        if (Array.isArray(c.moved)) moves = c.moved.filter(m => path.isAbsolute(String(m?.from || '')) && path.isAbsolute(String(m?.to || '')));
+    } catch { }
     const skillLibrary = studioHome ? path.join(studioHome, 'skills') : path.join(root, 'system/skills/library');
     const skills = skillsManagement(store, { claudeDirs, home, globalDir: skillLibrary });
     const flows = flowchartFiles({ db });
@@ -90,7 +96,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     // Skills added to or removed from the library by hand reach the folders at the next start (only once switched on).
     if (watch) setImmediate(() => { try { globals.sync(); } catch (e) { console.error('Global skills:', e.message); } });
     // Every profile's memory, copied into <Studio home>/memory at start and every hour (server/memorycollect.js). Copy only.
-    const memoryCopy = studioHome ? collectMemory({ home, studioHome }) : null;
+    const memoryCopy = studioHome ? collectMemory({ home, studioHome, decode: name => decodeMoved(name, moves) }) : null;
     if (watch && memoryCopy) {
         const copy = () => { try { memoryCopy.run(); } catch (e) { console.error('Memory copy:', e.message); } };
         setTimeout(copy, 5000).unref?.();
@@ -307,7 +313,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const saveConfig = () => fs.writeFileSync(configPath, JSON.stringify({ paused: sync.paused, interval: sync.interval, autoUpdate: autoSettings }));
     const auto = autoUpdater({ db, root, port, settings: autoSettings, save: saveConfig });
     const morning = morningPull({ root, db, codeRoot, engine: byEngine, onEvent: e => { events.record({ source: 'morning', actor: 'you', ...e }); if (e.kind !== 'morning.skip') audit('you', e.kind === 'morning.merge' ? 'merged from GitHub' : 'pulled from GitHub', e.folder, e.subject); }, ...(morningAgent ? { agent: morningAgent } : {}), ...(morningActions ? { actions: morningActions } : {}) });
-    const memory = memoryNotes({ claudeDirs, home, moreDirs: () => memoryRoots(home).map(r => path.dirname(r.dir)) });
+    const memory = memoryNotes({ claudeDirs, home, moreDirs: () => memoryRoots(home).map(r => path.dirname(r.dir)), moves });
 
     function importOutbox() {
         for (const file of fs.readdirSync(outbox, { withFileTypes: true })) {

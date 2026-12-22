@@ -29,10 +29,10 @@ export function memoryRoots(home = os.homedir()) {
 }
 
 /** A readable folder name for one project: its path under ~/Projects (or ~), parts joined by " - ". */
-export function projectLabel(folderName, home = os.homedir(), decode = decodeProjectDir) {
+export function projectLabel(folderName, home = os.homedir(), decode = decodeProjectDir, bases = []) {
     const real = decode(folderName);
     if (real) {
-        const base = [path.join(home, 'Projects'), home].find(b => real === b || real.startsWith(b + path.sep));
+        const base = [...bases, path.join(home, 'Projects'), home].find(b => real === b || real.startsWith(b + path.sep));
         const rel = base ? path.relative(base, real) : real.replace(/^\/+/, '');
         if (real === home) return 'Home folder';
         return (rel || path.basename(real)).split(path.sep).join(' - ').replace(/[/:]/g, '-');
@@ -75,7 +75,7 @@ export function collectMemory({ home = os.homedir(), studioHome = path.join(home
                 if (!p.isDirectory() || !SAFE.test(p.name)) continue;
                 const src = path.join(root.dir, p.name, 'memory');
                 if (!isDir(src)) continue;
-                const label = projectLabel(p.name, home, decode);
+                const label = projectLabel(p.name, home, decode, [path.join(studioHome, 'Projects')]);
                 const counts = { files: 0, copied: 0, skipped: 0, latest: 0 };
                 copyTree(src, path.join(target, label, root.name), 0, counts);
                 if (!counts.files) continue;

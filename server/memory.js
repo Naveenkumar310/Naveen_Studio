@@ -28,13 +28,25 @@ export function decodeProjectDir(name, start = '/') {
     return rest ? null : dir;
 }
 
+/** Like decodeProjectDir, but a folder that moved with a whole parent folder (`moves`: [{ from, to }] absolute paths)
+ *  is found at its new place: Claude Code keeps the old name for its memory folder. */
+export function decodeMoved(name, moves = []) {
+    const found = decodeProjectDir(name);
+    if (found) return found;
+    for (const m of moves) {
+        const from = String(m?.from || '').replace(/[^A-Za-z0-9]/g, '-'), to = String(m?.to || '').replace(/[^A-Za-z0-9]/g, '-');
+        if (from.length > 1 && to.length > 1 && (name === from || name.startsWith(from + '-'))) { const moved = decodeProjectDir(to + name.slice(from.length)); if (moved) return moved; }
+    }
+    return null;
+}
+
 function frontMatter(text) {
     const m = text.match(/^﻿?---\r?\n([\s\S]*?)\r?\n---/);
     const get = key => m?.[1].match(new RegExp(`^\\s*${key}:\\s*(.+)$`, 'm'))?.[1].trim().replace(/^["']|["']$/g, '') || '';
     return { title: get('name'), description: get('description'), type: get('type'), body: m ? text.slice(m[0].length).trimStart() : text };
 }
 
-export function memoryNotes({ claudeDir = path.join(os.homedir(), '.claude'), claudeDirs = () => [claudeDir], home = os.homedir(), moreDirs = () => [] } = {}) {
+export function memoryNotes({ claudeDir = path.join(os.homedir(), '.claude'), claudeDirs = () => [claudeDir], home = os.homedir(), moreDirs = () => [], moves = [] } = {}) {
     // The default Claude folder keeps plain folder ids; a connected profile's folders get "<key>.<name>"
     // (Claude Code's folder names never contain a dot).
     // `moreDirs`: other profiles' folders (and the Claude Profiles app) whose memory is shown too, but never turned into
@@ -79,7 +91,7 @@ export function memoryNotes({ claudeDir = path.join(os.homedir(), '.claude'), cl
                 }
                 if (!files.length) continue;
                 files.sort((a, b) => (a.name === 'MEMORY.md' ? -1 : b.name === 'MEMORY.md' ? 1 : b.updated.localeCompare(a.updated)));
-                const real = decodeProjectDir(p.name);
+                const real = decodeMoved(p.name, moves);
                 folders.push({ id: profile.key ? `${profile.key}.${p.name}` : p.name, label: label(p.name, real) + (profile.key ? ` · ${profile.label}` : ''), exists: !!real, files, updated: files.reduce((m, f) => f.updated > m ? f.updated : m, '') });
             }
             return { folders: folders.sort((a, b) => b.updated.localeCompare(a.updated)) };
@@ -91,7 +103,7 @@ export function memoryNotes({ claudeDir = path.join(os.homedir(), '.claude'), cl
                 if (!p.isDirectory() || !SAFE_DIR.test(p.name)) continue;
                 const dir = path.join(profile.dir, 'projects', p.name, 'memory');
                 if (!isDir(dir) || fs.lstatSync(dir).isSymbolicLink()) continue;
-                const real = decodeProjectDir(p.name), folderId = profile.key ? `${profile.key}.${p.name}` : p.name;
+                const real = decodeMoved(p.name, moves), folderId = profile.key ? `${profile.key}.${p.name}` : p.name;
                 for (const f of entries(dir)) {
                     if (!f.isFile() || !SAFE_FILE.test(f.name)) continue;
                     const full = path.join(dir, f.name), st = fs.statSync(full);
