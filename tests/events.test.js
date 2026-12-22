@@ -148,7 +148,8 @@ test('the hook is quick', async t => {
 
 test('a connected profile adds its memory and skills; Codex gets one notify line that comes out cleanly', async t => {
     const { home, request } = await server(t);
-    assert.ok(!(await request('GET', '/api/memory')).body.folders.some(f => f.label.includes('.claude-work')));
+    // Since 22 Dec 2026 (owner: "take all profile memory") every profile's memory is shown, connected or not.
+    assert.ok((await request('GET', '/api/memory')).body.folders.some(f => f.label.includes('.claude-work')));
     const work = (await request('GET', '/api/sources')).body.sources.find(s => s.label === '~/.claude-work');
     await request('POST', `/api/sources/${work.id}/connect`);
     const folder = (await request('GET', '/api/memory')).body.folders.find(f => f.label.includes('~/.claude-work'));
@@ -161,7 +162,8 @@ test('a connected profile adds its memory and skills; Codex gets one notify line
     const src = (await request('GET', '/api/sources')).body.sources.find(s => s.id === work.id).source;
     await request('POST', `/api/sources/${src}/disconnect`);
     assert.equal(fs.readFileSync(path.join(home, '.claude/settings.json'), 'utf8'), OTHER_APP, 'the shared file is back byte for byte');
-    assert.ok(!(await request('GET', '/api/memory')).body.folders.some(f => f.label.includes('.claude-work')));
+    assert.ok((await request('GET', '/api/memory')).body.folders.some(f => f.label.includes('.claude-work')), 'still shown, read-only');
+    assert.ok(!(await request('GET', '/api/w/personal/skills')).body.skills.some(s => s.where.includes('.claude-work')), 'skills only while connected');
 
     const toml = path.join(home, '.codex/config.toml'), original = fs.readFileSync(toml, 'utf8');
     const codex = (await request('GET', '/api/sources')).body.sources.find(s => s.kind === 'codex');

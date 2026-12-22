@@ -34,13 +34,19 @@ function frontMatter(text) {
     return { title: get('name'), description: get('description'), type: get('type'), body: m ? text.slice(m[0].length).trimStart() : text };
 }
 
-export function memoryNotes({ claudeDir = path.join(os.homedir(), '.claude'), claudeDirs = () => [claudeDir], home = os.homedir() } = {}) {
+export function memoryNotes({ claudeDir = path.join(os.homedir(), '.claude'), claudeDirs = () => [claudeDir], home = os.homedir(), moreDirs = () => [] } = {}) {
     // The default Claude folder keeps plain folder ids; a connected profile's folders get "<key>.<name>"
     // (Claude Code's folder names never contain a dot).
-    const profiles = () => claudeDirs().map((dir, i) => ({ dir, key: i ? 'p' + crypto.createHash('sha256').update(dir).digest('hex').slice(0, 8) : '', label: dir.startsWith(home + path.sep) ? '~' + dir.slice(home.length) : dir }));
+    // `moreDirs`: other profiles' folders (and the Claude Profiles app) whose memory is shown too, but never turned into
+    // memory suggestions (allNotes reads the connected ones only). Added after them, so the connected ids stay as before.
+    const real = d => { try { return fs.realpathSync(d); } catch { return d; } };
+    const profiles = (more = false) => {
+        const base = claudeDirs(), seen = new Set(base.map(real));
+        return [...base, ...(more ? moreDirs().filter(d => !seen.has(real(d)) && seen.add(real(d))) : [])].map((dir, i) => ({ dir, key: i ? 'p' + crypto.createHash('sha256').update(dir).digest('hex').slice(0, 8) : '', label: dir.startsWith(home + path.sep) ? '~' + dir.slice(home.length) : dir }));
+    };
     const locate = id => {
         const dot = id.indexOf('.'), key = dot > 0 ? id.slice(0, dot) : '', name = dot > 0 ? id.slice(dot + 1) : id;
-        const profile = profiles().find(p => p.key === key);
+        const profile = profiles(true).find(p => p.key === key);
         if (!profile || !SAFE_DIR.test(name)) throw Object.assign(Error('Not found'), { status: 404 });
         return path.join(profile.dir, 'projects', name);
     };
@@ -58,7 +64,7 @@ export function memoryNotes({ claudeDir = path.join(os.homedir(), '.claude'), cl
     return {
         list() {
             const folders = [];
-            for (const profile of profiles()) for (const p of entries(path.join(profile.dir, 'projects'))) {
+            for (const profile of profiles(true)) for (const p of entries(path.join(profile.dir, 'projects'))) {
                 const projects = path.join(profile.dir, 'projects');
                 if (!p.isDirectory() || !SAFE_DIR.test(p.name)) continue;
                 const dir = path.join(projects, p.name, 'memory');

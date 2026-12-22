@@ -13,6 +13,7 @@ import { drawerManagement } from './drawer.js';
 import { autoUpdater, validTime, runReporter, dayKey } from './auto-update.js';
 import { skillsManagement } from './skills.js';
 import { globalSkills } from './globalskills.js';
+import { collectMemory, memoryRoots } from './memorycollect.js';
 import { pinLock } from './lock.js';
 import { morningPull, morningJob, readSettings as morningSettings, readJSON, writeJSON, morningPaths } from './morning-pull.js';
 import { memoryNotes } from './memory.js';
@@ -65,7 +66,12 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     // Claude folders whose skills and memory are read: the default one plus every profile the owner connected.
     let sources = null;
     const claudeDirs = () => sources ? sources.claudeDirs(claudeDir) : [claudeDir];
-    const skills = skillsManagement(store, { claudeDirs, home, globalDir: path.join(root, 'system/skills/library') });
+    // Studio's own home folder (owner, 22 Dec 2026), e.g. ~/Studio: the skill library and a copy of every profile's memory
+    // live there. Set in system/configurations/studio-home.json ({"home": "<absolute path>/Studio"}); without it, as before.
+    let studioHome = '';
+    try { const h = JSON.parse(fs.readFileSync(path.join(root, 'system/configurations/studio-home.json'), 'utf8')).home; if (typeof h === 'string' && path.isAbsolute(h)) studioHome = h; } catch { }
+    const skillLibrary = studioHome ? path.join(studioHome, 'skills') : path.join(root, 'system/skills/library');
+    const skills = skillsManagement(store, { claudeDirs, home, globalDir: skillLibrary });
     const flows = flowchartFiles({ db });
     const all = everywhere({ db, drawer });
     // Numbered schema steps (server/migrate.js); a checked copy is taken first when the database holds data.
@@ -80,9 +86,16 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const quit = exit || (() => { stop(); process.exit(0); });
     // Phase 3: every action outside Naveen Studio's own data is written down; things waiting for the owner go to Needs you.
     const audit = auditLog(db);
-    globals = globalSkills({ db, root, audit });
+    globals = globalSkills({ db, root, library: skillLibrary, audit });
     // Skills added to or removed from the library by hand reach the folders at the next start (only once switched on).
     if (watch) setImmediate(() => { try { globals.sync(); } catch (e) { console.error('Global skills:', e.message); } });
+    // Every profile's memory, copied into <Studio home>/memory at start and every hour (server/memorycollect.js). Copy only.
+    const memoryCopy = studioHome ? collectMemory({ home, studioHome }) : null;
+    if (watch && memoryCopy) {
+        const copy = () => { try { memoryCopy.run(); } catch (e) { console.error('Memory copy:', e.message); } };
+        setTimeout(copy, 5000).unref?.();
+        setInterval(copy, 60 * 60 * 1000).unref?.();
+    }
     const asks = approvals(db);
     const engine = jobEngine({ db, audit, asks, settingsFile: path.join(root, 'system/configurations/automations.json') });
     // The engine runs the morning check only in the background copy (Start at login); otherwise the separate timer does.
@@ -294,7 +307,7 @@ export function createStudio({ root, port = 4310, uiOrigins = [], watch = true, 
     const saveConfig = () => fs.writeFileSync(configPath, JSON.stringify({ paused: sync.paused, interval: sync.interval, autoUpdate: autoSettings }));
     const auto = autoUpdater({ db, root, port, settings: autoSettings, save: saveConfig });
     const morning = morningPull({ root, db, codeRoot, engine: byEngine, onEvent: e => { events.record({ source: 'morning', actor: 'you', ...e }); if (e.kind !== 'morning.skip') audit('you', e.kind === 'morning.merge' ? 'merged from GitHub' : 'pulled from GitHub', e.folder, e.subject); }, ...(morningAgent ? { agent: morningAgent } : {}), ...(morningActions ? { actions: morningActions } : {}) });
-    const memory = memoryNotes({ claudeDirs, home });
+    const memory = memoryNotes({ claudeDirs, home, moreDirs: () => memoryRoots(home).map(r => path.dirname(r.dir)) });
 
     function importOutbox() {
         for (const file of fs.readdirSync(outbox, { withFileTypes: true })) {

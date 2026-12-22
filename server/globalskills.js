@@ -7,6 +7,7 @@ import { readSkill } from './skills.js';
 // Claude [profiles], it has to be Studio itself"). One library inside Studio, system/skills/library/<name>, holds the
 // only copy of each skill. Studio links it into every folder linked to a project, in any workspace:
 //   <folder>/.claude/skills/<name>  (Claude Code, every profile)   and   <folder>/.agents/skills/<name>  (Codex and others)
+// (The library moves to <Studio home>/skills once a Studio home folder is set: system/configurations/studio-home.json.)
 // Each one is a symlink to the library, so an edit in the library is seen everywhere at once. Nothing is copied into a
 // project and nothing goes into ~/.claude*. This is the one change Studio makes in linked folders, by the owner's choice:
 //   - a name the folder already has (its own skill, or a link somewhere else) is never touched: it is reported as "own";
@@ -40,8 +41,7 @@ function defaultGit(folder) {
     } catch { return null; }
 }
 
-export function globalSkills({ db, root, audit = () => { }, git = defaultGit, now = () => new Date() }) {
-    const library = path.join(root, 'system/skills/library');
+export function globalSkills({ db, root, library = path.join(root, 'system/skills/library'), audit = () => { }, git = defaultGit, now = () => new Date() }) {
     const stateFile = path.join(root, 'system/skills/global.json');
     fs.mkdirSync(library, { recursive: true });
     const libraryReal = fs.realpathSync(library);
