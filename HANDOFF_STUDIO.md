@@ -1,6 +1,14 @@
 # Handoff — Naveen Studio
 
-Last session: 21 Dec 2026. Branch `studio-os`; `main` = `studio-os` = 7961622 on GitHub (run `git status -sb` to see whether this Mac is ahead). **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
+Last session: 22 Dec 2026. Branch `studio-os`; `main` = `studio-os` = 0ef5d34 on GitHub (run `git status -sb` to see whether this Mac is ahead). **Start with `memory/MEMORY.md`**: the project memory (local only, not in git).
+
+## Status (22 Dec 2026) — QA run, two fixes
+
+- **On GitHub (`main` = `studio-os` = 0ef5d34), live on this Mac.** A 25-minute QA run without a browser (throwaway server over a copy of the data; details in `memory/sessions/2026-12-22-qa.md`) passed everything except two bugs, now fixed: day folders count only reports with words, each once, so Home's "N reports" matches the reader; the local reviews skip linked folders without git instead of listing them under "Could not check".
+- **Owner can check:** on Home, tap "Yesterday" or "Done today": the reader shows as many reports as the card says (if it opens empty, the service was not restarted). Ask KAIRO "Saved briefs" after tomorrow's 07:30 review: no "Could not check" line for document folders like Files or Enrichment Brochure.
+- **Pending (for the owner to pick; do not start unasked):** look at the screens on phone and Mac; Cloudflare build for main 0ef5d34; the reviews still show commit titles with codes (sentences instead?); KAIRO shortcuts take up to ~1.6 s under heavy load; `local_briefs` outside the migrations; a no-screenshot mode for the report script; the iPhone microphone on a real phone; the next pages on the structure (Tasks, Morning Pull, Settings).
+
+Next session: PRESENT the pending items to the owner and WAIT for their command.
 
 ## Status (21 Dec 2026) — ChatGPT's changes reviewed; good parts kept
 
