@@ -149,13 +149,14 @@ test('Home day folders: reports grouped by local day, a short headline, up to th
     add('2026-12-08T10:00:00.000Z', 'Intelligence first: audited the Studio against the new brief and fixed the foundation.', 'c.jpg');
     add('2026-12-08T11:00:00.000Z', 'Small fix.', 'c.jpg');
     add('2026-12-09T10:00:00.000Z', '', '', []);   // local edits only: no words, no commits
+    add('2026-12-10T10:00:00.000Z', '');           // a commit but no words: a report, but nothing for the reader
     assert.deepEqual(drawer.day('personal','2026-12-09'), []);
     const days = drawer.days('personal');
     const local = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     assert.deepEqual(days.map(d => d.day), [local('2026-12-08T10:00:00.000Z'), local('2026-12-07T12:00:00.000Z')]);
     assert.equal(days[0].headline, 'Intelligence first', 'the longest summary of the day, cut at its colon');
     assert.deepEqual(days[0].shots, ['c.jpg', 'b.jpg'], 'newest first, each screenshot once');
-    assert.equal(days[0].reports, 3);
+    assert.equal(days[0].reports, 2, 'the same number the reader shows (Small fix. twice is one)');
     const one = drawer.day('personal', days[0].day);
     assert.deepEqual(one.map(r => r.summary), ['Small fix.', 'Intelligence first: audited the Studio against the new brief and fixed the foundation.']);
     assert.throws(() => drawer.day('personal', '8 Dec'), /YYYY-MM-DD/);

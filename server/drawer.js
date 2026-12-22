@@ -298,13 +298,14 @@ export function drawerManagement(store, pm, { inboxDir }) {
     function days(w, n = 10) {
         workspace(w);
         const max = Math.min(Math.max(Number(n) || 10, 1), 30), out = new Map();
+        // A day counts the reports the reader shows: ones with words, the same words once (day() below).
         const rows = db.prepare(`SELECT date(created, 'localtime') AS day, created, summary, screenshot FROM report_snapshots
-            WHERE workspace=? AND created>=? ORDER BY created DESC`).all(w, new Date(Date.now() - 90 * 86400000).toISOString());
+            WHERE workspace=? AND created>=? AND trim(summary)!='' ORDER BY created DESC`).all(w, new Date(Date.now() - 90 * 86400000).toISOString());
+        const said = new Map();
         for (const r of rows) {
-            if (!out.has(r.day)) { if (out.size >= max) break; out.set(r.day, { day: r.day, first: r.created, last: r.created, reports: 0, best: '', shots: [] }); }
-            const d = out.get(r.day);
-            d.reports++; d.first = r.created;
-            const text = r.summary.trim();
+            if (!out.has(r.day)) { if (out.size >= max) break; out.set(r.day, { day: r.day, first: r.created, last: r.created, reports: 0, best: '', shots: [] }); said.set(r.day, new Set()); }
+            const d = out.get(r.day), text = r.summary.trim();
+            said.get(r.day).add(text); d.reports = said.get(r.day).size; d.first = r.created;
             if (text.length > d.best.length) d.best = text;
             if (r.screenshot && d.shots.length < 3 && !d.shots.includes(r.screenshot)) d.shots.push(r.screenshot);
         }

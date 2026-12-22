@@ -41,3 +41,20 @@ test('only KAIRO shortcuts, with a real project name, get the local review', () 
     for (const q of ['What changed in the login flow this week and why?', 'What changed in the login flow?', 'Is anything blocked on the API?'])
         assert.equal(shortcut(q, names), false, q);
 });
+
+import {brief} from '../server/briefing.js';
+test('reviews skip folders without git quietly and name a folder that is gone', async t => {
+    const dir=mkdtempSync(join(tmpdir(),'studio-review-plain-'));
+    const db=new DatabaseSync(':memory:');
+    t.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
+    db.exec(`CREATE TABLE repo_links(workspace,project,path,name); CREATE TABLE projects(id,workspace,name);
+        CREATE TABLE tasks(id,workspace,project,title,description,status,due,updated); CREATE TABLE report_snapshots(workspace,project,created,summary)`);
+    db.prepare('INSERT INTO projects VALUES(?,?,?)').run('p','a','Brochure');
+    db.prepare('INSERT INTO repo_links VALUES(?,?,?,?)').run('a','p',dir,'Brochure files');
+    db.prepare('INSERT INTO repo_links VALUES(?,?,?,?)').run('a','p',join(dir,'gone'),'Old folder');
+    for (const mode of ['focus','design','blockers','quality','wrap','week']) {
+        const text=await brief(db,'a',mode);
+        assert.doesNotMatch(text,/Brochure files/, mode);
+        assert.match(text,/Could not check Old folder · folder not found/, mode);
+    }
+});

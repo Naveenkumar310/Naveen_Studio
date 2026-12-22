@@ -1,4 +1,4 @@
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 function canonical(path) {
     try { return realpathSync.native(path); } catch { return path; }
 }
@@ -105,6 +105,9 @@ export async function brief(db,w,mode,q='',now=new Date()) {
     async function read(){
         while(queue.length){
             const l=queue.shift();
+            // Folders of documents (no git) are linked on purpose: skip them quietly; a folder that is gone is worth saying.
+            try { await git(l.path,['rev-parse','--git-dir']); }
+            catch { if(!existsSync(l.path)) fail.push(l.name+' · folder not found'); continue; }
             try{
                 if(mode==='quality'&&!/yesterday/i.test(q)){
                     try { await git(l.path,['diff','--no-ext-diff','--check','HEAD']); }
